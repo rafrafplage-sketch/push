@@ -139,14 +139,17 @@ textarea{min-height:76px;resize:vertical}
 .rk .b i{display:block;height:100%;background:var(--brand)}
 
 /* المشتركون */
-.srow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.srow{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
 .srow:first-child{border-top:0}
 .srow .av{grid-column:1;grid-row:1/3;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px}
 .srow .av.android{background:var(--ok-soft)}.srow .av.ios{background:var(--brand-soft)}.srow .av.desktop{background:color-mix(in srgb,var(--pc) 14%,transparent)}
 .srow .m{grid-column:2;grid-row:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.srow .s{grid-column:2;grid-row:2;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .s{grid-column:2;grid-row:2;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .srow .c{grid-column:3;grid-row:1/3;text-align:left;font-size:13px;white-space:nowrap}
 .srow .c small{display:block;color:var(--muted);font-size:11px}
+.srow .del{grid-column:4;grid-row:1/3;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+.srow .del:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.srow.gone{opacity:.35;pointer-events:none}
 .more{width:100%;margin-top:10px}
 
 /* تسجيل الدخول */
@@ -248,7 +251,7 @@ textarea{min-height:76px;resize:vertical}
     </div>
 
     <div class="card">
-      <div class="ch"><h2>📊 نتائج الإشعارات المرسلة</h2><span class="sub">آخر 20 إشعارًا</span></div>
+      <div class="ch"><h2>📊 نتائج الإشعارات المرسلة</h2><span class="sub" id="camp-sub">يتحدّث تلقائيًا</span></div>
       <div id="camp-rows"><div class="empty">جاري التحميل...</div></div>
       <p class="note">«وصل» = ظهر الإشعار في جهاز المشترك. «ضغط» = فتح الإشعار. النسبة = ضغط ÷ أُرسل. الأرقام تزيد مع الوقت لأن بعض الأجهزة تستلم الإشعار لاحقًا. من رأى الإشعار وأغلقه دون ضغط لا يمكن معرفته.</p>
     </div>
@@ -326,6 +329,7 @@ async function loadCampaigns() {
       </div>`;
     }));
     $('camp-rows').innerHTML = rows.join('') || '<div class="empty">لم ترسل أي إشعار بعد. الإشعارات القادمة ستظهر هنا.</div>';
+    $('camp-sub').textContent = '🟢 تحديث تلقائي · ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (e) {
     console.log(e);
     $('camp-rows').innerHTML = '<div class="empty">' + (e.code === 'permission-denied'
@@ -350,12 +354,26 @@ function renderSubs() {
       <div class="m">${esc(deviceTitle(d))}</div>
       <div class="c">${esc(country)}<small>${ago(d.created)}</small></div>
       <div class="s">${esc(details)}${d.screen ? ' · ' + esc(d.screen) : ''}</div>
+      <button class="del" data-del="${esc(d.id)}" title="حذف هذا المشترك">✕</button>
     </div>`;
   }).join('');
   $('rows').innerHTML = html || '<div class="empty">لا يوجد مشتركون بعد</div>';
   $('more').classList.toggle('hide', subList.length <= shown);
 }
 $('more').onclick = () => { shown += 30; renderSubs(); };
+// حذف مشترك يدويًا
+$('rows').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  if (!window.confirm('حذف هذا المشترك من القائمة؟ لن تصله إشعاراتك بعد الآن.')) return;
+  const row = b.closest('.srow');
+  row.classList.add('gone');
+  try {
+    await deleteDoc(doc(db, 'subscribers', b.dataset.del));
+    subList = subList.filter((x) => x.id !== b.dataset.del);
+    load();
+  } catch (err) { row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (err.code || err.message), false); }
+});
 
 function rank(el, map, total, label) {
   const arr = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -390,7 +408,7 @@ async function load() {
     // آخر 500 مشترك: للقائمة والدول والمتصفحات
     const snap = await getDocs(query(subs, orderBy('created', 'desc'), limit(500)));
     subList = [];
-    snap.forEach((d) => subList.push(d.data()));
+    snap.forEach((d) => subList.push({ id: d.id, ...d.data() }));
     $('subs-sub').textContent = fmt(total) + ' مشترك';
     $('geo-sub').textContent = total > 500 ? 'حسب آخر 500 مشترك' : '';
     const ctr = {}, br = {};
@@ -618,6 +636,7 @@ $('send').onclick = async () => {
   };
 
   let ok = 0, dead = 0, fail = 0, done = 0;
+  const dels = [];
   $('bar').style.display = 'block';
   const queue = tokens.slice();
   async function worker() {
@@ -630,7 +649,7 @@ $('send').onclick = async () => {
         res = 'fail';
       }
       if (res === 'ok') ok++;
-      else if (res === 'dead') { dead++; deleteDoc(doc(db, 'subscribers', t)).catch(() => {}); }
+      else if (res === 'dead') { dead++; dels.push(deleteDoc(doc(db, 'subscribers', t)).catch(() => {})); }
       else fail++;
       done++;
       $('bar-i').style.width = Math.round(done / tokens.length * 100) + '%';
@@ -641,7 +660,7 @@ $('send').onclick = async () => {
     await Promise.all(Array.from({ length: Math.min(10, tokens.length) }, worker));
     if (camp) { await updateDoc(camp, { ok: ok, dead: dead, fail: fail }).catch(() => {}); loadCampaigns(); }
     status('✅ تم الإرسال إلى ' + ok + ' مشترك' + (dead ? ' — حُذف ' + dead + ' مشترك ألغى الإشعارات' : '') + (fail ? ' — فشل ' + fail : ''), true);
-    if (dead) load();
+    if (dead) { await Promise.all(dels); load(); }
   } catch (e) {
     if (camp) updateDoc(camp, { ok: ok, dead: dead, fail: tokens.length - ok - dead }).catch(() => {});
     try { sessionStorage.removeItem('fcm_at'); } catch (x) {}
@@ -689,6 +708,15 @@ onAuthStateChanged(auth, (user) => {
   $('panel').classList.toggle('hide', !user);
   if (user) { $('who').textContent = user.email || ''; load(); cleanup(true); }
 });
+
+// تحديث تلقائي: النتائج كل 20 ثانية، والمشتركون كل دقيقة (فقط والصفحة مفتوحة أمامك)
+let tick = 0;
+setInterval(() => {
+  if (document.hidden || !auth.currentUser || $('send').disabled) return;
+  tick++;
+  if (tick % 3 === 0) load(); else loadCampaigns();
+}, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && auth.currentUser) load(); });
 </script>
 </body>
 </html>
