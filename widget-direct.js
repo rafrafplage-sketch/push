@@ -139,13 +139,13 @@
     var label = /^fr/i.test(navigator.language || '') ? 'Autoriser' : (rtlUI ? 'السماح' : 'Allow');
     var c = document.createElement('style'); c.id = 'rpHintCss';
     c.textContent =
-      '#rpHint{position:fixed;top:' + (mob ? '200px' : '190px') + ';' + (mob ? 'left:50%;transform:translateX(-50%)' : (left ? 'left:90px' : 'right:90px')) + ';z-index:2147483646;' +
-      'background:#facc15;color:#111;border-radius:999px;padding:10px 18px;font:bold 15px Tahoma,Arial,sans-serif;direction:rtl;white-space:nowrap;' +
+      '#rpHint{position:fixed;top:10px;' + (mob ? 'left:12px;right:12px;margin:0 auto;width:fit-content' : (left ? 'left:90px' : 'right:90px')) + ';z-index:2147483646;max-width:calc(100% - 24px);text-align:center;' +
+      'background:#facc15;color:#111;border-radius:18px;padding:9px 16px;font:bold 14px Tahoma,Arial,sans-serif;direction:rtl;line-height:1.5;' +
       'box-shadow:0 0 0 0 rgba(250,204,21,.7);animation:rpHp 1.3s ease-out infinite;pointer-events:none}' +
       '@keyframes rpHp{0%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}70%{box-shadow:0 0 0 16px rgba(250,204,21,0)}100%{box-shadow:0 0 0 0 rgba(250,204,21,0)}}';
     document.head.appendChild(c);
     hintEl = document.createElement('div'); hintEl.id = 'rpHint';
-    hintEl.textContent = '👆 اضغط هنا «' + label + '»';
+    hintEl.textContent = '👆 اضغط «' + label + '» — ما طلعتش؟ اضغط 🔔 جنب العنوان فوق';
     document.body.appendChild(hintEl);
   }
   function hideHint(){
@@ -333,7 +333,8 @@
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
     document.addEventListener('click', ask, true);
     document.addEventListener('touchend', ask, true);
-    setTimeout(ask, force ? 300 : 3000);
+    /* NATIVE_ONLY: نطلبو كان بعد لمسة حقيقية، وإلا Chrome يخبّي النافذة ويحط 🔕 جنب العنوان */
+    if (!NATIVE_ONLY) setTimeout(ask, force ? 300 : 3000);
   }
 
   window.rpShowGuide = showGuide; /* للمعاينة فقط */
