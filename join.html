@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إشعارات رفراف بلاج</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Tahoma,Arial,sans-serif;background:#f4f7fb;color:#1f2937;padding:16px}
+.c{width:100%;max-width:360px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:26px 22px;text-align:center}
+.logo{width:64px;height:64px;border-radius:16px;margin:0 auto 12px;display:block}
+h1{font-size:19px;margin:0 0 8px}
+p{font-size:14px;color:#6b7280;line-height:1.7;margin:0 0 18px}
+button{width:100%;border:0;border-radius:12px;padding:14px;font:bold 16px Tahoma,Arial,sans-serif;cursor:pointer}
+.ok{background:#0077b6;color:#fff}
+.no{background:#eef2f7;color:#4b5563;margin-top:10px;font-weight:normal;font-size:14px}
+.done{font-size:46px;color:#16a34a;margin-bottom:6px}
+.hide{display:none}
+@media (prefers-color-scheme:dark){body{background:#121212;color:#eee}.c{background:#1e2129}p{color:#aaa}.no{background:#2a2f39;color:#ccc}}
+</style>
+</head>
+<body>
+<div class="c">
+  <img class="logo" src="https://nizaramir1645-crypto.github.io/foot/pwa/icon-192.png" alt="">
+  <div id="s1">
+    <h1>إشعارات رفراف بلاج</h1>
+    <p>توصلك أخبار رفراف والبحر والطقس مباشرة على تليفونك. تنجم تبطّلها وقت ما تحب.</p>
+    <button class="ok" id="yes">فعّل الإشعارات</button>
+    <button class="no" id="nope">لا شكراً</button>
+  </div>
+  <div id="s2" class="hide"><div class="done">✓</div><h1>تم الاشتراك</h1><p>شكراً! النافذة تتسكّر وحدها...</p></div>
+  <div id="s3" class="hide"><h1 id="t3">ما نجمناش نفعّلو الإشعارات</h1><p id="p3"></p><button class="no" id="close3">سكّر</button></div>
+</div>
+
+<script src="/config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  // اسم الموقع اللي جا منو الزائر (للإحصائيات فقط)
+  var src = (qs.get('src') || '').replace(/[^a-z0-9.\-]/gi, '').slice(0, 60);
+  var $ = function(id){ return document.getElementById(id); };
+
+  function tell(state){ try { if (window.opener) window.opener.postMessage({ rafrafPush: state }, '*'); } catch(e) {} }
+  function closeSoon(ms){ setTimeout(function(){ window.close(); }, ms); }
+  function show(n){ ['s1','s2','s3'].forEach(function(id){ $(id).classList.toggle('hide', id !== n); }); }
+  function fail(title, text){ $('t3').textContent = title; $('p3').textContent = text; show('s3'); }
+
+  function save(t){
+    var ua = navigator.userAgent;
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var db = firebase.firestore();
+    var saved = null; try { saved = localStorage.getItem('pn_fs'); } catch(e) {}
+    if (saved === t) return pnSaveInfo(db, t);
+    return pnDeviceInfo().then(function(info){
+      var doc = Object.assign({
+        created: firebase.firestore.FieldValue.serverTimestamp(),
+        platform: isIOS ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop'),
+        lang: (navigator.language || '').slice(0, 10)
+      }, info);
+      var ref = db.collection('subscribers').doc(t);
+      var withSrc = src ? Object.assign({ src: src }, doc) : doc;
+      // إذا قواعد Firestore القديمة ما تقبلش src نعاودو بلاش بيه
+      return ref.set(withSrc).catch(function(e){ if (src && e && e.code === 'permission-denied') return ref.set(doc); throw e; });
+    }).then(function(){ try { localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t); } catch(e) {} })
+      .catch(function(e){ if (e && e.code === 'permission-denied') { try { localStorage.setItem('pn_fs', t); } catch(x) {} } });
+  }
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    fail('المتصفح هذا ما يدعمش الإشعارات', ios
+      ? 'في الآيفون: حل موقع rafrafplage.tn في Safari، اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»، وحلّ التطبيق من غادي.'
+      : 'جرّب Google Chrome.');
+    tell('unsupported');
+  } else if (Notification.permission === 'denied') {
+    fail('الإشعارات مسكّرة', 'سبق وقلت «لا». باش تحلها: اضغط على القفل 🔒 جنب العنوان، ثم «الإشعارات» ← «السماح».');
+    tell('denied');
+  }
+
+  $('nope').onclick = function(){ tell('dismissed'); window.close(); };
+  $('close3').onclick = function(){ window.close(); };
+
+  $('yes').onclick = function(){
+    $('yes').disabled = true; $('yes').textContent = '...';
+    Notification.requestPermission().then(function(p){
+      if (p !== 'granted') { tell('denied'); fail('ما تفعّلتش', 'تنجم ترجع تفعّلها وقت ما تحب.'); return; }
+      if (!firebase.apps.length) firebase.initializeApp(PN_CONFIG.firebase);
+      return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+        .then(function(reg){ return firebase.messaging().getToken({ vapidKey: PN_CONFIG.vapidKey, serviceWorkerRegistration: reg }); })
+        .then(function(t){ if (!t) throw new Error('no token'); return save(t); })
+        .then(function(){ show('s2'); tell('subscribed'); closeSoon(1800); });
+    }).catch(function(){ tell('error'); fail('صار مشكل', 'عاود جرّب بعد شوية.'); });
+  };
+})();
+</script>
+</body>
+</html>
