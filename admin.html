@@ -119,6 +119,39 @@ textarea{min-height:76px;resize:vertical}
 .pill b{font-variant-numeric:tabular-nums}
 .meter{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
 .meter i{display:block;height:100%}
+.camp{cursor:pointer;border-radius:12px;transition:background .15s}
+.camp:hover{background:var(--soft)}
+.camp .acts{grid-column:1/-1;display:flex;gap:6px;justify-content:space-between;align-items:center}
+.camp .open{font-size:12px;color:var(--brand);font-weight:700;white-space:nowrap}
+.cdel{width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;flex:none}
+.cdel:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.camp.gone{opacity:.35;pointer-events:none}
+/* تفاصيل الإشعار */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(5,12,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--text);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:22px;padding:22px}}
+.sheet .x{position:sticky;top:0;float:left;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:16px;z-index:1}
+.sheet h3{margin:0 0 4px;font-size:17px;font-weight:800;padding-left:44px}
+.sheet .when{color:var(--muted);font-size:12px;margin-bottom:14px}
+.mk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+@media(max-width:520px){.mk{grid-template-columns:repeat(2,1fr)}}
+.mk>div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mk .l{font-size:12px;color:var(--muted)}
+.mk .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.mk .p{font-size:12px;color:var(--brand);font-weight:700}
+.fun{display:grid;gap:8px;margin:6px 0 4px}
+.fun .r{display:grid;grid-template-columns:64px 1fr 44px;gap:8px;align-items:center;font-size:13px}
+.fun .b{height:10px;border-radius:10px;background:var(--line);overflow:hidden}
+.fun .b i{display:block;height:100%;background:var(--brand);border-radius:10px}
+.sheet h4{font-size:14px;margin:18px 0 8px}
+.ptab{width:100%;border-collapse:collapse;font-size:13px}
+.ptab th,.ptab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
+.ptab th:first-child,.ptab td:first-child{text-align:right}
+.ptab th{color:var(--muted);font-weight:500}
+.mact{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.mact .btn{flex:1;min-width:120px;font-size:14px;text-align:center;text-decoration:none}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.7}
 
 /* الجمهور */
@@ -253,6 +286,7 @@ textarea{min-height:76px;resize:vertical}
     <div class="card">
       <div class="ch"><h2>📊 نتائج الإشعارات المرسلة</h2><span class="sub" id="camp-sub">يتحدّث تلقائيًا</span></div>
       <div id="camp-rows"><div class="empty">جاري التحميل...</div></div>
+      <button class="btn gray more hide" id="camp-more">عرض المزيد</button>
       <p class="note">«وصل» = ظهر الإشعار في جهاز المشترك. «ضغط» = فتح الإشعار. النسبة = ضغط ÷ أُرسل. الأرقام تزيد مع الوقت لأن بعض الأجهزة تستلم الإشعار لاحقًا. من رأى الإشعار وأغلقه دون ضغط لا يمكن معرفته.</p>
     </div>
 
@@ -263,6 +297,8 @@ textarea{min-height:76px;resize:vertical}
     </div>
   </div>
 </div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"><button class="x" id="m-close" title="إغلاق">✕</button><div id="m-body"></div></div></div>
 
 <script src="/config.js"></script>
 <script type="module">
@@ -305,27 +341,33 @@ function ago(ts) {
 }
 
 // ---------- نتائج الإشعارات المرسلة ----------
+let campLimit = 20;
+const campMap = {};
 async function loadCampaigns() {
   try {
-    const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(20)));
+    const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(campLimit + 1)));
     const list = [];
     snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+    $('camp-more').classList.toggle('hide', list.length <= campLimit);
+    list.length = Math.min(list.length, campLimit);
     const rows = await Promise.all(list.map(async (c) => {
       const [dl, cl] = await Promise.all([
         count(collection(db, 'campaigns', c.id, 'delivered')).catch(() => null),
         count(collection(db, 'campaigns', c.id, 'clicks')).catch(() => null)
       ]);
       const sent = typeof c.ok === 'number' ? c.ok : null;
+      campMap[c.id] = Object.assign(c, { dl: dl, cl: cl });
       const date = c.created ? c.created.toDate().toLocaleString('ar-TN', { dateStyle: 'medium', timeStyle: 'short' }) : '...';
       const n = (v) => v === null ? '-' : fmt(v);
       const rate = sent && cl !== null ? Math.round(cl / sent * 100) : null;
       const pd = sent && dl !== null ? Math.min(100, dl / sent * 100) : 0;
       const pc = sent && cl !== null ? Math.min(100, cl / sent * 100) : 0;
-      return `<div class="camp">
+      return `<div class="camp" data-open="${esc(c.id)}">
         <div><div class="t">${esc(c.title || '-')}</div><div class="d">${date}</div></div>
         <div class="rate">${rate === null ? '-' : rate + '%'}<small>نسبة الضغط</small></div>
         <div class="meter" title="وصل / ضغط"><i style="width:${pc}%;background:var(--brand)"></i><i style="width:${Math.max(0, pd - pc)}%;background:color-mix(in srgb,var(--brand) 35%,transparent)"></i></div>
         <div class="nums"><span class="pill">📤 أُرسل <b>${n(sent)}</b></span><span class="pill">📬 وصل <b>${n(dl)}</b></span><span class="pill">👆 ضغط <b>${n(cl)}</b></span></div>
+        <div class="acts"><span class="open">التفاصيل ›</span><button class="cdel" data-cdel="${esc(c.id)}" title="حذف هذا الإشعار من السجل">🗑️</button></div>
       </div>`;
     }));
     $('camp-rows').innerHTML = rows.join('') || '<div class="empty">لم ترسل أي إشعار بعد. الإشعارات القادمة ستظهر هنا.</div>';
@@ -336,6 +378,91 @@ async function loadCampaigns() {
       ? 'حدّث قواعد Firestore (Rules) أولًا حتى تظهر النتائج.'
       : 'خطأ: ' + esc(e.code || e.message)) + '</div>';
   }
+}
+
+$('camp-more').onclick = () => { campLimit += 20; loadCampaigns(); };
+
+// حذف إشعار من السجل (مع أرقام الوصول والضغط الخاصة به)
+async function deleteCampaign(id) {
+  for (const k of ['delivered', 'clicks']) {
+    const sn = await getDocs(collection(db, 'campaigns', id, k));
+    const ps = [];
+    sn.forEach((d) => ps.push(deleteDoc(doc(db, 'campaigns', id, k, d.id))));
+    await Promise.all(ps);
+  }
+  await deleteDoc(doc(db, 'campaigns', id));
+  delete campMap[id];
+}
+async function askDeleteCampaign(id, row) {
+  if (!window.confirm('حذف هذا الإشعار ونتائجه من السجل؟ (لا يُحذف من هواتف المشتركين)')) return false;
+  if (row) row.classList.add('gone');
+  try { await deleteCampaign(id); loadCampaigns(); status('🗑️ تم حذف الإشعار من السجل', true); return true; }
+  catch (e) { if (row) row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (e.code || e.message), false); return false; }
+}
+$('camp-rows').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-cdel]');
+  if (del) { e.stopPropagation(); askDeleteCampaign(del.dataset.cdel, del.closest('.camp')); return; }
+  const row = e.target.closest('[data-open]');
+  if (row) openCampaign(row.dataset.open);
+});
+
+// ---------- تفاصيل إشعار (مثل تقرير OneSignal) ----------
+function closeModal() { $('modal').classList.remove('on'); document.body.style.overflow = ''; }
+$('m-close').onclick = closeModal;
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
+async function openCampaign(id) {
+  const c = campMap[id];
+  if (!c) return;
+  $('modal').classList.add('on'); document.body.style.overflow = 'hidden';
+  const date = c.created ? c.created.toDate().toLocaleString('ar-TN', { dateStyle: 'full', timeStyle: 'short' }) : '';
+  const sent = c.ok || 0, lost = (c.dead || 0) + (c.fail || 0);
+  const head = `<h3>${esc(c.title || '-')}</h3><div class="when">📅 ${esc(date)}</div>
+    <div class="phone"><div class="nt">
+      <div class="hd"><img src="${ICON}" alt="" onerror="this.style.display='none'"><span>رفراف بلاج</span></div>
+      <div class="bd"><div class="tx"><b>${esc(c.title || '')}</b><span>${esc(c.body || '')}</span></div><img class="ic" src="${ICON}" alt="" onerror="this.style.display='none'"></div>
+      ${c.image ? `<img class="big on" src="${esc(c.image)}" alt="" onerror="this.remove()">` : ''}
+      <div class="lk">${esc(c.url || '')}</div>
+    </div></div>`;
+  $('m-body').innerHTML = head + '<div class="empty">جاري تحميل التفاصيل...</div>';
+  // تفاصيل حسب الجهاز
+  const by = { android: [0, 0], ios: [0, 0], desktop: [0, 0] };
+  let dl = 0, cl = 0;
+  try {
+    const [sd, sc] = await Promise.all([getDocs(collection(db, 'campaigns', id, 'delivered')), getDocs(collection(db, 'campaigns', id, 'clicks'))]);
+    sd.forEach((d) => { dl++; const p = d.data().p; if (by[p]) by[p][0]++; });
+    sc.forEach((d) => { cl++; const p = d.data().p; if (by[p]) by[p][1]++; });
+  } catch (e) { dl = c.dl || 0; cl = c.cl || 0; }
+  if (!$('modal').classList.contains('on')) return;
+  const rowsP = Object.keys(by).map((k) => `<tr><td>${PLAT[k][1]} ${PLAT[k][0]}</td><td>${fmt(by[k][0])}</td><td>${fmt(by[k][1])}</td><td>${by[k][0] ? pct(by[k][1], by[k][0]) + '%' : '-'}</td></tr>`).join('');
+  $('m-body').innerHTML = head + `
+    <div class="mk">
+      <div><div class="l">📤 أُرسل</div><div class="n">${fmt(sent)}</div><div class="p">من ${fmt(c.total || sent)} مشترك</div></div>
+      <div><div class="l">📬 وصل</div><div class="n">${fmt(dl)}</div><div class="p">${pct(dl, sent)}% من المرسل</div></div>
+      <div><div class="l">👆 ضغط</div><div class="n">${fmt(cl)}</div><div class="p">${pct(cl, sent)}% نسبة الضغط</div></div>
+      <div><div class="l">⚠️ لم يُرسل</div><div class="n">${fmt(lost)}</div><div class="p">${c.dead ? fmt(c.dead) + ' ألغوا الاشتراك' : 'لا أحد ألغى'}</div></div>
+    </div>
+    <div class="fun">
+      <div class="r"><span>أُرسل</span><span class="b"><i style="width:100%"></i></span><b>100%</b></div>
+      <div class="r"><span>وصل</span><span class="b"><i style="width:${Math.min(100, pct(dl, sent))}%"></i></span><b>${pct(dl, sent)}%</b></div>
+      <div class="r"><span>ضغط</span><span class="b"><i style="width:${Math.min(100, pct(cl, sent))}%"></i></span><b>${pct(cl, sent)}%</b></div>
+    </div>
+    <h4>📱 حسب الجهاز</h4>
+    <table class="ptab"><thead><tr><th>الجهاز</th><th>وصل</th><th>ضغط</th><th>النسبة</th></tr></thead><tbody>${rowsP}</tbody></table>
+    <p class="note">«وصل» و«ضغط» تُحسب فقط في الأجهزة التي حمّلت النسخة الجديدة، لذلك قد تكون أقل من الحقيقة في الأيام الأولى.</p>
+    <div class="mact">
+      <button class="btn" id="m-reuse">🔁 إعادة استعمال</button>
+      ${c.url ? `<a class="btn gray" href="${esc(c.url)}" target="_blank" rel="noopener">🔗 فتح الرابط</a>` : ''}
+      <button class="btn danger" id="m-del">🗑️ حذف</button>
+    </div>`;
+  $('m-reuse').onclick = () => {
+    $('f-title').value = c.title || ''; $('f-body').value = c.body || '';
+    $('f-url').value = c.url && c.url !== PN_CONFIG.siteUrl ? c.url : ''; $('f-img').value = c.image || '';
+    syncPreview(); closeModal(); $('compose').scrollIntoView({ behavior: 'smooth' });
+    status('✏️ عدّل الإشعار ثم اضغط «إرسال الآن»');
+  };
+  $('m-del').onclick = async () => { if (await askDeleteCampaign(id)) closeModal(); };
 }
 
 // ---------- المشتركون ----------
