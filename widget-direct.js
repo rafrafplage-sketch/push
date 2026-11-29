@@ -6,6 +6,8 @@
   var KEY = 'rp_push_state';
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
   var force = location.search.indexOf('rptest') !== -1;
+  /* true = نافذة المتصفح الأصلية برك: بلاش سهم، بلاش شاشة إرشاد، بلاش بطاقات ولا رسائل */
+  var NATIVE_ONLY = true;
 
   function get(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } }
   function save(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
@@ -126,6 +128,31 @@
     setTimeout(function(){ g.remove(); var c = document.getElementById('rpgCss'); if (c) c.remove(); }, 400);
   }
 
+
+  /* NATIVE_ONLY: علامة صغيرة تنبض «اضغط هنا» تحت نافذة المتصفح، بلاش حتى شي آخر */
+  var hintEl = null;
+  function showHint(){
+    if (hintEl) return;
+    var rtlUI = /^(ar|fa|he|ur)/i.test(navigator.language || '');
+    var mob = isMobile();
+    var left = mob ? rtlUI : !rtlUI;
+    var label = /^fr/i.test(navigator.language || '') ? 'Autoriser' : (rtlUI ? 'السماح' : 'Allow');
+    var c = document.createElement('style'); c.id = 'rpHintCss';
+    c.textContent =
+      '#rpHint{position:fixed;top:' + (mob ? '200px' : '190px') + ';' + (mob ? 'left:50%;transform:translateX(-50%)' : (left ? 'left:90px' : 'right:90px')) + ';z-index:2147483646;' +
+      'background:#facc15;color:#111;border-radius:999px;padding:10px 18px;font:bold 15px Tahoma,Arial,sans-serif;direction:rtl;white-space:nowrap;' +
+      'box-shadow:0 0 0 0 rgba(250,204,21,.7);animation:rpHp 1.3s ease-out infinite;pointer-events:none}' +
+      '@keyframes rpHp{0%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}70%{box-shadow:0 0 0 16px rgba(250,204,21,0)}100%{box-shadow:0 0 0 0 rgba(250,204,21,0)}}';
+    document.head.appendChild(c);
+    hintEl = document.createElement('div'); hintEl.id = 'rpHint';
+    hintEl.textContent = '👆 اضغط هنا «' + label + '»';
+    document.body.appendChild(hintEl);
+  }
+  function hideHint(){
+    if (hintEl) { hintEl.remove(); hintEl = null; }
+    var c = document.getElementById('rpHintCss'); if (c) c.remove();
+  }
+
   function isMobile(){
     try { if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') return navigator.userAgentData.mobile; } catch(e){}
     return /Android|Mobi|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -239,7 +266,7 @@
 
   function start(){
     /* الآيفون في Safari العادي: Apple لا تسمح بالإشعارات إلا بعد تثبيت الموقع على الشاشة الرئيسية */
-    if (!supported()) { if (isIOS()) iosSheet(); return; }
+    if (!supported()) { if (isIOS() && !NATIVE_ONLY) iosSheet(); return; }
 
     /* سبق السماح: نتأكد مرة واحدة أن الرمز محفوظ */
     if (Notification.permission === 'granted') {
@@ -248,7 +275,7 @@
       else if (inf !== has) loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
       return;
     }
-    if (Notification.permission === 'denied') { if (!isMobile()) blockedCard(); return; }
+    if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
 
     var st = get();
     if (!force && st.later && Date.now() - st.later < 86400000) return; /* أُغلقت النافذة بدون اختيار → نعيد بعد يوم */
@@ -266,18 +293,21 @@
       function result(perm){
         if (finished) return;
         if (perm === 'granted') {
-          finished = true; stop(); hideGuide(); save({ done: 1 });
-          subscribe().then(function(){ toast('تم تفعيل الإشعارات ✅'); })
+          finished = true; stop(); hideGuide(); hideHint(); save({ done: 1 });
+          subscribe().then(function(){ if (!NATIVE_ONLY) toast('تم تفعيل الإشعارات ✅'); })
                      .catch(function(e){ console.log('[push]', e); });
         } else if (perm === 'denied') {
-          finished = true; stop(); hideGuide(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); save({ done: 1 });
         }
         /* 'default' = الشريط ما زال في الأعلى أو صغُر بجانب العنوان → شاشة الإرشاد تبقى */
       }
       function stop(){ clearTimeout(gT); clearTimeout(hT); if (poll) clearInterval(poll); poll = null; }
       /* شاشة الإرشاد: في Google Chrome فقط؛ باقي المتصفحات تكتفي بنافذتها العادية */
       var hT = null;
-      var gT = !isChrome() ? null : setTimeout(function(){
+      var gT = NATIVE_ONLY ? setTimeout(function(){
+        if (finished || Notification.permission !== 'default') return;
+        showHint(); hT = setTimeout(hideHint, G_SECONDS * 1000);
+      }, 600) : !isChrome() ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showGuide(function(){ clearTimeout(hT); });
         /* تختفي مع اختفاء شريط Chrome تقريباً (المراقبة تستمر: إن ضغط «السماح» لاحقاً يُسجَّل) */
