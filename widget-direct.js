@@ -304,10 +304,11 @@
       function stop(){ clearTimeout(gT); clearTimeout(hT); if (poll) clearInterval(poll); poll = null; }
       /* شاشة الإرشاد: في Google Chrome فقط؛ باقي المتصفحات تكتفي بنافذتها العادية */
       var hT = null;
-      var gT = NATIVE_ONLY ? setTimeout(function(){
+      var SHOW_HINT = false; /* true = علامة صفراء «اضغط هنا» تحت نافذة المتصفح */
+      var gT = NATIVE_ONLY ? (!SHOW_HINT ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showHint(); hT = setTimeout(hideHint, G_SECONDS * 1000);
-      }, 600) : !isChrome() ? null : setTimeout(function(){
+      }, 600)) : !isChrome() ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showGuide(function(){ clearTimeout(hT); });
         /* تختفي مع اختفاء شريط Chrome تقريباً (المراقبة تستمر: إن ضغط «السماح» لاحقاً يُسجَّل) */
