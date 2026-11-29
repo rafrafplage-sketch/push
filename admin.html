@@ -191,6 +191,10 @@ textarea{min-height:76px;resize:vertical}
 #login h1{font-size:22px;margin:14px 0 4px}
 #login p{color:var(--muted);margin:0 0 20px}
 #msg{color:var(--bad);margin-top:12px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;z-index:30;max-width:min(92vw,520px);background:#0f1b2d;color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.6;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .2s,transform .2s;pointer-events:none;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ib.busy{animation:spin 1s linear infinite}
 .empty{color:var(--muted);text-align:center;padding:16px 0;font-size:14px}
 </style>
 </head>
@@ -298,6 +302,7 @@ textarea{min-height:76px;resize:vertical}
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"><button class="x" id="m-close" title="إغلاق">✕</button><div id="m-body"></div></div></div>
 
 <script src="/config.js"></script>
@@ -797,17 +802,24 @@ $('send').onclick = async () => {
 };
 
 // ---------- تنظيف: حذف من ألغى الإشعارات (فحص بدون إرسال أي إشعار) ----------
+let toastT = null;
+function toast(t, ms) {
+  const el = $('toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3500);
+}
 async function cleanup(silent) {
   let at = getSavedToken();
   if (!at) {
     if (silent) return;
-    try { await googleLogin(); at = getSavedToken(); } catch (e) { return; }
+    toast('سجّل الدخول لتأكيد الصلاحية...');
+    try { await googleLogin(); at = getSavedToken(); } catch (e) { toast('تم إلغاء تسجيل الدخول'); return; }
     if (!at) return;
   }
   const btn = $('clean');
-  btn.disabled = true;
+  btn.disabled = true; btn.classList.add('busy');
+  if (!silent) toast('🧹 جاري فحص المشتركين...', 60000);
   let tokens = [];
-  try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { btn.disabled = false; return; }
+  try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { btn.disabled = false; btn.classList.remove('busy'); toast('❌ خطأ: ' + (e.code || e.message)); return; }
   let dead = 0;
   const queue = tokens.slice();
   async function worker() {
@@ -820,13 +832,20 @@ async function cleanup(silent) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(10, tokens.length || 1) }, worker));
-  btn.disabled = false;
+  btn.disabled = false; btn.classList.remove('busy');
   if (dead) load();
-  if (!silent) status(dead ? '🧹 حُذف ' + dead + ' مشترك ألغى الإشعارات' : '✅ كل المشتركين نشطون', true);
+  if (!silent) toast(dead
+    ? '🧹 حُذف ' + dead + ' مشترك ألغى الإشعارات'
+    : '✅ فحصت ' + tokens.length + ' مشترك: لا يوجد جديد. من ألغى الإشعارات بعد آخر إرسال تكتشفه Google عند الإرسال القادم.', 7000);
 }
 $('clean').onclick = () => cleanup(false);
 $('signout').onclick = () => signOut(auth);
-$('refresh').onclick = load;
+$('refresh').onclick = async () => {
+  const b = $('refresh'); b.classList.add('busy'); b.disabled = true;
+  await Promise.all([load(), loadCampaigns()]).catch(() => {});
+  b.classList.remove('busy'); b.disabled = false;
+  toast('✅ تم التحديث · ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' }));
+};
 
 tokUI();
 syncPreview();
