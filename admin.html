@@ -516,7 +516,26 @@ function rank(el, map, total, label) {
   }).join('') || '<div class="empty">لا توجد بيانات بعد</div>';
 }
 
-async function load() {
+// نفس الجهاز اشترك مرتين (رمز جديد بعد مسح بيانات المتصفح أو إعادة الاشتراك):
+// نبقي الأحدث ونحذف القديم. نعتبره نفس الجهاز فقط إذا تطابق الموديل والنظام والمتصفح والشاشة والمنطقة الزمنية.
+function devKey(d) {
+  if (!d.model || !d.screen || !d.os || !d.browser) return '';
+  return [d.platform, d.model, d.os, d.browser.replace(' (تطبيق)', ''), d.screen, d.tz || '', d.lang || ''].join('|');
+}
+async function removeDuplicates(list) {
+  const seen = new Set(), dup = [];
+  list.forEach((d) => { const k = devKey(d); if (!k) return; if (seen.has(k)) dup.push(d.id); else seen.add(k); });
+  if (!dup.length) return 0;
+  await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).catch(() => {})));
+  return dup.length;
+}
+
+let loading = null;
+function load() {
+  if (!loading) loading = loadNow().finally(() => { loading = null; });
+  return loading;
+}
+async function loadNow(again) {
   loadCampaigns();
   try {
     const [total, today, week, month, an, io, de] = await Promise.all([
@@ -541,6 +560,11 @@ async function load() {
     const snap = await getDocs(query(subs, orderBy('created', 'desc'), limit(500)));
     subList = [];
     snap.forEach((d) => subList.push({ id: d.id, ...d.data() }));
+    // القائمة مرتبة من الأحدث، فالأول من كل جهاز هو الذي يبقى
+    if (!again) {
+      const removed = await removeDuplicates(subList);
+      if (removed) { toast('🧹 حُذف ' + removed + ' اشتراك مكرّر لنفس الجهاز'); return loadNow(true); }
+    }
     $('subs-sub').textContent = fmt(total) + ' مشترك';
     $('geo-sub').textContent = total > 500 ? 'حسب آخر 500 مشترك' : '';
     const ctr = {}, br = {};
