@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0077b6">
+<title>لوحة العقارات — رفراف</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--b:#0077b6;--bd:#023e8a;--ink:#0b2239;--mut:#64748b;--line:#e6edf3;--bg:#f2f6fa;--ok:#16a34a;--bad:#dc2626;--gold:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;background:none;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0096c7,#023e8a);color:#fff;padding:16px 16px 0;box-shadow:0 6px 20px -10px rgba(2,62,138,.6)}
+.top h1{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+.top .who{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;opacity:.95}
+.top .who img{width:30px;height:30px;border-radius:50%}
+.top .who button{background:rgba(255,255,255,.18);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700}
+.tabs{display:flex;gap:4px;margin-top:14px}
+.tab{flex:1;padding:12px 6px;border-radius:14px 14px 0 0;font-weight:800;font-size:15px;color:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;gap:8px}
+.tab.on{background:var(--bg);color:var(--ink)}
+.tab em{font-style:normal;font-size:12px;min-width:22px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.22)}
+.tab.on em{background:var(--b);color:#fff}
+.tab em.hot{background:#f43f5e!important;color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(244,63,94,0)}0%{box-shadow:0 0 0 0 rgba(244,63,94,.5)}}
+main{max-width:980px;margin:0 auto;padding:16px 14px 80px}
+.login{max-width:380px;margin:12vh auto;text-align:center;background:#fff;border-radius:24px;padding:34px 24px;box-shadow:0 20px 50px -24px rgba(11,34,57,.35)}
+.login .logo{width:72px;height:72px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:34px}
+.login h2{margin:0 0 6px}.login p{color:var(--mut);margin:0 0 22px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);padding:12px 20px;border-radius:14px;font-weight:800}
+.msg{color:var(--bad);margin-top:14px;font-size:14px;min-height:20px}
+.list{display:grid;gap:14px}
+.item{display:grid;grid-template-columns:130px 1fr;gap:14px;background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(11,34,57,.05),0 10px 26px -16px rgba(11,34,57,.25);animation:in .35s both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.item .ph{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1;background:#e0f2fe;cursor:pointer}
+.item .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.item .ph span{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}
+.item h3{margin:0 0 4px;font-size:16px;font-weight:800;line-height:1.35}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;color:#fff;margin-bottom:6px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:13px}
+.meta b{color:var(--ink)}
+.price{font-weight:800;color:var(--b);font-size:16px;margin:4px 0}
+.desc{font-size:13.5px;color:#475569;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn.ok{background:var(--ok);color:#fff;flex:1}
+.btn.no{background:#fee2e2;color:var(--bad)}
+.btn.gray{background:var(--bg);color:var(--ink)}
+.btn.wa{background:#dcfce7;color:#15803d}
+.btn.star{background:#fef3c7;color:#b45309}.btn.star.on{background:var(--gold);color:#fff}
+.btn.sold.on{background:#334155;color:#fff}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.badge{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-inline-start:6px;vertical-align:middle}
+.badge.f{background:#fef3c7;color:#b45309}.badge.s{background:#e2e8f0;color:#334155}
+.empty{text-align:center;padding:60px 20px;color:var(--mut)}
+.empty div{font-size:46px;margin-bottom:8px}
+.empty b{display:block;color:var(--ink);font-size:18px}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(6,20,36,.55);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:620px;max-height:94vh;overflow:auto;border-radius:26px 26px 0 0;animation:up .3s cubic-bezier(.2,.9,.2,1)}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:26px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#0b2239;aspect-ratio:4/3}
+.gal img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+.mb{padding:16px 18px 20px}
+.mb label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px;color:var(--mut)}
+.in{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;background:#fff;color:var(--ink);outline:0}
+.in:focus{border-color:var(--b)}
+textarea.in{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.mfoot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);border-top:1px solid var(--line)}
+.x{position:sticky;top:10px;float:left;margin:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:18px;z-index:3}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);opacity:0;background:#0b2239;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;transition:all .3s;z-index:99}
+.toast.on{transform:translate(-50%,0);opacity:1}.toast.bad{background:var(--bad)}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.tools input{flex:1}
+.sk{height:154px;border-radius:20px;background:linear-gradient(90deg,#e8eef3 25%,#f6f9fb 50%,#e8eef3 75%);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media(max-width:520px){.item{grid-template-columns:96px 1fr}.btn{padding:10px 11px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="top hide" id="top">
+  <div style="display:flex;align-items:center;gap:10px">
+    <h1>🏠 لوحة العقارات</h1>
+    <div class="who"><img id="me-img" alt=""><span id="me"></span><button id="out">خروج</button></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="pending">⏳ جديدة <em id="n-pending">0</em></button>
+    <button class="tab" data-tab="live">✅ منشورة <em id="n-live">0</em></button>
+  </div>
+</div>
+
+<div class="login hide" id="login">
+  <div class="logo">🏠</div>
+  <h2>لوحة العقارات</h2>
+  <p>دخول الأدمن فقط</p>
+  <button class="gbtn" id="signin"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> دخول بـ Google</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<main class="hide" id="main">
+  <div class="tools"><input class="in" id="q" type="search" placeholder="لوّج بالعنوان، البلاصة، النومرو…"><button class="btn gray" id="reload" title="حدّث">↻</button></div>
+  <div class="list" id="list"></div>
+</main>
+
+<div class="modal" id="modal"><div class="sheet"><button class="x" id="m-x">✕</button><div id="m-body"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
+const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
+const ADMIN = 'bajioussema@gmail.com';
+const FIREBASE = {
+  apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
+  authDomain: "rafrafplage-push.firebaseapp.com",
+  projectId: "rafrafplage-push",
+  storageBucket: "rafrafplage-push.firebasestorage.app",
+  messagingSenderId: "703324782475",
+  appId: "1:703324782475:web:4480477b7fe3aec23c798e"
+};
+const TYPES = { summer: ['كراء صيفي', '#0096c7'], yearly: ['كراء بالشهر', '#6d5dfc'], house: ['بيع دار / شقة', '#0077b6'], land: ['بيع أرض', '#2a9d8f'] };
+const UNITS = { night: 'لليلة', week: 'للأسبوع', month: 'للشهر', total: 'الكل', m2: 'للمتر²' };
+const SEA = { front: 'على البحر', near: 'قريب من البحر', far: 'بعيد على البحر' };
+
+/* ---------- طبقة البيانات ---------- */
+const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
+  const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{ initializeApp }, A, F] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  const app = initializeApp(FIREBASE, 'immo-admin');
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  const rows = (r) => r.docs.map((s) => ({ ...s.data(), id: s.id }));
+  const photos = async (col, id) => (await F.getDocs(F.collection(db, col, id, 'photos'))).docs.sort((a, b) => +a.id - +b.id).map((s) => ({ n: s.id, d: s.data().d }));
+  return {
+    onAuth: (cb) => A.onAuthStateChanged(auth, cb),
+    login: () => { const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return A.signInWithPopup(auth, p); },
+    logout: () => A.signOut(auth),
+    pending: async () => rows(await F.getDocs(F.query(F.collection(db, 'submissions'), F.orderBy('created', 'desc'), F.limit(100)))),
+    live: async () => rows(await F.getDocs(F.query(F.collection(db, 'ads'), F.orderBy('approvedAt', 'desc'), F.limit(300)))),
+    photos: (col, id) => photos(col, id).then((p) => p.map((x) => x.d)),
+    approve: async (it, edits) => {
+      const ph = await photos('submissions', it.id);
+      const b = F.writeBatch(db);
+      const { id, ...data } = { ...it, ...edits };
+      Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
+      b.set(F.doc(db, 'ads', it.id), { ...data, nPhotos: ph.length || data.nPhotos, approvedAt: F.serverTimestamp(), featured: false, sold: false });
+      ph.forEach((p) => { b.set(F.doc(db, 'ads', it.id, 'photos', p.n), { d: p.d }); b.delete(F.doc(db, 'submissions', it.id, 'photos', p.n)); });
+      b.delete(F.doc(db, 'submissions', it.id));
+      await b.commit();
+    },
+    reject: async (id) => {
+      const r = await F.getDocs(F.collection(db, 'submissions', id, 'photos'));
+      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'submissions', id)); await b.commit();
+    },
+    update: (id, patch) => {
+      Object.keys(patch).forEach((k) => { if (patch[k] === undefined) patch[k] = F.deleteField(); });
+      return F.updateDoc(F.doc(db, 'ads', id), patch);
+    },
+    remove: async (id) => {
+      const r = await F.getDocs(F.collection(db, 'ads', id, 'photos'));
+      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); await b.commit();
+    }
+  };
+})();
+
+/* ---------- أدوات ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? '' : t).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (n) => '\u2066' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u2069';
+const price = (a) => a.price == null ? 'السوم للنقاش' : num(a.price) + ' د.ت ' + (a.unit && a.unit !== 'total' ? UNITS[a.unit] : '');
+const when = (t) => { if (!t) return ''; const d = t.toDate ? t.toDate() : new Date(t.seconds ? t.seconds * 1000 : t); return d.toLocaleString('ar-TN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const waNum = (p) => { let d = String(p || '').replace(/\D/g, '').replace(/^00/, ''); if (d.length === 8) d = '216' + d; return d; };
+function toast(t, bad) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2600); }
+
+const S = { tab: 'pending', pending: [], live: [], q: '' };
+
+/* ---------- الدخول ---------- */
+$('signin').onclick = () => { $('msg').textContent = ''; api.login().catch((e) => $('msg').textContent = 'ما نجمش يدخل: ' + (e.code || e.message)); };
+$('out').onclick = () => api.logout();
+api.onAuth((u) => {
+  const ok = u && u.email === ADMIN;
+  $('login').classList.toggle('hide', ok); $('top').classList.toggle('hide', !ok); $('main').classList.toggle('hide', !ok);
+  if (u && !ok) { $('msg').textContent = 'الحساب ' + u.email + ' موش أدمن.'; api.logout(); }
+  if (ok) { $('me').textContent = u.displayName || u.email; if (u.photoURL) $('me-img').src = u.photoURL; else $('me-img').remove(); refresh(); }
+});
+
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+  S.tab = b.dataset.tab; document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b)); draw();
+});
+$('q').oninput = () => { S.q = $('q').value.trim().toLowerCase(); draw(); };
+$('reload').onclick = () => refresh();
+
+async function refresh() {
+  $('list').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  try {
+    const [p, l] = await Promise.all([api.pending(), api.live()]);
+    S.pending = p; S.live = l; draw();
+  } catch (e) {
+    console.error(e);
+    $('list').innerHTML = '<div class="empty"><div>⚠️</div><b>خطأ: ' + esc(e.code || e.message) + '</b>' +
+      (e.code === 'permission-denied' ? 'ثبّت إنك حطّيت القواعد (Rules) الجديدة في Firebase.' : '') + '</div>';
+  }
+}
+
+function draw() {
+  $('n-pending').textContent = S.pending.length; $('n-pending').classList.toggle('hot', S.pending.length > 0);
+  $('n-live').textContent = S.live.length;
+  let list = S[S.tab];
+  if (S.q) list = list.filter((a) => [a.title, a.place, a.phone, a.name, a.desc].join(' ').toLowerCase().includes(S.q));
+  if (!list.length) {
+    $('list').innerHTML = S.tab === 'pending'
+      ? '<div class="empty"><div>🎉</div><b>ما فماش إعلانات تستنّى</b>كل شي مراجَع.</div>'
+      : '<div class="empty"><div>🏖️</div><b>مازال ما نشرت حتى إعلان</b></div>';
+    return;
+  }
+  $('list').innerHTML = list.map((a, i) => {
+    const T = TYPES[a.type] || ['؟', '#64748b'];
+    const live = S.tab === 'live';
+    return '<div class="item" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms" data-id="' + esc(a.id) + '">' +
+      '<div class="ph" data-view>' + (a.thumb ? '<img src="' + esc(a.thumb) + '" alt="">' : '') + (a.nPhotos > 1 ? '<span>📷 ' + a.nPhotos + '</span>' : '') + '</div>' +
+      '<div><span class="tag" style="background:' + T[1] + '">' + T[0] + '</span>' +
+        (a.featured ? '<span class="badge f">⭐ مميّز</span>' : '') + (a.sold ? '<span class="badge s">تكرا/تباع</span>' : '') +
+        '<h3>' + esc(a.title) + '</h3>' +
+        '<div class="price">' + price(a) + '</div>' +
+        '<div class="meta"><span>📍 <b>' + esc(a.place) + '</b></span>' + (a.rooms ? '<span>🛏 ' + a.rooms + '</span>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
+        (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
+        '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span></div>' +
+        (a.desc ? '<p class="desc">' + esc(a.desc) + '</p>' : '') +
+      '</div>' +
+      '<div class="acts">' + (live
+        ? '<button class="btn star' + (a.featured ? ' on' : '') + '" data-act="feat">⭐ مميّز</button>' +
+          '<button class="btn gray sold' + (a.sold ? ' on' : '') + '" data-act="sold">' + (a.sold ? '↩︎ رجّعو' : '🔒 تكرا/تباع') + '</button>' +
+          '<button class="btn gray" data-act="edit">✏️ بدّل</button>' +
+          '<a class="btn gray" target="_blank" href="' + PAGE_URL + '#ad-' + esc(a.id) + '">↗︎</a>' +
+          '<button class="btn no" data-act="del">🗑</button>'
+        : '<button class="btn ok" data-act="ok">✓ انشر</button>' +
+          '<button class="btn gray" data-act="edit">✏️ راجع و بدّل</button>' +
+          '<a class="btn wa" target="_blank" href="https://wa.me/' + waNum(a.phone) + '">واتساب</a>' +
+          '<button class="btn no" data-act="no">✕ ارفض</button>') +
+      '</div></div>';
+  }).join('');
+  document.querySelectorAll('.item').forEach((el) => {
+    const it = S[S.tab].find((x) => x.id === el.dataset.id);
+    el.querySelector('[data-view]').onclick = () => openEdit(it);
+    el.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(b.dataset.act, it, b));
+  });
+}
+
+async function act(k, it, b) {
+  b.disabled = true;
+  try {
+    if (k === 'ok') { await api.approve(it, {}); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); }
+    if (k === 'no') { if (!confirm('ترفض الإعلان «' + it.title + '»؟ يتفسخ نهائياً.')) { b.disabled = false; return; } await api.reject(it.id); S.pending = S.pending.filter((x) => x !== it); toast('ترفض'); }
+    if (k === 'del') { if (!confirm('تفسخ الإعلان «' + it.title + '» من الموقع؟')) { b.disabled = false; return; } await api.remove(it.id); S.live = S.live.filter((x) => x !== it); toast('تفسخ'); }
+    if (k === 'feat') { await api.update(it.id, { featured: !it.featured }); it.featured = !it.featured; toast(it.featured ? 'ولّى مميّز ⭐ (يطلع الأول)' : 'تنحّى من المميّز'); }
+    if (k === 'sold') { await api.update(it.id, { sold: !it.sold }); it.sold = !it.sold; toast(it.sold ? 'تعلّم «تكرا/تباع»' : 'رجع متاح'); }
+    if (k === 'edit') { b.disabled = false; return openEdit(it); }
+    draw();
+  } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); b.disabled = false; }
+}
+function refreshLiveSoon() { api.live().then((l) => { S.live = l; draw(); }).catch(() => {}); }
+
+/* ---------- المعاينة و التعديل ---------- */
+function openEdit(it) {
+  const live = S.tab === 'live';
+  const opt = (o, v) => Object.entries(o).map(([k, l]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + (Array.isArray(l) ? l[0] : l) + '</option>').join('');
+  $('m-body').innerHTML =
+    '<div class="gal" id="gal">' + (it.thumb ? '<img src="' + esc(it.thumb) + '">' : '') + '</div>' +
+    '<div class="mb">' +
+      '<label>العنوان</label><input class="in" id="e-title" maxlength="80" value="' + esc(it.title) + '">' +
+      '<div class="row"><div><label>النوع</label><select class="in" id="e-type">' + opt(TYPES, it.type) + '</select></div>' +
+      '<div><label>البلاصة</label><input class="in" id="e-place" maxlength="60" value="' + esc(it.place) + '"></div></div>' +
+      '<div class="row"><div><label>السوم (د.ت)</label><input class="in" id="e-price" inputmode="numeric" value="' + (it.price ?? '') + '" placeholder="للنقاش"></div>' +
+      '<div><label>الوحدة</label><select class="in" id="e-unit">' + opt(UNITS, it.unit || 'total') + '</select></div></div>' +
+      '<div class="row"><div><label>البيوت</label><input class="in" id="e-rooms" inputmode="numeric" value="' + (it.rooms ?? '') + '"></div>' +
+      '<div><label>المساحة م²</label><input class="in" id="e-area" inputmode="numeric" value="' + (it.area ?? '') + '"></div>' +
+      '<div><label>البحر</label><select class="in" id="e-sea"><option value="">—</option>' + opt(SEA, it.sea) + '</select></div></div>' +
+      '<label>الوصف</label><textarea class="in" id="e-desc" maxlength="1500">' + esc(it.desc || '') + '</textarea>' +
+      '<div class="row"><div><label>الإسم</label><input class="in" id="e-name" maxlength="40" value="' + esc(it.name || '') + '"></div>' +
+      '<div><label>التليفون</label><input class="in" id="e-phone" maxlength="20" dir="ltr" value="' + esc(it.phone) + '"></div></div>' +
+    '</div>' +
+    '<div class="mfoot">' + (live ? '<button class="btn ok" id="e-save">💾 سجّل</button>' : '<button class="btn ok" id="e-save">✓ سجّل و انشر</button><button class="btn no" id="e-no">✕ ارفض</button>') + '</div>';
+  $('modal').classList.add('on');
+  api.photos(live ? 'ads' : 'submissions', it.id).then((ph) => { if (ph.length) $('gal').innerHTML = ph.map((d) => '<img src="' + esc(d) + '">').join(''); }).catch(() => {});
+  $('e-save').onclick = async () => {
+    const n = (id) => { const v = $(id).value.replace(/\D/g, ''); return v ? +v : undefined; };
+    const ed = {
+      title: $('e-title').value.trim().slice(0, 80), type: $('e-type').value, place: $('e-place').value.trim().slice(0, 60),
+      price: n('e-price'), unit: n('e-price') != null ? $('e-unit').value : undefined, rooms: n('e-rooms'), area: n('e-area'),
+      sea: $('e-sea').value || undefined, desc: $('e-desc').value.trim() || undefined, name: $('e-name').value.trim() || undefined, phone: $('e-phone').value.trim()
+    };
+    $('e-save').disabled = true;
+    try {
+      if (live) { await api.update(it.id, { ...ed }); Object.assign(it, ed); toast('تسجّل ✓'); }
+      else { await api.approve(it, ed); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); }
+      closeModal(); draw();
+    } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); $('e-save').disabled = false; }
+  };
+  if (!live) $('e-no').onclick = async () => { closeModal(); act('no', it, document.createElement('button')); };
+}
+function closeModal() { $('modal').classList.remove('on'); }
+$('m-x').onclick = closeModal;
+$('modal').onclick = (e) => { if (e.target === $('modal')) closeModal(); };
+</script>
+</body>
+</html>
