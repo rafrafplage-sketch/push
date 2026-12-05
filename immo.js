@@ -19,8 +19,6 @@
   var PAGE = 24;            // عدد الإعلانات في كل تحميل
   var MAX_PHOTOS = 8;
   var DAILY_LIMIT = 3;      // أقصى عدد إعلانات من نفس الجهاز في النهار
-  // Worker الإيميلات (فرّغو '' باش توقف الإيميلات)
-  var MAIL = 'https://rafraf-mail.bajioussema.workers.dev';
 
   /* ---------------- بيانات ثابتة ---------------- */
   var TYPES = {
@@ -92,7 +90,13 @@
   var _layer;
   function layer() { if (!_layer) { _layer = h('<div class="rfi-layer" dir="rtl"></div>'); document.body.appendChild(_layer); } return _layer; }
   function rid(n) { var c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(n), o = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) o += c[a[i] % 62]; return o; }
-  function notify(kind, id) { if (!MAIL) return; try { fetch(MAIL + '/notify', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ kind: kind, id: id }), keepalive: true }).catch(function () {}); } catch (e) {} }
+  // رابط سكريبت الإيميلات يتحط من اللوحة (⚙️) و يتسجّل في Firestore: config/mail
+  function notify(kind, id) {
+    if (!api.mailUrl) return;
+    api.mailUrl().then(function (u) {
+      if (u) fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ op: 'notify', kind: kind, id: id }), keepalive: true }).catch(function () {});
+    }).catch(function () {});
+  }
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
 
   /* ---------------- طبقة البيانات ---------------- */
@@ -137,6 +141,9 @@
           prog(1 / (photos.length + 1));
           return next();
         });
+      },
+      mailUrl: function () {
+        return ready().then(function () { return F.getDoc(F.doc(db, 'config', 'mail')); }).then(function (s) { var u = s.exists() ? s.data().url : ''; return /^https:\/\/script\.google\.com\//.test(u || '') ? u : ''; });
       },
       edit: function (data) {
         return ready().then(function () {
