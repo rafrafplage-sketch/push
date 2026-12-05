@@ -20,9 +20,9 @@ button{cursor:pointer;border:0;background:none;color:inherit}
 .top .who img{width:30px;height:30px;border-radius:50%}
 .top .who button{background:rgba(255,255,255,.18);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700}
 .tabs{display:flex;gap:4px;margin-top:14px}
-.tab{flex:1;padding:12px 6px;border-radius:14px 14px 0 0;font-weight:800;font-size:15px;color:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;gap:8px}
+.tab{flex:1;padding:12px 4px;border-radius:14px 14px 0 0;font-weight:800;font-size:14px;white-space:nowrap;color:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;gap:8px}
 .tab.on{background:var(--bg);color:var(--ink)}
-.tab em{font-style:normal;font-size:12px;min-width:22px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.22)}
+.tab em{font-style:normal;font-size:12px;min-width:20px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.22)}
 .tab.on em{background:var(--b);color:#fff}
 .tab em.hot{background:#f43f5e!important;color:#fff;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(244,63,94,0)}0%{box-shadow:0 0 0 0 rgba(244,63,94,.5)}}
@@ -75,7 +75,7 @@ textarea.in{min-height:110px;resize:vertical}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .mfoot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);border-top:1px solid var(--line)}
 .x{position:sticky;top:10px;float:left;margin:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:18px;z-index:3}
-.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);opacity:0;background:#0b2239;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;transition:all .3s;z-index:99}
+.toast{pointer-events:none;position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);opacity:0;background:#0b2239;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;transition:all .3s;z-index:99}
 .toast.on{transform:translate(-50%,0);opacity:1}.toast.bad{background:var(--bad)}
 .tools{display:flex;gap:8px;align-items:center;margin-bottom:14px}
 .tools input{flex:1}
@@ -92,6 +92,7 @@ textarea.in{min-height:110px;resize:vertical}
   </div>
   <div class="tabs">
     <button class="tab on" data-tab="pending">⏳ جديدة <em id="n-pending">0</em></button>
+    <button class="tab" data-tab="edits">✏️ تبديلات <em id="n-edits">0</em></button>
     <button class="tab" data-tab="live">✅ منشورة <em id="n-live">0</em></button>
   </div>
 </div>
@@ -116,6 +117,8 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 const ADMIN = 'bajioussema@gmail.com';
+// Worker الإيميلات (فرّغو '' باش توقف الإيميلات)
+const MAIL = 'https://rafraf-mail.bajioussema.workers.dev';
 const FIREBASE = {
   apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
   authDomain: "rafrafplage-push.firebaseapp.com",
@@ -140,13 +143,18 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     onAuth: (cb) => A.onAuthStateChanged(auth, cb),
     login: () => { const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return A.signInWithPopup(auth, p); },
     logout: () => A.signOut(auth),
+    token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
+    edits: async () => rows(await F.getDocs(F.query(F.collection(db, 'edits'), F.orderBy('created', 'desc'), F.limit(100)))),
+    adKey: async (id) => { const s = await F.getDoc(F.doc(db, 'adKeys', id)); return s.exists() ? s.data() : null; },
+    dropEdit: (id) => F.deleteDoc(F.doc(db, 'edits', id)),
     pending: async () => rows(await F.getDocs(F.query(F.collection(db, 'submissions'), F.orderBy('created', 'desc'), F.limit(100)))),
     live: async () => rows(await F.getDocs(F.query(F.collection(db, 'ads'), F.orderBy('approvedAt', 'desc'), F.limit(300)))),
     photos: (col, id) => photos(col, id).then((p) => p.map((x) => x.d)),
     approve: async (it, edits) => {
       const ph = await photos('submissions', it.id);
       const b = F.writeBatch(db);
-      const { id, ...data } = { ...it, ...edits };
+      const { id, email, key, ...data } = { ...it, ...edits };
+      if (key || email) b.set(F.doc(db, 'adKeys', it.id), { key: key || '', email: email || '' });
       Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
       b.set(F.doc(db, 'ads', it.id), { ...data, nPhotos: ph.length || data.nPhotos, approvedAt: F.serverTimestamp(), featured: false, sold: false });
       ph.forEach((p) => { b.set(F.doc(db, 'ads', it.id, 'photos', p.n), { d: p.d }); b.delete(F.doc(db, 'submissions', it.id, 'photos', p.n)); });
@@ -163,7 +171,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     },
     remove: async (id) => {
       const r = await F.getDocs(F.collection(db, 'ads', id, 'photos'));
-      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); await b.commit();
+      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); b.delete(F.doc(db, 'adKeys', id)); await b.commit();
     }
   };
 })();
@@ -177,7 +185,32 @@ const when = (t) => { if (!t) return ''; const d = t.toDate ? t.toDate() : new D
 const waNum = (p) => { let d = String(p || '').replace(/\D/g, '').replace(/^00/, ''); if (d.length === 8) d = '216' + d; return d; };
 function toast(t, bad) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2600); }
 
-const S = { tab: 'pending', pending: [], live: [], q: '' };
+const S = { tab: 'pending', pending: [], live: [], edits: [], q: '' };
+
+/* ---------- الإيميلات ---------- */
+async function mailTo(kind, to, a, extra) {
+  if (!MAIL || !to) return;
+  try {
+    const t = await api.token();
+    const r = await fetch(MAIL + '/mail', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+      body: JSON.stringify({ kind, to, id: a.id, title: a.title, ...(extra || {}) }) });
+    const j = await r.json().catch(() => ({}));
+    toast(j.ok ? '📧 تبعث إيميل لـ ' + to : '⚠️ الإيميل ما تبعثش (' + (j.error || j.status || r.status) + ')', !j.ok);
+  } catch (e) { toast('⚠️ الإيميل ما تبعثش', true); }
+}
+const REASONS = ['التصاور موش واضحة', 'المعلومات ناقصة', 'إعلان مكرّر', 'موش في رفراف', 'السوم موش معقول'];
+function askReason(what) {
+  return new Promise((ok) => {
+    $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">' + what + '</h3><p style="color:var(--mut);margin:0 0 10px;font-size:14px">السبب يوصل للمعلن في الإيميل (اختياري)</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' + REASONS.map((r) => '<button class="btn gray" data-r>' + r + '</button>').join('') + '</div>' +
+      '<label>سبب آخر</label><textarea class="in" id="r-txt" maxlength="300" style="min-height:80px"></textarea></div>' +
+      '<div class="mfoot"><button class="btn no" style="flex:1" id="r-ok">' + what + '</button><button class="btn gray" id="r-cancel">رجوع</button></div>';
+    $('modal').classList.add('on');
+    document.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => { $('r-txt').value = b.textContent; });
+    $('r-ok').onclick = () => { closeModal(); ok({ reason: $('r-txt').value.trim() }); };
+    $('r-cancel').onclick = () => { closeModal(); ok(null); };
+  });
+}
 
 /* ---------- الدخول ---------- */
 $('signin').onclick = () => { $('msg').textContent = ''; api.login().catch((e) => $('msg').textContent = 'ما نجمش يدخل: ' + (e.code || e.message)); };
@@ -198,8 +231,8 @@ $('reload').onclick = () => refresh();
 async function refresh() {
   $('list').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try {
-    const [p, l] = await Promise.all([api.pending(), api.live()]);
-    S.pending = p; S.live = l; draw();
+    const [p, l, e] = await Promise.all([api.pending(), api.live(), api.edits()]);
+    S.pending = p; S.live = l; S.edits = e; draw();
   } catch (e) {
     console.error(e);
     $('list').innerHTML = '<div class="empty"><div>⚠️</div><b>خطأ: ' + esc(e.code || e.message) + '</b>' +
@@ -210,6 +243,8 @@ async function refresh() {
 function draw() {
   $('n-pending').textContent = S.pending.length; $('n-pending').classList.toggle('hot', S.pending.length > 0);
   $('n-live').textContent = S.live.length;
+  $('n-edits').textContent = S.edits.length; $('n-edits').classList.toggle('hot', S.edits.length > 0);
+  if (S.tab === 'edits') return drawEdits();
   let list = S[S.tab];
   if (S.q) list = list.filter((a) => [a.title, a.place, a.phone, a.name, a.desc].join(' ').toLowerCase().includes(S.q));
   if (!list.length) {
@@ -229,7 +264,7 @@ function draw() {
         '<div class="price">' + price(a) + '</div>' +
         '<div class="meta"><span>📍 <b>' + esc(a.place) + '</b></span>' + (a.rooms ? '<span>🛏 ' + a.rooms + '</span>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
         (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
-        '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span></div>' +
+        '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span>' + (a.email ? '<span dir="ltr">📧 ' + esc(a.email) + '</span>' : '') + '</div>' +
         (a.desc ? '<p class="desc">' + esc(a.desc) + '</p>' : '') +
       '</div>' +
       '<div class="acts">' + (live
@@ -254,14 +289,59 @@ function draw() {
 async function act(k, it, b) {
   b.disabled = true;
   try {
-    if (k === 'ok') { await api.approve(it, {}); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); }
-    if (k === 'no') { if (!confirm('ترفض الإعلان «' + it.title + '»؟ يتفسخ نهائياً.')) { b.disabled = false; return; } await api.reject(it.id); S.pending = S.pending.filter((x) => x !== it); toast('ترفض'); }
-    if (k === 'del') { if (!confirm('تفسخ الإعلان «' + it.title + '» من الموقع؟')) { b.disabled = false; return; } await api.remove(it.id); S.live = S.live.filter((x) => x !== it); toast('تفسخ'); }
+    if (k === 'ok') { await api.approve(it, {}); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); mailTo('approved', it.email, it, { key: it.key }); }
+    if (k === 'no') { const r = await askReason('ارفض الإعلان'); if (!r) { b.disabled = false; return; } await api.reject(it.id); S.pending = S.pending.filter((x) => x !== it); toast('ترفض'); mailTo('rejected', it.email, it, r); }
+    if (k === 'del') { const r = await askReason('فسّخ من الموقع'); if (!r) { b.disabled = false; return; } const ak = await api.adKey(it.id).catch(() => null); await api.remove(it.id); S.live = S.live.filter((x) => x !== it); toast('تفسخ'); if (ak) mailTo('removed', ak.email, it, r); }
     if (k === 'feat') { await api.update(it.id, { featured: !it.featured }); it.featured = !it.featured; toast(it.featured ? 'ولّى مميّز ⭐ (يطلع الأول)' : 'تنحّى من المميّز'); }
     if (k === 'sold') { await api.update(it.id, { sold: !it.sold }); it.sold = !it.sold; toast(it.sold ? 'تعلّم «تكرا/تباع»' : 'رجع متاح'); }
     if (k === 'edit') { b.disabled = false; return openEdit(it); }
     draw();
   } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); b.disabled = false; }
+}
+const FL = { title: 'العنوان', type: 'النوع', place: 'البلاصة', price: 'السوم', unit: 'الوحدة', rooms: 'البيوت', area: 'المساحة', sea: 'البحر', feats: 'المميزات', desc: 'الوصف', name: 'الإسم', phone: 'التليفون', wa: 'واتساب' };
+const show = (k, v) => v == null || v === '' ? '—' : k === 'type' ? (TYPES[v] || [v])[0] : k === 'unit' ? UNITS[v] : k === 'sea' ? SEA[v] : k === 'feats' ? v.join('، ') : k === 'wa' ? (v ? 'إيه' : 'لا') : v;
+function drawEdits() {
+  let list = S.edits;
+  if (S.q) list = list.filter((e) => [e.title, e.phone, e.ad].join(' ').toLowerCase().includes(S.q));
+  if (!list.length) { $('list').innerHTML = '<div class="empty"><div>✏️</div><b>ما فماش طلبات تبديل</b></div>'; return; }
+  $('list').innerHTML = list.map((e, i) => {
+    const ad = S.live.find((a) => a.id === e.ad);
+    const A = { edit: ['✏️ يحب يبدّل', '#0077b6'], sold: ['🔒 تكرا / تباع', '#334155'], delete: ['🗑 يحب يفسخ', '#dc2626'] }[e.action] || ['؟', '#64748b'];
+    let diff = '';
+    if (e.action === 'edit' && ad) {
+      diff = Object.keys(FL).filter((k) => JSON.stringify(e[k] ?? null) !== JSON.stringify(ad[k] ?? null))
+        .map((k) => '<div style="font-size:13.5px;margin-top:6px"><b>' + FL[k] + ':</b> <s style="color:#94a3b8">' + esc(show(k, ad[k])) + '</s> ← <b style="color:var(--ok)">' + esc(show(k, e[k])) + '</b></div>').join('') || '<div class="meta">ما تبدّل شي</div>';
+    }
+    return '<div class="item" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms" data-id="' + esc(e.id) + '">' +
+      '<div class="ph">' + (ad && ad.thumb ? '<img src="' + esc(ad.thumb) + '" alt="">' : '') + '</div>' +
+      '<div><span class="tag" style="background:' + A[1] + '">' + A[0] + '</span>' +
+      '<h3>' + esc(ad ? ad.title : 'إعلان ما عادش موجود') + '</h3><div class="meta">🕒 ' + when(e.created) + '</div>' + diff + '</div>' +
+      '<div class="acts">' + (ad ? '<button class="btn ok" data-e="apply">✓ طبّق</button>' : '') + '<button class="btn no" data-e="drop">✕ ' + (ad ? 'ارفض' : 'فسّخ الطلب') + '</button></div></div>';
+  }).join('');
+  document.querySelectorAll('.item').forEach((el) => {
+    const e = S.edits.find((x) => x.id === el.dataset.id);
+    el.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => applyEdit(b.dataset.e, e, b));
+  });
+}
+async function applyEdit(k, e, b) {
+  b.disabled = true;
+  try {
+    const ad = S.live.find((a) => a.id === e.ad);
+    if (k === 'apply' && ad) {
+      const ak = await api.adKey(ad.id).catch(() => null);
+      if (e.action === 'delete') { await api.remove(ad.id); S.live = S.live.filter((x) => x !== ad); if (ak) mailTo('removed', ak.email, ad); }
+      else if (e.action === 'sold') { await api.update(ad.id, { sold: true }); ad.sold = true; }
+      else {
+        const patch = {}; Object.keys(FL).forEach((f) => { patch[f] = e[f] === undefined ? undefined : e[f]; });
+        await api.update(ad.id, { ...patch }); Object.assign(ad, patch);
+        if (ak) mailTo('edited', ak.email, { ...ad }, { key: ak.key });
+      }
+      toast('تطبّق ✓');
+    }
+    await api.dropEdit(e.id); S.edits = S.edits.filter((x) => x !== e);
+    if (k === 'drop') toast('ترفض الطلب');
+    draw();
+  } catch (err) { console.error(err); toast('خطأ: ' + (err.code || err.message), true); b.disabled = false; }
 }
 function refreshLiveSoon() { api.live().then((l) => { S.live = l; draw(); }).catch(() => {}); }
 
@@ -297,7 +377,7 @@ function openEdit(it) {
     $('e-save').disabled = true;
     try {
       if (live) { await api.update(it.id, { ...ed }); Object.assign(it, ed); toast('تسجّل ✓'); }
-      else { await api.approve(it, ed); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); }
+      else { await api.approve(it, ed); S.pending = S.pending.filter((x) => x !== it); toast('تنشر ✓'); refreshLiveSoon(); mailTo('approved', it.email, { ...it, ...ed }, { key: it.key }); }
       closeModal(); draw();
     } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); $('e-save').disabled = false; }
   };
