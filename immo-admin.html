@@ -88,7 +88,7 @@ textarea.in{min-height:110px;resize:vertical}
 <div class="top hide" id="top">
   <div style="display:flex;align-items:center;gap:10px">
     <h1>🏠 لوحة العقارات</h1>
-    <div class="who"><img id="me-img" alt=""><span id="me"></span><button id="out">خروج</button></div>
+    <div class="who"><img id="me-img" alt=""><span id="me"></span><button id="mailset" title="الإيميلات">📧 ⚙️</button><button id="out">خروج</button></div>
   </div>
   <div class="tabs">
     <button class="tab on" data-tab="pending">⏳ جديدة <em id="n-pending">0</em></button>
@@ -117,8 +117,6 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 const ADMIN = 'bajioussema@gmail.com';
-// Worker الإيميلات (فرّغو '' باش توقف الإيميلات)
-const MAIL = 'https://rafraf-mail.bajioussema.workers.dev';
 const FIREBASE = {
   apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
   authDomain: "rafrafplage-push.firebaseapp.com",
@@ -147,6 +145,8 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     edits: async () => rows(await F.getDocs(F.query(F.collection(db, 'edits'), F.orderBy('created', 'desc'), F.limit(100)))),
     adKey: async (id) => { const s = await F.getDoc(F.doc(db, 'adKeys', id)); return s.exists() ? s.data() : null; },
     dropEdit: (id) => F.deleteDoc(F.doc(db, 'edits', id)),
+    getMail: async () => { const s = await F.getDoc(F.doc(db, 'config', 'mail')); return s.exists() ? s.data().url || '' : ''; },
+    setMail: (url) => F.setDoc(F.doc(db, 'config', 'mail'), { url }),
     pending: async () => rows(await F.getDocs(F.query(F.collection(db, 'submissions'), F.orderBy('created', 'desc'), F.limit(100)))),
     live: async () => rows(await F.getDocs(F.query(F.collection(db, 'ads'), F.orderBy('approvedAt', 'desc'), F.limit(300)))),
     photos: (col, id) => photos(col, id).then((p) => p.map((x) => x.d)),
@@ -188,16 +188,43 @@ function toast(t, bad) { const e = $('toast'); e.textContent = t; e.className = 
 const S = { tab: 'pending', pending: [], live: [], edits: [], q: '' };
 
 /* ---------- الإيميلات ---------- */
+let MAIL_URL = null;
+async function mailUrl() { if (MAIL_URL === null) MAIL_URL = await api.getMail().catch(() => ''); return MAIL_URL; }
+async function callMail(body) {
+  const u = await mailUrl();
+  if (!u) return { ok: false, error: 'no-url' };
+  const idToken = await api.token();
+  const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, idToken }) });
+  return r.json().catch(() => ({ ok: false, error: r.status }));
+}
 async function mailTo(kind, to, a, extra) {
-  if (!MAIL || !to) return;
+  if (!to) return;
   try {
-    const t = await api.token();
-    const r = await fetch(MAIL + '/mail', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
-      body: JSON.stringify({ kind, to, id: a.id, title: a.title, ...(extra || {}) }) });
-    const j = await r.json().catch(() => ({}));
-    toast(j.ok ? '📧 تبعث إيميل لـ ' + to : '⚠️ الإيميل ما تبعثش (' + (j.error || j.status || r.status) + ')', !j.ok);
+    const j = await callMail({ op: 'mail', kind, to, id: a.id, title: a.title, ...(extra || {}) });
+    if (j.error === 'no-url') return toast('📧 الإيميلات موش مركّبة (اضغط 📧⚙️ الفوق)', true);
+    toast(j.ok ? '📧 تبعث إيميل لـ ' + to : '⚠️ الإيميل ما تبعثش (' + j.error + ')', !j.ok);
   } catch (e) { toast('⚠️ الإيميل ما تبعثش', true); }
 }
+$('mailset').onclick = async () => {
+  const cur = await mailUrl();
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">📧 الإيميلات</h3><p style="color:var(--mut);margin:0;font-size:14px">الصق هنا رابط السكريبت (Web app URL) اللي يبدا بـ https://script.google.com/</p>' +
+    '<label>رابط السكريبت</label><input class="in" id="ms-url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(cur) + '"><div id="ms-msg" style="margin-top:10px;font-size:14px;font-weight:700"></div></div>' +
+    '<div class="mfoot"><button class="btn ok" id="ms-save">💾 سجّل و جرّب</button><button class="btn gray" id="ms-x">رجوع</button></div>';
+  $('modal').classList.add('on');
+  $('ms-x').onclick = closeModal;
+  $('ms-save').onclick = async () => {
+    const u = $('ms-url').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $('ms-msg').style.color = 'var(--bad)'; $('ms-msg').textContent = 'الرابط لازم يبدا بـ https://script.google.com/ و يوفى بـ /exec'; return; }
+    $('ms-save').disabled = true; $('ms-msg').style.color = ''; $('ms-msg').textContent = 'قاعد نسجّل و نبعث إيميل تجربة…';
+    try {
+      await api.setMail(u); MAIL_URL = u;
+      const j = await callMail({ op: 'test' });
+      $('ms-msg').style.color = j.ok ? 'var(--ok)' : 'var(--bad)';
+      $('ms-msg').textContent = j.ok ? '✅ تسجّل! ثبّت في Gmail، لازم وصلك إيميل تجربة.' : '⚠️ تسجّل أما التجربة ما خدمتش (' + j.error + '). ثبّت إنك اخترت «Anyone» في Deploy.';
+    } catch (e) { $('ms-msg').style.color = 'var(--bad)'; $('ms-msg').textContent = '⚠️ ' + (e.code || e.message); }
+    $('ms-save').disabled = false;
+  };
+};
 const REASONS = ['التصاور موش واضحة', 'المعلومات ناقصة', 'إعلان مكرّر', 'موش في رفراف', 'السوم موش معقول'];
 function askReason(what) {
   return new Promise((ok) => {
