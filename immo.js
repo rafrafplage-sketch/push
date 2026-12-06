@@ -16,7 +16,7 @@
     appId: "1:703324782475:web:4480477b7fe3aec23c798e"
   };
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  var PAGE = 24;            // عدد الإعلانات في كل تحميل
+  var PAGE = 12;            // عدد الإعلانات في كل تحميل
   var MAX_PHOTOS = 8;
   var DAILY_LIMIT = 3;      // أقصى عدد إعلانات من نفس الجهاز في النهار
 
@@ -56,7 +56,10 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
-    sort: '<path d="M3 6h18M6 12h12M10 18h4"/>'
+    sort: '<path d="M3 6h18M6 12h12M10 18h4"/>',
+    bath: '<path d="M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M6 12V5a2 2 0 0 1 3.5-1.3M7 20l-1 2M17 20l1 2"/>',
+    kitchen: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M8 6h.01M12 6h.01M9 13v4"/>',
+    tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
   };
   function ic(n, s) { return '<svg class="rfi-ic" width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>'; }
   var WA = '<svg class="rfi-ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zM20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.2 24l6.4-1.7A11.8 11.8 0 0 0 24 12c0-3.2-1.2-6.1-3.5-8.5z"/></svg>';
@@ -144,6 +147,9 @@
       },
       mailUrl: function () {
         return ready().then(function () { return F.getDoc(F.doc(db, 'config', 'mail')); }).then(function (s) { var u = s.exists() ? s.data().url : ''; return /^https:\/\/script\.google\.com\//.test(u || '') ? u : ''; });
+      },
+      ad: function () {
+        return ready().then(function () { return F.getDoc(F.doc(db, 'config', 'ad')); }).then(function (s) { return s.exists() ? s.data() : null; });
       },
       edit: function (data) {
         return ready().then(function () {
@@ -349,7 +355,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 .rfi-chk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:700;cursor:pointer}\
 .rfi-chk input{width:20px;height:20px;accent-color:var(--b);margin:0}\
 .rfi-note{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px}\
-.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}\
+.rfi-card{cursor:pointer}.rfi-img:after{pointer-events:none}.rfi-sl{position:absolute;inset:0}.rfi-sl.big{position:relative;inset:auto}.rfi-sl-t{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.rfi-sl-t::-webkit-scrollbar{display:none}.rfi-sl-t img{flex:none;width:100%!important;height:100%!important;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}.rfi-sl.big .rfi-sl-t{aspect-ratio:4/3;max-height:62vh;height:auto}.rfi-sl-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:34px;height:34px;border-radius:50%!important;background:rgba(255,255,255,.85)!important;color:#0b2239!important;display:grid!important;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:.92}.rfi-sl-a.r{right:10px}.rfi-sl-a.l{left:10px}.rfi-sl.big .rfi-sl-a{width:42px;height:42px}.rfi-sl .rfi-dots{z-index:3;bottom:44px}.rfi-sl.big .rfi-dots{bottom:14px}.rfi-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rfi-cat{display:flex!important;align-items:center;gap:12px;padding:14px!important;border-radius:18px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-cat span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-cat b{font-size:19px;font-weight:800;color:var(--ink);flex:1}.rfi-cat em{font-style:normal;font-size:13px;font-weight:800;background:var(--bg);color:var(--mut);border-radius:99px;padding:2px 10px}.rfi-cat.on{border-color:var(--c)!important;background:var(--c)!important;box-shadow:0 12px 24px -12px var(--c)}.rfi-cat.on span{background:rgba(255,255,255,.2);color:#fff}.rfi-cat.on b{color:#fff}.rfi-cat.on em{background:rgba(255,255,255,.25);color:#fff}.rfi-tools{display:flex;gap:8px;align-items:center}.rfi-seg.sm{padding:3px}.rfi-seg.sm button{padding:7px 12px!important;font-size:13px}.rfi-ad{position:relative;display:flex!important;flex-direction:column;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 10px 30px -14px rgba(11,34,57,.22);text-decoration:none!important;color:var(--ink)!important}.rfi-ad img{width:100%!important;aspect-ratio:4/3;object-fit:cover;display:block}.rfi-ad b{display:block;padding:14px 16px;font-size:16px;font-weight:800}.rfi-adl{position:absolute;top:12px;left:12px;background:rgba(11,34,57,.7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;z-index:2}.rfi-ad.empty{align-items:center;justify-content:center;text-align:center;min-height:260px;padding:30px 20px;background:repeating-linear-gradient(135deg,#f8fbfd 0 14px,#f1f6fa 14px 28px);border:2px dashed #c7dbe8;box-shadow:none}.rfi-ad.empty div{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;margin-bottom:6px}.rfi-ad.empty b{padding:6px 0 2px;font-size:18px}.rfi-ad.empty small{color:var(--mut);font-size:14px}.rfi-ad.empty em{font-style:normal;margin-top:12px;color:var(--b);font-weight:800}.rfi-gmap{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e5edf3}.rfi-gmap iframe{width:100%;height:100%;border:0;display:block}.rfi-ov.full .rfi-sheet{max-height:none;height:100%;height:100dvh;border-radius:0}@media(min-width:760px){.rfi-ov.full .rfi-sheet{height:auto;max-height:92vh;border-radius:28px;min-height:620px}}.rfi-wz-top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:18px 20px 12px 64px}.rfi-wz-top b{font-size:13px;color:var(--mut);font-weight:700}.rfi-wz-bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.rfi-wz-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:9px;transition:width .4s cubic-bezier(.2,.8,.2,1)}.rfi-qh{margin:14px 0 4px;font-size:26px;font-weight:800;color:var(--ink);line-height:1.3}.rfi-qs{margin:0 0 18px;color:var(--mut);font-size:15px}.rfi-big{display:grid;gap:14px;margin-top:10px}.rfi-big button{display:flex!important;align-items:center;gap:16px;padding:20px!important;border-radius:22px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-big span{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-big b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.rfi-big small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.rfi-big button.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 7%,#fff)!important;box-shadow:0 12px 26px -14px var(--c)}.rfi-stp{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px}.rfi-stp>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e0f2fe;color:var(--b);flex:none}.rfi-stp>b{flex:1;font-size:16px}.rfi-stp b small{color:#ef4444}.rfi-stp div{display:flex;align-items:center;gap:6px}.rfi-stp button{width:42px;height:42px;border-radius:14px!important;background:var(--bg)!important;font-size:24px;font-weight:700;color:var(--b)!important}.rfi-stp em{font-style:normal;min-width:34px;text-align:center;font-size:22px;font-weight:800}.rfi-bigin{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:#fff}.rfi-bigin:focus-within{border-color:var(--b);box-shadow:0 0 0 4px rgba(0,119,182,.12)}.rfi-bigin .rfi-in{border:0!important;box-shadow:none!important;font-size:32px!important;font-weight:800;padding:16px 0!important;text-align:right}.rfi-bigin span{font-size:18px;font-weight:800;color:var(--mut)}.rfi-map{height:250px;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:linear-gradient(135deg,#e0f2fe,#f0fdf4);cursor:pointer;position:relative;z-index:0}.rfi-map-msg{height:100%;display:grid;place-content:center;text-align:center;color:var(--b);font-weight:800;padding:20px}.rfi-maptools{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.rfi-maptools button{display:inline-flex!important;align-items:center;gap:5px;padding:8px 12px!important;border-radius:12px!important;background:#e0f2fe!important;color:#075985!important;font-weight:800;font-size:13px;flex:none}.rfi-maptools .ok{color:#15803d;font-weight:800}.rfi-rec{font-size:12px;font-weight:800;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;margin-inline-start:6px}.rfi-lab small.req{color:#ef4444}.rfi-prev{border-radius:22px;overflow:hidden;box-shadow:0 12px 32px -16px rgba(11,34,57,.35);border:1px solid var(--line)}.rfi-prev-i{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#dbeafe,#e0f2fe)}.rfi-prev-i img{width:100%!important;height:100%!important;object-fit:cover}.rfi-prev-i:after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(2,20,40,.55))}.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}\
 .rfi-done{text-align:center;padding:44px 24px 30px}\
 .rfi-done .ok{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#059669);color:#fff;box-shadow:0 18px 36px -12px rgba(5,150,105,.6);animation:rfiPop .6s cubic-bezier(.2,1.6,.4,1) both}\
 .rfi-done .ok svg{stroke-dasharray:30;stroke-dashoffset:30;animation:rfiDraw .5s .35s forwards}\
@@ -361,14 +367,24 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 .rfi-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}\
 .rfi-confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:rfiFall 1.6s ease-in forwards}\
 @keyframes rfiFall{to{transform:translateY(420px) rotate(540deg);opacity:0}}\
-.rfi-toast{pointer-events:none;position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);opacity:0;background:#0b2239;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;transition:all .3s;z-index:2147483600;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:90vw;text-align:center}\
+.rfi-toast{pointer-events:none;position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-30px);opacity:0;background:#0b2239;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;transition:all .3s;z-index:2147483600;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:90vw;text-align:center}\
 .rfi-toast.on{transform:translate(-50%,0);opacity:1}.rfi-toast.bad{background:#b91c1c}\
 @media(max-width:520px){.rfi-hero{border-radius:0 0 30px 30px;padding:28px 18px 92px}.rfi-grid{grid-template-columns:1fr;gap:16px}.rfi-panel{margin:-64px 10px 0}.rfi-thumbs{grid-template-columns:repeat(3,1fr)}}\
 @media(prefers-reduced-motion:reduce){.rfi *,.rfi-layer *{animation:none!important;transition:none!important}}";
 
   /* ---------------- الحالة ---------------- */
-  var S = { items: [], next: null, loading: false, type: 'all', q: '', sort: 'new', sea: false, done: false };
+  var S = { items: [], next: null, loading: false, cat: '', deal: '', q: '', sort: 'new', done: false, ad: null };
   var root;
+
+  // منزل / أرض + كراء / بيع (يقرا زادة الإعلانات القديمة)
+  function catOf(a) { return a.type === 'land' ? 'land' : 'house'; }
+  function dealOf(a) { return a.deal || (a.type === 'summer' || a.type === 'yearly' ? 'rent' : 'sale'); }
+  var CATS = { house: { l: 'منزل', c: '#0077b6', ic: 'home' }, land: { l: 'أرض', c: '#2a9d8f', ic: 'land' } };
+  function tagOf(a) {
+    var c = catOf(a), d = dealOf(a);
+    return { l: CATS[c].l + (d === 'rent' ? ' للكراء' : ' للبيع'), c: c === 'land' ? CATS.land.c : (d === 'rent' ? '#0096c7' : CATS.house.c), ic: CATS[c].ic };
+  }
+  function soldWord(a) { return dealOf(a) === 'rent' ? 'تكرات' : 'تباعت'; }
 
   function heroWaves() {
     var path = 'M0 40 C 150 80 350 0 500 40 C 650 80 850 0 1000 40 C 1150 80 1350 0 1500 40 C 1650 80 1850 0 2000 40 V120 H0 Z';
@@ -376,26 +392,26 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   }
 
   function render() {
-    var chips = '<button class="rfi-chip on" data-t="all" style="--c:#0b2239">' + ic('grid', 16) + ' الكل <em data-n="all">0</em></button>';
-    Object.keys(TYPES).forEach(function (k) {
-      chips += '<button class="rfi-chip" data-t="' + k + '" style="--c:' + TYPES[k].c + '">' + ic(TYPES[k].ic, 16) + ' ' + TYPES[k].l + ' <em data-n="' + k + '">0</em></button>';
-    });
     root.innerHTML =
       '<section class="rfi-hero">' +
         '<span class="rfi-pill"><i></i> إعلانات جديدة كل يوم</span>' +
         '<h1>عقارات رفراف</h1>' +
-        '<p>كراء صيفي على البحر، كراء بالشهر، ديار و أراضي للبيع في رفراف. انشر إعلانك بلاش في دقيقة.</p>' +
+        '<p>ديار و أراضي للكراء و البيع في رفراف. انشر إعلانك بلاش في دقيقتين.</p>' +
         '<button class="rfi-cta" data-post>' + ic('plus', 18) + ' انشر إعلانك مجاناً</button>' +
-        '<div class="rfi-hstats"><div><b data-n="total">—</b>إعلان منشور</div><div><b data-n="summer2">—</b>كراء صيفي</div><div><b data-n="sale">—</b>للبيع</div></div>' +
+        '<div class="rfi-hstats"><div><b data-n="total">—</b>إعلان منشور</div><div><b data-n="house">—</b>منزل</div><div><b data-n="land">—</b>أرض</div></div>' +
         '<div class="rfi-col" data-col></div>' + heroWaves() +
       '</section>' +
       '<div class="rfi-panel">' +
         '<label class="rfi-search">' + ic('search', 20) + '<input type="search" placeholder="لوّج: فيلا، أرض، قريب من الشط…" enterkeyhint="search"></label>' +
-        '<div class="rfi-chips">' + chips + '</div>' +
+        '<div class="rfi-cats">' +
+          ['house', 'land'].map(function (k) {
+            return '<button class="rfi-cat" data-c="' + k + '" style="--c:' + CATS[k].c + '"><span>' + ic(CATS[k].ic, 26) + '</span><b>' + CATS[k].l + '</b><em data-n="c-' + k + '">0</em></button>';
+          }).join('') +
+        '</div>' +
       '</div>' +
       '<div class="rfi-bar"><h2>الإعلانات <span data-count></span></h2>' +
-        '<div style="display:flex;gap:8px;align-items:center">' +
-          '<button class="rfi-tog" data-sea>' + ic('wave', 16) + ' قريب من البحر</button>' +
+        '<div class="rfi-tools">' +
+          '<div class="rfi-seg sm" data-deal><button class="on" data-v="">الكل</button><button data-v="rent">كراء</button><button data-v="sale">بيع</button></div>' +
           '<label class="rfi-sel">' + ic('sort', 16) + '<select data-sort><option value="new">الأحدث</option><option value="low">الأرخص</option><option value="high">الأغلى</option></select></label>' +
         '</div></div>' +
       '<div class="rfi-grid" data-grid></div>' +
@@ -403,26 +419,23 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       '<div data-mine></div>' +
       '<div class="rfi-trust">' + ic('shield', 18) + ' كل إعلان يتراجع قبل ما يتنشر. ما تبعث حتى فلوس قبل ما تشوف البلاصة بعينيك.</div>';
 
-    var fab = h('<button class="rfi-fab" data-post>' + ic('plus', 20) + ' انشر إعلان</button>');
-    layer().appendChild(fab);
-
-    $$('[data-post]', root).concat([fab]).forEach(function (b) { b.onclick = openForm; });
-    $$('.rfi-chip', root).forEach(function (b) {
+    $$('[data-post]', root).forEach(function (b) { b.onclick = function () { openForm(); }; });
+    $$('.rfi-cat', root).forEach(function (b) {
       b.onclick = function () {
-        $$('.rfi-chip', root).forEach(function (x) { x.classList.toggle('on', x === b); });
-        S.type = b.getAttribute('data-t'); draw();
+        S.cat = S.cat === b.getAttribute('data-c') ? '' : b.getAttribute('data-c');
+        $$('.rfi-cat', root).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-c') === S.cat); });
+        draw();
       };
+    });
+    $$('[data-deal] button', root).forEach(function (b) {
+      b.onclick = function () { S.deal = b.getAttribute('data-v'); $$('[data-deal] button', root).forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); };
     });
     var inp = $('.rfi-search input', root), tm;
     inp.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { S.q = inp.value.trim(); draw(); }, 200); };
     $('[data-sort]', root).onchange = function () { S.sort = this.value; draw(); };
-    $('[data-sea]', root).onclick = function () { S.sea = !S.sea; this.classList.toggle('on', S.sea); draw(); };
-
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (e) { fab.classList.toggle('on', !e[0].isIntersecting); }).observe($('.rfi-cta', root));
-    }
     skeleton();
     renderMine();
+    if (api.ad) api.ad().then(function (ad) { S.ad = ad; if (S.done) draw(); }).catch(function () {});
   }
 
   function skeleton() {
@@ -432,22 +445,23 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   }
 
   function counts() {
-    var c = { all: 0, summer: 0, yearly: 0, house: 0, land: 0 };
-    S.items.forEach(function (a) { if (!a.sold) { c.all++; c[a.type] = (c[a.type] || 0) + 1; } });
-    Object.keys(c).forEach(function (k) { var e = $('[data-n="' + k + '"]', root); if (e) e.textContent = c[k]; });
+    var c = { all: 0, house: 0, land: 0 };
+    S.items.forEach(function (a) { if (!a.sold) { c.all++; c[catOf(a)]++; } });
     var more = S.next ? '+' : '';
     $('[data-n="total"]', root).textContent = c.all + more;
-    $('[data-n="summer2"]', root).textContent = c.summer + more;
-    $('[data-n="sale"]', root).textContent = (c.house + c.land) + more;
+    $('[data-n="house"]', root).textContent = c.house + more;
+    $('[data-n="land"]', root).textContent = c.land + more;
+    $('[data-n="c-house"]', root).textContent = c.house;
+    $('[data-n="c-land"]', root).textContent = c.land;
   }
 
   function filtered() {
     var q = S.q.toLowerCase();
     var list = S.items.filter(function (a) {
-      if (S.type !== 'all' && a.type !== S.type) return false;
-      if (S.sea && !(a.sea === 'front' || a.sea === 'near')) return false;
+      if (S.cat && catOf(a) !== S.cat) return false;
+      if (S.deal && dealOf(a) !== S.deal) return false;
       if (q) {
-        var t = [a.title, a.place, a.desc, (TYPES[a.type] || {}).l, (a.feats || []).join(' ')].join(' ').toLowerCase();
+        var t = [a.title, a.place, a.desc, tagOf(a).l, (a.feats || []).join(' ')].join(' ').toLowerCase();
         return q.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; });
       }
       return true;
@@ -463,24 +477,42 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     return list;
   }
 
+  function specsHtml(a) {
+    var s = '';
+    if (a.rooms) s += '<span class="rfi-spec">' + ic('bed', 15) + a.rooms + ' بيوت</span>';
+    if (a.baths) s += '<span class="rfi-spec">' + ic('bath', 15) + a.baths + ' حمّام</span>';
+    if (a.area) s += '<span class="rfi-spec">' + ic('area', 15) + num(a.area) + ' م²</span>';
+    if (a.sea && a.sea !== 'far') s += '<span class="rfi-spec sea">' + ic('wave', 15) + SEA[a.sea] + '</span>';
+    if (a.lat != null) s += '<span class="rfi-spec">' + ic('pin', 15) + 'خريطة</span>';
+    return s;
+  }
+
   function cardHtml(a, i) {
-    var T = TYPES[a.type] || TYPES.house;
-    var specs = '';
-    if (a.rooms) specs += '<span class="rfi-spec">' + ic('bed', 15) + a.rooms + ' بيوت</span>';
-    if (a.area) specs += '<span class="rfi-spec">' + ic('area', 15) + num(a.area) + ' م²</span>';
-    if (a.sea && a.sea !== 'far') specs += '<span class="rfi-spec sea">' + ic('wave', 15) + SEA[a.sea] + '</span>';
-    specs += '<span class="rfi-time">' + ago(a.approvedAt || a.created) + '</span>';
-    return '<button class="rfi-card" data-id="' + esc(a.id) + '" style="--c:' + T.c + ';animation-delay:' + Math.min(i, 8) * 50 + 'ms">' +
-      '<div class="rfi-img">' + (a.thumb ? '<img loading="lazy" alt="" src="' + esc(a.thumb) + '">' : '') +
+    var T = tagOf(a);
+    return '<div class="rfi-card" role="button" tabindex="0" data-id="' + esc(a.id) + '" style="--c:' + T.c + ';animation-delay:' + Math.min(i, 8) * 50 + 'ms">' +
+      '<div class="rfi-img">' + sliderHtml(a.thumbs && a.thumbs.length ? a.thumbs : [a.thumb]) +
         '<span class="rfi-tag">' + ic(T.ic, 14) + T.l + '</span>' +
         (a.featured && !a.sold ? '<span class="rfi-feat">' + ic('star', 12) + ' مميّز</span>' : '') +
         '<span class="rfi-price">' + priceTxt(a, true) + '</span>' +
         (a.nPhotos > 1 ? '<span class="rfi-nph">' + ic('camera', 13) + a.nPhotos + '</span>' : '') +
-        (a.sold ? '<div class="rfi-sold"><span>' + (a.type === 'summer' || a.type === 'yearly' ? 'تكرات' : 'تباعت') + '</span></div>' : '') +
+        (a.sold ? '<div class="rfi-sold"><span>' + soldWord(a) + '</span></div>' : '') +
       '</div>' +
       '<div class="rfi-body"><h3>' + esc(a.title) + '</h3>' +
         '<div class="rfi-loc">' + ic('pin', 15) + esc(a.place || 'رفراف') + '</div>' +
-        '<div class="rfi-specs">' + specs + '</div></div></button>';
+        '<div class="rfi-specs">' + specsHtml(a) + '<span class="rfi-time">' + ago(a.approvedAt || a.created) + '</span></div></div></div>';
+  }
+
+  // مكان الإعلان (يتبدّل من اللوحة: config/ad)
+  function adHtml() {
+    var ad = S.ad;
+    if (ad && ad.on === false) return '';
+    if (ad && ad.img) {
+      return '<a class="rfi-ad" target="_blank" rel="noopener sponsored" href="' + esc(/^https?:\/\//.test(ad.link || '') ? ad.link : '#') + '">' +
+        '<img loading="lazy" alt="" src="' + esc(ad.img) + '"><span class="rfi-adl">إعلان</span>' +
+        (ad.text ? '<b>' + esc(ad.text) + '</b>' : '') + '</a>';
+    }
+    return '<a class="rfi-ad empty" href="mailto:contact@rafrafplage.tn?subject=' + encodeURIComponent('إعلان في صفحة العقارات') + '">' +
+      '<span class="rfi-adl">مساحة إعلانية</span><div>' + ic('star', 30) + '</div><b>أعلن هنا في رفراف بلاج</b><small>محلّك، خدمتك، ولا مشروعك يوصل لآلاف الزوار</small><em>اتصل بينا ←</em></a>';
   }
 
   function draw() {
@@ -489,9 +521,17 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     if (!list.length) {
       g.innerHTML = '<div class="rfi-empty"><div class="ill">' + ic(S.items.length ? 'search' : 'home', 38) + '</div><b>' +
         (S.items.length ? 'ما لقينا حتى إعلان' : 'مازال ما فماش إعلانات') + '</b>' +
-        (S.items.length ? 'بدّل البحث ولا النوع' : 'كون أول واحد ينشر إعلانو في رفراف 🌊') + '</div>';
-    } else g.innerHTML = list.map(cardHtml).join('');
-    $$('.rfi-card', g).forEach(function (c) { c.onclick = function () { openAd(c.getAttribute('data-id')); }; });
+        (S.items.length ? 'بدّل البحث ولا النوع' : 'كون أول واحد ينشر إعلانو في رفراف 🌊') + '</div>' + adHtml();
+    } else {
+      var cards = list.map(cardHtml), pos = Math.min(3, cards.length);
+      cards.splice(pos, 0, adHtml());
+      g.innerHTML = cards.join('');
+    }
+    $$('.rfi-card', g).forEach(function (c) {
+      c.onclick = function () { openAd(c.getAttribute('data-id')); };
+      c.onkeydown = function (e) { if (e.key === 'Enter') openAd(c.getAttribute('data-id')); };
+      bindSlider($('.rfi-sl', c));
+    });
     var mw = $('[data-morewrap]', root);
     mw.innerHTML = S.next ? '<button class="rfi-more">' + ic('plus', 16) + ' زيد إعلانات</button>' : '';
     if (S.next) $('.rfi-more', mw).onclick = function () { this.disabled = true; this.textContent = '…'; load(); };
@@ -517,7 +557,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   var openSheets = [];
   function sheet(html, opts) {
     opts = opts || {};
-    var ov = h('<div class="rfi-ov"><div class="rfi-sheet" role="dialog" aria-modal="true">' + (opts.grab ? '<i class="rfi-grab"></i>' : '') +
+    var ov = h('<div class="rfi-ov' + (opts.full ? ' full' : '') + '"><div class="rfi-sheet" role="dialog" aria-modal="true">' + (opts.grab ? '<i class="rfi-grab"></i>' : '') +
       '<button class="rfi-close" aria-label="سكّر">' + ic('x', 20) + '</button><div class="rfi-scroll">' + html + '</div>' + (opts.foot || '') + '</div></div>');
     layer().appendChild(ov);
     document.documentElement.style.overflow = 'hidden';
@@ -544,6 +584,68 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var s = openSheets[openSheets.length - 1]; if (s) s.close(); } });
 
+  /* ---------------- سلايدر التصاور ---------------- */
+  var SL = [];
+  function sliderHtml(imgs, big) {
+    imgs = imgs.filter(Boolean);
+    var n = imgs.length, dots = '';
+    for (var i = 0; i < n; i++) dots += '<i' + (i ? '' : ' class="on"') + '></i>';
+    return '<div class="rfi-sl' + (big ? ' big' : '') + '" data-n="' + n + '"><div class="rfi-sl-t">' +
+      imgs.map(function (s, i) { return '<img alt="" ' + (i && !big ? 'loading="lazy" ' : '') + 'src="' + esc(s) + '">'; }).join('') + '</div>' +
+      (n > 1 ? '<button type="button" class="rfi-sl-a r" data-d="-1" aria-label="السابقة">' + ic('right', 18) + '</button><button type="button" class="rfi-sl-a l" data-d="1" aria-label="التالية">' + ic('left', 18) + '</button><div class="rfi-dots">' + dots + '</div>' : '') +
+      '</div>';
+  }
+  function slIdx(s) { var w = s.t.clientWidth || 1; return Math.round(Math.abs(s.t.scrollLeft) / w); }
+  function slGo(s, i) {
+    var n = s.t.children.length; if (n < 2) return;
+    i = (i + n) % n;
+    var rtl = getComputedStyle(s.t).direction === 'rtl';
+    s.t.scrollTo({ left: (rtl ? -1 : 1) * i * s.t.clientWidth, behavior: 'smooth' });
+  }
+  function bindSlider(el, onCount) {
+    if (!el || el._sl) return;
+    var s = { el: el, t: $('.rfi-sl-t', el), vis: true, hold: 0 };
+    el._sl = s; SL.push(s);
+    $$('.rfi-sl-a', el).forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); s.hold = Date.now(); slGo(s, slIdx(s) + (+b.getAttribute('data-d'))); };
+    });
+    s.t.addEventListener('scroll', function () {
+      var k = slIdx(s);
+      $$('.rfi-dots i', el).forEach(function (d, j) { d.classList.toggle('on', j === k); });
+      if (onCount) onCount(k);
+    }, { passive: true });
+    ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) { s.t.addEventListener(ev, function () { s.hold = Date.now(); }, { passive: true }); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { s.vis = e[0].isIntersecting; }, { threshold: 0.6 }).observe(el);
+  }
+  setInterval(function () {
+    if (document.visibilityState === 'hidden') return;
+    SL = SL.filter(function (s) { return document.body.contains(s.el); });
+    SL.forEach(function (s, i) {
+      if (!s.vis || Date.now() - s.hold < 7000 || s.t.children.length < 2) return;
+      setTimeout(function () { slGo(s, slIdx(s) + 1); }, (i % 4) * 300);
+    });
+  }, 3800);
+
+  /* ---------------- الخريطة ---------------- */
+  var RAFRAF = [37.1905, 10.1836];
+  var _leaf;
+  function leaflet() {
+    if (window.L && window.L.map) return Promise.resolve(window.L);
+    if (_leaf) return _leaf;
+    _leaf = new Promise(function (ok, no) {
+      var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
+      var s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      s.onload = function () { ok(window.L); }; s.onerror = function () { _leaf = null; no(new Error('leaflet')); };
+      document.head.appendChild(s);
+    });
+    return _leaf;
+  }
+  function parseMapLink(u) {
+    var m = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(u) || /[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(u) || /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(u) || /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(u);
+    return m ? [+m[1], +m[2]] : null;
+  }
+  function gmaps(a) { return 'https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng; }
+
   /* ---------------- تفاصيل الإعلان ---------------- */
   function openAd(id) {
     var a = S.items.filter(function (x) { return x.id === id; })[0];
@@ -552,9 +654,11 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   }
 
   function showAd(a) {
-    var T = TYPES[a.type] || TYPES.house;
+    var T = tagOf(a), cat = catOf(a);
     var facts = '<div class="rfi-fact">' + ic(T.ic, 20) + '<small>النوع</small><b>' + T.l + '</b></div>';
-    if (a.rooms) facts += '<div class="rfi-fact">' + ic('bed', 20) + '<small>البيوت</small><b>' + a.rooms + '</b></div>';
+    if (a.rooms) facts += '<div class="rfi-fact">' + ic('bed', 20) + '<small>بيوت النوم</small><b>' + a.rooms + '</b></div>';
+    if (a.baths) facts += '<div class="rfi-fact">' + ic('bath', 20) + '<small>الحمّامات</small><b>' + a.baths + '</b></div>';
+    if (a.kitchens) facts += '<div class="rfi-fact">' + ic('kitchen', 20) + '<small>الكوجينة</small><b>' + a.kitchens + '</b></div>';
     if (a.area) facts += '<div class="rfi-fact">' + ic('area', 20) + '<small>المساحة</small><b>' + num(a.area) + ' م²</b></div>';
     if (a.sea) facts += '<div class="rfi-fact">' + ic('wave', 20) + '<small>البحر</small><b>' + SEA[a.sea] + '</b></div>';
     var feats = (a.feats || []).map(function (f) { return '<span>' + ic('check', 15) + esc(f) + '</span>'; }).join('');
@@ -563,12 +667,14 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       (a.wa !== false ? '<a class="rfi-btn wa" target="_blank" rel="noopener" href="https://wa.me/' + waNum(a.phone) + '?text=' + encodeURIComponent('سلام، شفت إعلانك في رفراف بلاج: ' + a.title) + '">' + WA + ' واتساب</a>' : '') +
       '<a class="rfi-btn call" href="tel:' + esc(telNum(a.phone)) + '">' + ic('phone', 19) + ' اتصل</a>' +
       '<button class="rfi-btn ghost" data-share aria-label="شارك">' + ic('share', 20) + '</button></div>';
-    var n = Math.max(1, a.nPhotos || 1), dots = '';
-    for (var i = 0; i < n; i++) dots += '<i' + (i ? '' : ' class="on"') + '></i>';
+    var n = Math.max(1, a.nPhotos || 1);
+    var first = (a.thumbs && a.thumbs.length ? a.thumbs : [a.thumb]);
+    var map = a.lat != null ?
+      '<div class="rfi-sec">البلاصة على الخريطة</div><div class="rfi-gmap"><iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + a.lat + ',' + a.lng + '&z=16&output=embed"></iframe></div>' +
+      '<a class="rfi-btn sec" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="' + gmaps(a) + '">' + ic('pin', 18) + ' افتح في Google Maps</a>' : '';
     var html =
-      '<div class="rfi-gal"><div class="rfi-track">' + (a.thumb ? '<img alt="" src="' + esc(a.thumb) + '">' : '<div style="flex:none;width:100%;display:grid;place-items:center;color:#fff">' + ic(T.ic, 60) + '</div>') + '</div>' +
-        (n > 1 ? '<button class="rfi-gnav r" data-d="-1">' + ic('right', 20) + '</button><button class="rfi-gnav l" data-d="1">' + ic('left', 20) + '</button><div class="rfi-dots">' + dots + '</div><span class="rfi-cnt" dir="ltr">1 / ' + n + '</span>' : '') +
-        (a.sold ? '<div class="rfi-sold"><span>' + (a.type === 'summer' || a.type === 'yearly' ? 'تكرات' : 'تباعت') + '</span></div>' : '') +
+      '<div class="rfi-gal">' + sliderHtml(first, true) + '<span class="rfi-cnt" dir="ltr">1 / ' + n + '</span>' +
+        (a.sold ? '<div class="rfi-sold"><span>' + soldWord(a) + '</span></div>' : '') +
       '</div>' +
       '<div class="rfi-det">' +
         '<span class="rfi-tag" style="position:static;--c:' + T.c + ';background:color-mix(in srgb,' + T.c + ' 12%,#fff)">' + ic(T.ic, 14) + T.l + '</span>' +
@@ -578,86 +684,208 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
         '<div class="rfi-facts">' + facts + '</div>' +
         (feats ? '<div class="rfi-sec">المميزات</div><div class="rfi-fl">' + feats + '</div>' : '') +
         (a.desc ? '<div class="rfi-sec">التفاصيل</div><p class="rfi-desc">' + esc(a.desc) + '</p>' : '') +
+        map +
         '<div class="rfi-owner"><div class="rfi-av">' + esc(name.trim().charAt(0) || '؟') + '</div><div><b>' + esc(name) + '</b><small dir="ltr" style="text-align:right">' + esc(a.phone) + '</small></div></div>' +
       '</div>';
     var hash = location.pathname + location.search + '#ad-' + a.id;
     var sh = sheet(html, { foot: foot, grab: true, hash: hash, onClose: function () { if (location.hash.indexOf('#ad-') === 0) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} } });
-    var el = sh.el, track = $('.rfi-track', el);
+    var el = sh.el;
+    function bind() { var g = $('.rfi-gal .rfi-sl', el); bindSlider(g, function (k) { var c = $('.rfi-cnt', el); if (c) c.textContent = (k + 1) + ' / ' + g._sl.t.children.length; }); }
+    bind();
     $('[data-share]', el).onclick = function () {
       var url = location.origin + location.pathname + '#ad-' + a.id;
       if (navigator.share) navigator.share({ title: a.title, text: a.title + ' — ' + priceTxt(a).replace(/<[^>]+>/g, ''), url: url }).catch(function () {});
       else { try { navigator.clipboard.writeText(url); toast('تنسخ الرابط ✓'); } catch (e) { prompt('انسخ الرابط', url); } }
     };
-    if (n > 1) {
-      $$('.rfi-gnav', el).forEach(function (b) { b.onclick = function () { track.scrollBy({ left: -(+b.getAttribute('data-d')) * track.clientWidth, behavior: 'smooth' }); }; });
-      track.addEventListener('scroll', function () {
-        var k = Math.round(Math.abs(track.scrollLeft) / track.clientWidth);
-        $$('.rfi-dots i', el).forEach(function (d, j) { d.classList.toggle('on', j === k); });
-        var c = $('.rfi-cnt', el); if (c) c.textContent = (k + 1) + ' / ' + n;
-      }, { passive: true });
-    }
     if (a.nPhotos) api.photos(a.id).then(function (ph) {
       if (!ph.length) return;
-      track.innerHTML = ph.map(function (d) { return '<img alt="" src="' + esc(d) + '">'; }).join('');
+      var g = $('.rfi-gal .rfi-sl', el); g.outerHTML = sliderHtml(ph, true);
+      $('.rfi-cnt', el).textContent = '1 / ' + ph.length; bind();
     }).catch(function () {});
   }
 
-  /* ---------------- فورم النشر ---------------- */
+  /* ---------------- فورم النشر: أسئلة وحدة بوحدة ---------------- */
   function openForm(E) {
     if (!(E && E.ad)) E = null;
     var today = new Date().toISOString().slice(0, 10), lim = store('rfi_lim') || {};
     if (!E && lim.d === today && lim.n >= DAILY_LIMIT) return toast('وصلت للحد: ' + DAILY_LIMIT + ' إعلانات في النهار. عاود غدوة 🙏', false);
 
-    var F = { type: '', unit: E ? E.ad.unit || '' : '', feats: E ? (E.ad.feats || []).slice() : [], photos: [], wa: true, sea: E ? E.ad.sea || '' : '' };
-    var types = Object.keys(TYPES).map(function (k) {
-      return '<button type="button" class="rfi-type" data-type="' + k + '" style="--c:' + TYPES[k].c + '"><span>' + ic(TYPES[k].ic, 20) + '</span>' + TYPES[k].l + '</button>';
-    }).join('');
-    var html =
-      '<div class="rfi-fh"><h3>' + (E ? 'بدّل إعلانك' : 'انشر إعلانك') + '</h3><p>' + (E ? 'التبديل يتراجع قبل ما يظهر في الموقع.' : 'بلاش، و يتنشر بعد المراجعة.') + '</p><div class="rfi-steps"><i class="on"></i><i></i><i></i></div></div>' +
-      '<form class="rfi-form" novalidate autocomplete="on">' +
-        '<input class="rfi-hp" name="website" tabindex="-1" autocomplete="off">' +
-        '<div class="rfi-step on" data-s="0">' +
-          (E ? '<div class="rfi-manage"><button type="button" data-act="sold">' + ic('check', 17) + ' ' + (E.ad.type === 'summer' || E.ad.type === 'yearly' ? 'تكرات' : 'تباعت') + '</button><button type="button" data-act="delete" class="del">' + ic('x', 17) + ' فسّخ إعلاني</button></div>' : '') +
-          '<span class="rfi-lab">شنوّة تحب تنشر؟</span><div class="rfi-types">' + types + '</div>' +
-          '<label class="rfi-lab">عنوان الإعلان</label><input class="rfi-in" name="title" maxlength="80" placeholder="مثلاً: دار على البحر 3 بيوت مع تيراس">' +
-          '<label class="rfi-lab">السوم <small>(بالدينار، فرّغو كان للنقاش)</small></label>' +
-          '<div class="rfi-row"><input class="rfi-in" name="price" inputmode="numeric" placeholder="0" dir="ltr" style="text-align:right"><div class="rfi-seg" data-units style="flex:1.3"></div></div>' +
-        '</div>' +
-        '<div class="rfi-step" data-s="1">' +
-          '<label class="rfi-lab">البلاصة</label><input class="rfi-in" name="place" maxlength="60" placeholder="مثلاً: رفراف الشاطئ، قدّام الحمّام">' +
-          '<span class="rfi-lab">قداش بعيد على البحر؟</span><div class="rfi-seg" data-sea><button type="button" data-v="front">على البحر</button><button type="button" data-v="near">قريب</button><button type="button" data-v="far">بعيد</button></div>' +
-          '<div class="rfi-row"><div data-roomsw><label class="rfi-lab">عدد البيوت</label><input class="rfi-in" name="rooms" inputmode="numeric" maxlength="2" placeholder="3"></div>' +
-          '<div><label class="rfi-lab">المساحة <small>م²</small></label><input class="rfi-in" name="area" inputmode="numeric" maxlength="7" placeholder="120"></div></div>' +
-          '<span class="rfi-lab">المميزات</span><div class="rfi-fchips" data-feats></div>' +
-          '<label class="rfi-lab">وصف <small>(اختياري)</small></label><textarea class="rfi-in" name="desc" maxlength="1500" placeholder="احكي على البلاصة: الحالة، شنوّة قريب، شروط الكراء…"></textarea>' +
-        '</div>' +
-        '<div class="rfi-step" data-s="2">' +
-          '<div data-photos' + (E ? ' hidden' : '') + '><span class="rfi-lab">التصاور <small>(حتى ' + MAX_PHOTOS + '، الأولى هي الواجهة)</small></span>' +
+    var A = E ? E.ad : {};
+    var F = E ? {
+      cat: catOf(A), deal: dealOf(A), unit: A.unit || '', rooms: A.rooms || 0, baths: A.baths || 0, kitchens: A.kitchens || 0,
+      area: A.area || '', price: A.price != null ? A.price : '', nego: A.price == null, place: A.place || '', lat: A.lat, lng: A.lng,
+      sea: A.sea || '', feats: (A.feats || []).slice(), desc: A.desc || '', photos: [], name: A.name || '', phone: A.phone || '',
+      wa: A.wa !== false, email: '', title: A.title || '', titleTouched: true
+    } : { cat: '', deal: '', unit: '', rooms: 0, baths: 0, kitchens: 0, area: '', price: '', nego: false, place: '', sea: '', feats: [], desc: '', photos: [], name: '', phone: '', wa: true, email: '', title: '' };
+
+    function steps() {
+      var s = ['cat']; if (F.cat !== 'land') s.push('deal');
+      s.push('size', 'price', 'place', 'extra'); if (!E) s.push('photos'); s.push('contact', 'review'); return s;
+    }
+    var foot = '<div class="rfi-actions"><button class="rfi-btn sec" data-back>رجوع</button><button class="rfi-btn pri" data-next>التالي</button></div>';
+    var busy = false, cur = 0;
+    var sh = sheet('<div class="rfi-wz"><div class="rfi-wz-top"><b data-wt></b><div class="rfi-wz-bar"><i data-wp></i></div></div><form class="rfi-form" novalidate autocomplete="on" onsubmit="return false"><input class="rfi-hp" name="website" tabindex="-1" autocomplete="off"><div data-q></div></form></div>',
+      { foot: foot, full: true, onClose: function () { if (busy) { toast('استنّى شوية، قاعد يتبعث…'); return false; } } });
+    var el = sh.el, Q = $('[data-q]', el);
+
+    function autoTitle() {
+      if (F.cat === 'land') return 'أرض' + (F.area ? ' ' + num(+F.area, true) + ' م²' : '') + (F.deal === 'rent' ? ' للكراء' : ' للبيع') + (F.place ? ' في ' + F.place : '');
+      var k = F.deal === 'rent' ? (F.unit === 'month' ? ' للكراء بالشهر' : ' للكراء') : ' للبيع';
+      return 'منزل' + (F.rooms ? ' ' + F.rooms + (F.rooms > 2 ? ' بيوت' : F.rooms === 2 ? ' بيتين' : ' بيت') : '') + k + (F.place ? ' في ' + F.place : '');
+    }
+    function units() { return F.cat === 'land' ? ['total', 'm2'] : F.deal === 'rent' ? ['night', 'week', 'month'] : ['total']; }
+    function stepper(k, label, icon) {
+      return '<div class="rfi-stp"><span>' + ic(icon, 22) + '</span><b>' + label + ' <small class="req">*</small></b><div><button type="button" data-st="' + k + '" data-d="-1">−</button><em data-sv="' + k + '">' + F[k] + '</em><button type="button" data-st="' + k + '" data-d="1">+</button></div></div>';
+    }
+    function bigChoice(key, opts) {
+      return '<div class="rfi-big">' + opts.map(function (o) {
+        return '<button type="button" data-pick="' + key + '" data-v="' + o[0] + '" class="' + (F[key] === o[0] ? 'on' : '') + '" style="--c:' + o[3] + '"><span>' + ic(o[2], 30) + '</span><div><b>' + o[1] + '</b><small>' + o[4] + '</small></div></button>';
+      }).join('') + '</div>';
+    }
+    var VIEWS = {
+      cat: function () { return ['شنوّة تحب تنشر؟', 'اختار نوع العقار', bigChoice('cat', [['house', 'منزل', 'home', '#0077b6', 'دار، شقة، فيلا، ستوديو'], ['land', 'أرض', 'land', '#2a9d8f', 'أرض للبناء ولا للفلاحة']])]; },
+      deal: function () { return ['للكراء ولا للبيع؟', '', bigChoice('deal', [['rent', 'للكراء', 'key', '#0096c7', 'كراء صيفي ولا بالشهر'], ['sale', 'للبيع', 'tag', '#0077b6', 'بيع نهائي']])]; },
+      size: function () {
+        if (F.cat === 'land') return ['قداش مساحة الأرض؟', 'بالمتر المربع', '<div class="rfi-bigin"><input class="rfi-in" name="area" inputmode="numeric" maxlength="8" placeholder="500" value="' + esc(F.area) + '"><span>م²</span></div>'];
+        return ['شنوّة فيها الدار؟', 'الخانات اللي فيها * إجبارية',
+          stepper('rooms', 'بيوت النوم', 'bed') + stepper('baths', 'الحمّامات', 'bath') + stepper('kitchens', 'الكوجينة', 'kitchen') +
+          '<label class="rfi-lab">المساحة <small>(م²، اختياري)</small></label><input class="rfi-in" name="area" inputmode="numeric" maxlength="7" placeholder="120" value="' + esc(F.area) + '">'];
+      },
+      price: function () {
+        var us = units(); if (us.indexOf(F.unit) < 0) F.unit = us[0];
+        return ['قدّاش السوم؟', 'بالدينار التونسي' + (F.cat === 'land' ? ' (إجباري)' : ''),
+          '<div class="rfi-bigin"><input class="rfi-in" name="price" inputmode="numeric" placeholder="0" dir="ltr" value="' + (F.price !== '' ? num(+F.price, true) : '') + '"' + (F.nego ? ' disabled' : '') + '><span>د.ت</span></div>' +
+          (us.length > 1 ? '<div class="rfi-seg" data-units style="margin-top:12px">' + us.map(function (u) { return '<button type="button" data-u="' + u + '"' + (u === F.unit ? ' class="on"' : '') + '>' + (UNITS[u] || 'السوم الكل') + '</button>'; }).join('') + '</div>' : '') +
+          (F.cat !== 'land' ? '<label class="rfi-chk"><input type="checkbox" name="nego"' + (F.nego ? ' checked' : '') + '> السوم للنقاش (ما نحبش نكتبو)</label>' : '')];
+      },
+      place: function () {
+        var need = F.cat === 'land';
+        return ['وين البلاصة؟', need ? 'حدّد الأرض على الخريطة (إجباري)' : 'الخريطة اختيارية أما تعاون الناس يلقاوها',
+          '<label class="rfi-lab">الحومة / البلاصة <small class="req">*</small></label><input class="rfi-in" name="place" maxlength="60" placeholder="مثلاً: رفراف الشاطئ، قدّام الحمّام" value="' + esc(F.place) + '">' +
+          '<span class="rfi-lab">' + ic('pin', 16) + ' على الخريطة ' + (need ? '<small class="req">*</small>' : '<small>(اختياري)</small>') + '</span>' +
+          '<div class="rfi-map" data-map><div class="rfi-map-msg">' + ic('pin', 26) + '<br>اضغط باش تحل الخريطة</div></div>' +
+          '<div class="rfi-maptools"><button type="button" data-gps>' + ic('pin', 16) + ' بلاصتي توا</button><span data-mapst>' + (F.lat != null ? '✓ تحدّدت' : 'اضغط على الخريطة باش تحط العلامة') + '</span></div>' +
+          '<input class="rfi-in" name="maplink" dir="ltr" placeholder="ولا الصق رابط Google Maps هنا" style="margin-top:8px;font-size:14px!important">' +
+          (F.cat !== 'land' ? '<span class="rfi-lab">قداش بعيد على البحر؟ <small>(اختياري)</small></span><div class="rfi-seg" data-sea><button type="button" data-v="front"' + (F.sea === 'front' ? ' class="on"' : '') + '>على البحر</button><button type="button" data-v="near"' + (F.sea === 'near' ? ' class="on"' : '') + '>قريب</button><button type="button" data-v="far"' + (F.sea === 'far' ? ' class="on"' : '') + '>بعيد</button></div>' : '')];
+      },
+      extra: function () {
+        var list = F.cat === 'land' ? FEATS_LAND : FEATS_HOUSE;
+        return ['زيد تفاصيل', 'اختياري، أما الإعلان الكامل يتباع/يتكرا أسرع',
+          '<span class="rfi-lab">المميزات</span><div class="rfi-fchips" data-feats>' + list.map(function (f) { return '<button type="button"' + (F.feats.indexOf(f) >= 0 ? ' class="on"' : '') + '>' + esc(f) + '</button>'; }).join('') + '</div>' +
+          '<label class="rfi-lab">وصف</label><textarea class="rfi-in" name="desc" maxlength="1500" placeholder="احكي على البلاصة: الحالة، شنوّة قريب، شروط الكراء…">' + esc(F.desc) + '</textarea>'];
+      },
+      photos: function () {
+        return ['زيد التصاور', 'تصويرة وحدة على الأقل، حتى ' + MAX_PHOTOS + '. يتقلّبو وحدهم في الإعلان.',
           '<input type="file" accept="image/*" multiple hidden data-file>' +
-          '<button type="button" class="rfi-drop" data-pick><span class="big">' + ic('camera', 26) + '</span>زيد تصاور<small>التصاور يتصغّرو وحدهم باش يطلعو بالخف</small></button>' +
-          '<div class="rfi-thumbs" data-thumbs></div></div>' +
-          '<div class="rfi-row"><div><label class="rfi-lab">إسمك</label><input class="rfi-in" name="name" maxlength="40" autocomplete="given-name" placeholder="محمد"></div>' +
-          '<div><label class="rfi-lab">نومرو التليفون</label><input class="rfi-in" name="phone" type="tel" maxlength="20" autocomplete="tel" dir="ltr" placeholder="98 123 456" style="text-align:right"></div></div>' +
-          '<label class="rfi-chk"><input type="checkbox" name="wa" checked> ' + WA.replace('width="20" height="20"', 'width="18" height="18" style="color:#25d366"') + ' عندي واتساب على النومرو هذا</label>' +
-          (E ? '' : '<label class="rfi-lab">إيميلك <small>(اختياري، ما يظهرش للناس)</small></label><input class="rfi-in" name="email" type="email" maxlength="100" autocomplete="email" dir="ltr" placeholder="you@gmail.com" style="text-align:right">' +
-          '<div class="rfi-hint">' + ic('check', 15) + ' يوصلك إيميل كي يتنشر إعلانك، و فيه رابط خاص باش تبدّلو ولا تفسخو وقتلي تحب.</div>') +
-          '<div class="rfi-note">' + ic('shield', 18) + '<div>النومرو يظهر في الإعلان باش الناس تكلمك. الإعلان يتراجع قبل النشر، و الإعلانات الكاذبة تتفسخ.</div></div>' +
-        '</div>' +
-      '</form>';
-    var foot = '<div class="rfi-actions"><button class="rfi-btn sec" data-back hidden>رجوع</button><button class="rfi-btn pri" data-next>التالي</button></div>';
-    var busy = false;
-    var sh = sheet(html, { foot: foot, onClose: function () { if (busy) { toast('استنّى شوية، الإعلان قاعد يتبعث…'); return false; } } });
-    var el = sh.el, form = $('form', el), step = 0;
-    function inp(n) { return form.elements[n]; }
-    if (E) {
-      var A = E.ad;
-      ['title', 'place', 'desc', 'name', 'phone'].forEach(function (k) { if (A[k] != null) inp(k).value = A[k]; });
-      if (A.price != null) inp('price').value = num(A.price, true);
-      if (A.rooms) inp('rooms').value = A.rooms;
-      if (A.area) inp('area').value = A.area;
-      inp('wa').checked = A.wa !== false;
-      $$('[data-sea] button', el).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === F.sea); });
-      $$('.rfi-manage button', el).forEach(function (b) {
+          '<button type="button" class="rfi-drop" data-pickf><span class="big">' + ic('camera', 26) + '</span>زيد تصاور<small>التصاور يتصغّرو وحدهم باش يطلعو بالخف</small></button>' +
+          '<div class="rfi-thumbs" data-thumbs></div>'];
+      },
+      contact: function () {
+        return ['كيفاش يكلموك؟', 'النومرو يظهر في الإعلان',
+          '<label class="rfi-lab">إسمك <small class="req">*</small></label><input class="rfi-in" name="name" maxlength="40" autocomplete="name" placeholder="محمد بن علي" value="' + esc(F.name) + '">' +
+          '<label class="rfi-lab">نومرو التليفون <small class="req">*</small></label><input class="rfi-in" name="phone" type="tel" maxlength="20" autocomplete="tel" dir="ltr" placeholder="98 123 456" style="text-align:right" value="' + esc(F.phone) + '">' +
+          '<label class="rfi-chk"><input type="checkbox" name="wa"' + (F.wa ? ' checked' : '') + '> ' + WA.replace('width="20" height="20"', 'width="18" height="18" style="color:#25d366"') + ' عندي واتساب على النومرو هذا</label>' +
+          (E ? '' : '<label class="rfi-lab">إيميلك <span class="rfi-rec">⭐ مستحسن</span></label><input class="rfi-in" name="email" type="email" maxlength="100" autocomplete="email" dir="ltr" placeholder="you@gmail.com" style="text-align:right" value="' + esc(F.email) + '">' +
+          '<div class="rfi-hint">' + ic('check', 15) + ' يوصلك إيميل كي يتنشر إعلانك، و فيه رابط باش تبدّلو ولا تفسخو من بعد. ما يظهرش للناس.</div>')];
+      },
+      review: function () {
+        if (!F.titleTouched) F.title = autoTitle();
+        var T = tagOf({ type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal });
+        var p = { price: F.nego || F.price === '' ? null : +F.price, unit: F.unit, rooms: F.rooms, baths: F.baths, area: +F.area || 0, sea: F.sea, lat: F.lat };
+        return [E ? 'راجع التبديل' : 'آخر خطوة: راجع إعلانك', 'تنجم تبدّل العنوان',
+          (E ? '<div class="rfi-manage"><button type="button" data-act="sold">' + ic('check', 17) + ' ' + (F.deal === 'rent' ? 'تكرات' : 'تباعت') + '</button><button type="button" data-act="delete" class="del">' + ic('x', 17) + ' فسّخ إعلاني</button></div>' : '') +
+          '<div class="rfi-prev"><div class="rfi-prev-i" style="--c:' + T.c + '">' + (F.photos[0] && F.photos[0].t ? '<img alt="" src="' + F.photos[0].t + '">' : (A.thumb ? '<img alt="" src="' + esc(A.thumb) + '">' : '')) +
+          '<span class="rfi-tag">' + ic(T.ic, 14) + T.l + '</span><span class="rfi-price">' + priceTxt(p, true) + '</span></div>' +
+          '<div class="rfi-body"><label class="rfi-lab" style="margin-top:0">عنوان الإعلان</label><input class="rfi-in" name="title" maxlength="80" value="' + esc(F.title) + '">' +
+          '<div class="rfi-loc" style="margin-top:10px">' + ic('pin', 15) + esc(F.place) + '</div><div class="rfi-specs">' + specsHtml(p) + '</div></div></div>' +
+          '<div class="rfi-note">' + ic('shield', 18) + '<div>الإعلان يتراجع قبل النشر، و الإعلانات الكاذبة تتفسخ.</div></div>'];
+      }
+    };
+
+    function save() {
+      var f = $('form', el).elements;
+      ['area', 'price'].forEach(function (k) { if (f[k] && !f[k].disabled) F[k] = f[k].value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); });
+      ['place', 'desc', 'name', 'phone', 'email'].forEach(function (k) { if (f[k]) F[k] = f[k].value.trim(); });
+      if (f.title) { if (f.title.value.trim() !== F.title) F.titleTouched = true; F.title = f.title.value.trim(); }
+      if (f.wa) F.wa = f.wa.checked;
+      if (f.nego) F.nego = f.nego.checked;
+    }
+    function bad(n, msg) { var e = $('form', el).elements[n]; if (e) { e.classList.remove('err'); void e.offsetWidth; e.classList.add('err'); e.focus && e.focus(); } toast(msg, false); return false; }
+    function valid(k) {
+      save();
+      if (k === 'cat' && !F.cat) return toast('اختار منزل ولا أرض', false), false;
+      if (k === 'deal' && !F.deal) return toast('اختار كراء ولا بيع', false), false;
+      if (k === 'size') {
+        if (F.cat === 'land') { if (!(+F.area > 0)) return bad('area', 'اكتب مساحة الأرض'); }
+        else {
+          if (F.rooms < 1) return toast('قدّاش من بيت نوم؟', false), false;
+          if (F.baths < 1) return toast('قدّاش من حمّام؟', false), false;
+          if (F.kitchens < 1) return toast('قدّاش من كوجينة؟', false), false;
+        }
+      }
+      if (k === 'price' && !F.nego && !(+F.price > 0)) return bad('price', F.cat === 'land' ? 'السوم إجباري للأرض' : 'اكتب السوم ولا اختار «للنقاش»');
+      if (k === 'place') {
+        if (F.place.length < 2) return bad('place', 'اكتب الحومة / البلاصة');
+        if (F.cat === 'land' && F.lat == null) return toast('حدّد الأرض على الخريطة 📍', false), false;
+      }
+      if (k === 'photos') {
+        if (!F.photos.length) return toast('زيد تصويرة وحدة على الأقل 📷', false), false;
+        if (F.photos.some(function (p) { return !p.d; })) return toast('استنّى التصاور يكملو…'), false;
+      }
+      if (k === 'contact') {
+        var letters = (F.name.match(/[A-Za-z؀-ۿ]/g) || []).length;
+        if (letters < 3 || /[0-9@<>{}]/.test(F.name)) return bad('name', 'اكتب إسمك الحقيقي (حروف برك)');
+        var d = F.phone.replace(/[\s.\-()]/g, '');
+        var ok = /^(\+216|00216)?[2-579]\d{7}$/.test(d) || /^(\+|00)[1-9]\d{7,14}$/.test(d);
+        if (!ok) return bad('phone', 'نومرو التليفون موش صحيح (8 أرقام)');
+        if (F.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email)) return bad('email', 'الإيميل موش صحيح');
+      }
+      if (k === 'review' && F.title.length < 6) return bad('title', 'العنوان قصير برشا');
+      return true;
+    }
+
+    function show(i) {
+      var S2 = steps(); cur = Math.max(0, Math.min(i, S2.length - 1));
+      var k = S2[cur], v = VIEWS[k]();
+      $('[data-wt]', el).textContent = 'سؤال ' + (cur + 1) + ' من ' + S2.length;
+      $('[data-wp]', el).style.width = Math.round((cur + 1) / S2.length * 100) + '%';
+      Q.innerHTML = '<div class="rfi-step on"><h3 class="rfi-qh">' + v[0] + '</h3>' + (v[1] ? '<p class="rfi-qs">' + v[1] + '</p>' : '') + v[2] + '</div>';
+      $('[data-back]', el).style.visibility = cur === 0 ? 'hidden' : '';
+      var last = k === 'review', auto = k === 'cat' || k === 'deal';
+      $('[data-next]', el).innerHTML = last ? ic('check', 18) + (E ? ' ابعث التبديل' : ' انشر الإعلان') : (k === 'extra' && !F.feats.length && !F.desc ? 'تخطّى' : 'التالي');
+      $('.rfi-scroll', el).scrollTop = 0;
+      wire(k);
+    }
+    function wire(k) {
+      $$('[data-pick]', Q).forEach(function (b) {
+        b.onclick = function () {
+          var key = b.getAttribute('data-pick'); F[key] = b.getAttribute('data-v');
+          if (key === 'cat' && F.cat === 'land') F.deal = 'sale';
+          $$('[data-pick]', Q).forEach(function (x) { x.classList.toggle('on', x === b); });
+          setTimeout(function () { show(cur + 1); }, 220);
+        };
+      });
+      $$('[data-st]', Q).forEach(function (b) {
+        b.onclick = function () {
+          var key = b.getAttribute('data-st'); F[key] = Math.max(0, Math.min(20, F[key] + (+b.getAttribute('data-d'))));
+          $('[data-sv="' + key + '"]', Q).textContent = F[key];
+        };
+      });
+      var f = $('form', el).elements;
+      ['price', 'area'].forEach(function (n) {
+        if (f[n]) f[n].addEventListener('input', function () { var v = this.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); this.value = n === 'price' ? (v ? num(+v, true) : '') : v; });
+      });
+      if (f.nego) f.nego.onchange = function () { f.price.disabled = this.checked; if (this.checked) f.price.value = ''; };
+      $$('[data-units] button', Q).forEach(function (b) { b.onclick = function () { F.unit = b.getAttribute('data-u'); $$('[data-units] button', Q).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+      $$('[data-sea] button', Q).forEach(function (b) { b.onclick = function () { F.sea = F.sea === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); $$('[data-sea] button', Q).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === F.sea); }); }; });
+      $$('[data-feats] button', Q).forEach(function (b) {
+        b.onclick = function () { var t = b.textContent, i = F.feats.indexOf(t); if (i >= 0) F.feats.splice(i, 1); else F.feats.push(t); b.classList.toggle('on', i < 0); $('[data-next]', el).textContent = 'التالي'; };
+      });
+      if (f.desc) f.desc.oninput = function () { $('[data-next]', el).textContent = 'التالي'; };
+      $$('.rfi-in', Q).forEach(function (x) { x.addEventListener('input', function () { x.classList.remove('err'); }); });
+      if (k === 'place') wireMap();
+      if (k === 'photos') wirePhotos();
+      $$('.rfi-manage button', Q).forEach(function (b) {
         b.onclick = function () {
           var act = b.getAttribute('data-act');
           if (!confirm(act === 'delete' ? 'تحب تفسخ الإعلان من الموقع؟' : 'نعلّمو الإعلان «' + b.textContent.trim() + '»؟')) return;
@@ -666,146 +894,128 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       });
     }
 
-    function setType(t) {
-      F.type = t;
-      $$('.rfi-type', el).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-type') === t); });
-      var us = TYPES[t].units; if (us.indexOf(F.unit) < 0) F.unit = us[0];
-      var seg = $('[data-units]', el);
-      seg.innerHTML = us.map(function (u) { return '<button type="button" data-u="' + u + '"' + (u === F.unit ? ' class="on"' : '') + '>' + (UNITS[u] || 'الكل') + '</button>'; }).join('');
-      $$('button', seg).forEach(function (b) { b.onclick = function () { F.unit = b.getAttribute('data-u'); $$('button', seg).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
-      $('[data-roomsw]', el).style.display = t === 'land' ? 'none' : '';
-      var list = t === 'land' ? FEATS_LAND : FEATS_HOUSE;
-      F.feats = F.feats.filter(function (f) { return list.indexOf(f) >= 0; });
-      $('[data-feats]', el).innerHTML = list.map(function (f) { return '<button type="button"' + (F.feats.indexOf(f) >= 0 ? ' class="on"' : '') + '>' + esc(f) + '</button>'; }).join('');
-      $$('[data-feats] button', el).forEach(function (b) {
-        b.onclick = function () {
-          var f = b.textContent, i = F.feats.indexOf(f);
-          if (i >= 0) F.feats.splice(i, 1); else F.feats.push(f);
-          b.classList.toggle('on', i < 0);
-        };
-      });
+    function wireMap() {
+      var box = $('[data-map]', Q), st = $('[data-mapst]', Q), map, mk;
+      function setPt(lat, lng, fly) {
+        F.lat = Math.round(lat * 1e5) / 1e5; F.lng = Math.round(lng * 1e5) / 1e5;
+        st.textContent = '✓ تحدّدت البلاصة'; st.className = 'ok';
+        if (map) { if (mk) mk.setLatLng([F.lat, F.lng]); else mk = window.L.marker([F.lat, F.lng], { draggable: true }).addTo(map).on('dragend', function (e) { var p = e.target.getLatLng(); setPt(p.lat, p.lng); }); if (fly) map.setView([F.lat, F.lng], 17); }
+      }
+      function open() {
+        if (map) return Promise.resolve();
+        box.innerHTML = '<div class="rfi-map-msg">…</div>';
+        return leaflet().then(function (L) {
+          box.innerHTML = '';
+          map = L.map(box, { zoomControl: true, attributionControl: true }).setView(F.lat != null ? [F.lat, F.lng] : RAFRAF, F.lat != null ? 17 : 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+          if (F.lat != null) setPt(F.lat, F.lng);
+          map.on('click', function (e) { setPt(e.latlng.lat, e.latlng.lng); });
+          setTimeout(function () { map.invalidateSize(); }, 200);
+        }).catch(function () { box.innerHTML = '<div class="rfi-map-msg">ما نجمناش نحلّو الخريطة. الصق رابط Google Maps تحت.</div>'; });
+      }
+      box.onclick = function () { open(); };
+      if (F.lat != null || F.cat === 'land') open();
+      $('[data-gps]', Q).onclick = function () {
+        if (!navigator.geolocation) return toast('التليفون ما يعطيش البلاصة', false);
+        st.textContent = 'قاعد نلوّج…';
+        navigator.geolocation.getCurrentPosition(function (p) { open().then(function () { setPt(p.coords.latitude, p.coords.longitude, true); }); },
+          function () { st.textContent = 'ما عطاش البلاصة. اضغط على الخريطة.'; }, { enableHighAccuracy: true, timeout: 12000 });
+      };
+      $('form', el).elements.maplink.oninput = function () {
+        var p = parseMapLink(this.value);
+        if (p) open().then(function () { setPt(p[0], p[1], true); });
+        else if (/goo\.gl|maps\.app/.test(this.value)) st.textContent = 'الرابط القصير ما يتقراش. حلّو و انسخ الرابط الطويل، ولا اضغط على الخريطة.';
+      };
     }
-    $$('.rfi-type', el).forEach(function (b) { b.onclick = function () { setType(b.getAttribute('data-type')); }; });
-    $$('[data-sea] button', el).forEach(function (b) {
-      b.onclick = function () { F.sea = F.sea === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); $$('[data-sea] button', el).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === F.sea); }); };
-    });
-    ['price', 'rooms', 'area'].forEach(function (n) {
-      inp(n).addEventListener('input', function () { var v = this.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); this.value = n === 'price' ? (v ? num(+v, true) : '') : v; });
-    });
 
-    // التصاور
-    var fileIn = $('[data-file]', el);
-    $('[data-pick]', el).onclick = function () { fileIn.click(); };
-    function drawThumbs() {
-      var w = $('[data-thumbs]', el);
-      w.innerHTML = F.photos.map(function (p, i) {
-        return '<div class="rfi-th' + (p.d ? '' : ' busy') + '">' + (p.d ? '<img alt="" src="' + p.d + '">' : '') + (i === 0 && p.d ? '<em>الواجهة</em>' : '') + '<button type="button" data-rm="' + i + '">' + ic('x', 14) + '</button></div>';
-      }).join('');
-      $$('[data-rm]', w).forEach(function (b) { b.onclick = function () { F.photos.splice(+b.getAttribute('data-rm'), 1); drawThumbs(); }; });
-      $('[data-pick]', el).style.display = F.photos.length >= MAX_PHOTOS ? 'none' : '';
-    }
-    fileIn.onchange = function () {
-      var files = Array.prototype.slice.call(fileIn.files).slice(0, MAX_PHOTOS - F.photos.length);
-      fileIn.value = '';
-      files.forEach(function (f) {
-        var p = { d: '' }; F.photos.push(p);
-        loadImg(f).then(function (im) {
-          p.d = shrink(im, 1400, 0.74, 600000);
-          p.t = shrink(im, 560, 0.62, 90000);
-        }).catch(function () { F.photos.splice(F.photos.indexOf(p), 1); toast('تصويرة ما نجمناش نقراوها', false); }).then(drawThumbs);
-      });
+    function wirePhotos() {
+      var fileIn = $('[data-file]', Q);
+      $('[data-pickf]', Q).onclick = function () { fileIn.click(); };
+      function drawThumbs() {
+        var w = $('[data-thumbs]', Q); if (!w) return;
+        w.innerHTML = F.photos.map(function (p, i) {
+          return '<div class="rfi-th' + (p.d ? '' : ' busy') + '">' + (p.d ? '<img alt="" src="' + p.d + '">' : '') + (i === 0 && p.d ? '<em>الواجهة</em>' : '') + '<button type="button" data-rm="' + i + '">' + ic('x', 14) + '</button></div>';
+        }).join('');
+        $$('[data-rm]', w).forEach(function (b) { b.onclick = function () { F.photos.splice(+b.getAttribute('data-rm'), 1); drawThumbs(); }; });
+        var pk = $('[data-pickf]', Q); if (pk) pk.style.display = F.photos.length >= MAX_PHOTOS ? 'none' : '';
+      }
+      fileIn.onchange = function () {
+        var files = Array.prototype.slice.call(fileIn.files).slice(0, MAX_PHOTOS - F.photos.length);
+        fileIn.value = '';
+        files.forEach(function (f) {
+          var p = { d: '' }; F.photos.push(p);
+          loadImg(f).then(function (im) {
+            p.d = shrink(im, 1400, 0.74, 600000);
+            p.t = shrink(im, 480, 0.55, 45000);
+          }).catch(function () { F.photos.splice(F.photos.indexOf(p), 1); toast('تصويرة ما نجمناش نقراوها', false); }).then(drawThumbs);
+        });
+        drawThumbs();
+      };
       drawThumbs();
-    };
+    }
 
-    function bad(n, msg) { var e = inp(n); if (e) { e.classList.remove('err'); void e.offsetWidth; e.classList.add('err'); e.focus(); } toast(msg, false); return false; }
-    function valid(s) {
-      if (s === 0) {
-        if (!F.type) { toast('اختار نوع الإعلان', false); return false; }
-        if (inp('title').value.trim().length < 6) return bad('title', 'اكتب عنوان أوضح (6 حروف على الأقل)');
-      }
-      if (s === 1) { if (inp('place').value.trim().length < 2) return bad('place', 'وين البلاصة؟'); }
-      if (s === 2) {
-        if (!E && !F.photos.length) { toast('زيد تصويرة وحدة على الأقل 📷', false); return false; }
-        if (F.photos.some(function (p) { return !p.d; })) { toast('استنّى التصاور يكملو…'); return false; }
-        if (inp('phone').value.replace(/\D/g, '').length < 8) return bad('phone', 'نومرو التليفون موش صحيح');
-        if (inp('email') && inp('email').value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inp('email').value.trim())) return bad('email', 'الإيميل موش صحيح');
-      }
-      return true;
-    }
-    function go(s) {
-      step = s;
-      $$('.rfi-step', el).forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-s') === s); });
-      $$('.rfi-steps i', el).forEach(function (x, i) { x.classList.toggle('on', i <= s); });
-      $('[data-back]', el).hidden = s === 0;
-      $('[data-next]', el).innerHTML = s === 2 ? ic('check', 18) + (E ? ' ابعث التبديل' : ' انشر الإعلان') : 'التالي';
-      $('.rfi-scroll', el).scrollTop = 0;
-    }
-    $('[data-back]', el).onclick = function () { go(step - 1); };
+    $('[data-back]', el).onclick = function () { save(); show(cur - 1); };
     $('[data-next]', el).onclick = function () {
-      if (!valid(step)) return;
-      if (step < 2) return go(step + 1);
+      var k = steps()[cur];
+      if (!valid(k)) return;
+      if (k !== 'review') return show(cur + 1);
       submit();
     };
 
-    function send(payload) {
-      busy = true;
+    function build() {
+      var d = { type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal, title: F.title.slice(0, 80), place: F.place.slice(0, 60), phone: F.phone.slice(0, 20), wa: F.wa, name: F.name.slice(0, 40) };
+      if (!F.nego && +F.price > 0) { d.price = Math.min(+F.price, 99999999); d.unit = F.unit; }
+      if (F.cat !== 'land') { d.rooms = F.rooms; d.baths = F.baths; d.kitchens = F.kitchens; if (F.sea) d.sea = F.sea; }
+      if (+F.area > 0) d.area = Math.min(+F.area, 9999999);
+      if (F.lat != null) { d.lat = F.lat; d.lng = F.lng; }
+      if (F.feats.length) d.feats = F.feats.slice(0, 12);
+      if (F.desc) d.desc = F.desc.slice(0, 1500);
+      return d;
+    }
+
+    function done(title, msg) {
+      var sc = $('.rfi-scroll', el), conf = '', cols = ['#00b4d8', '#0077b6', '#f4a261', '#2a9d8f', '#ffb703', '#ef476f'];
+      for (var i = 0; i < 36; i++) conf += '<i style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 6] + ';animation-delay:' + (Math.random() * .5) + 's"></i>';
+      sc.innerHTML = '<div class="rfi-done" style="position:relative"><div class="rfi-confetti">' + conf + '</div><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+        '<h3>' + title + '</h3><p>' + msg + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
+      $('[data-ok]', sc).onclick = function () { sh.close(); };
+    }
+    function fail(e) {
+      busy = false; console.error('[rf-immo]', e);
       var sc = $('.rfi-scroll', el);
-      sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:linear-gradient(135deg,#00b4d8,#0077b6);animation:none">' + ic('clock', 40) + '</div><h3>قاعد نبعثو…</h3></div>';
+      sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:#ef4444;animation:none">' + ic('x', 44) + '</div><h3>ما تبعثش 😕</h3><p>' + (e && e.code === 'permission-denied' ? (E ? 'الرابط هذا موش صالح للإعلان هذا.' : 'فما خانة موش صحيحة. ثبّت و عاود.') : 'ثبّت في الكونكسيون وعاود. إذا تعاودت المشكلة، صغّر عدد التصاور.') + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>سكّر</button></div>';
+      $('[data-ok]', sc).onclick = function () { sh.close(); };
+    }
+    function sending(msg) {
+      busy = true;
+      $('.rfi-scroll', el).innerHTML = '<div class="rfi-done"><div class="ok" style="background:linear-gradient(135deg,#00b4d8,#0077b6);animation:none">' + ic('camera', 40) + '</div><h3>' + msg + '</h3><p>ما تسكّرش الصفحة</p><div class="rfi-prog"><i></i></div></div>';
       $('.rfi-actions', el).style.display = 'none';
+    }
+    function send(payload) {
+      sending('قاعد نبعثو…');
       api.edit(payload).then(function (id) {
         busy = false; notify('edit', id);
-        var msg = { edit: 'وصلنا التبديل ✓', sold: 'وصلنا الطلب ✓', 'delete': 'وصلنا طلب الحذف ✓' }[payload.action];
-        sc.innerHTML = '<div class="rfi-done"><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><h3>' + msg + '</h3><p>يتطبّق في الموقع بعد المراجعة، عادة في نفس النهار.</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
-        $('[data-ok]', sc).onclick = function () { sh.close(); };
-      }).catch(function (e) {
-        busy = false; console.error('[rf-immo]', e);
-        sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:#ef4444;animation:none">' + ic('x', 44) + '</div><h3>ما تبعثش 😕</h3><p>' + (e && e.code === 'permission-denied' ? 'الرابط هذا موش صالح للإعلان هذا.' : 'ثبّت في الكونكسيون وعاود.') + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>سكّر</button></div>';
-        $('[data-ok]', sc).onclick = function () { sh.close(); };
-      });
+        done({ edit: 'وصلنا التبديل ✓', sold: 'وصلنا الطلب ✓', 'delete': 'وصلنا طلب الحذف ✓' }[payload.action], 'يتطبّق في الموقع بعد المراجعة، عادة في نفس النهار.');
+      }).catch(fail);
     }
-
     function submit() {
-      if (inp('website').value) { sh.close(); return; } // روبو
-      var pr = inp('price').value.replace(/\D/g, ''), rooms = inp('rooms').value.replace(/\D/g, ''), area = inp('area').value.replace(/\D/g, '');
-      var d = {
-        type: F.type, title: inp('title').value.trim().slice(0, 80), place: inp('place').value.trim().slice(0, 60),
-        phone: inp('phone').value.trim().slice(0, 20), wa: inp('wa').checked
-      };
-      if (!E) { d.nPhotos = F.photos.length; d.thumb = F.photos[0].t; d.key = rid(24); var em = inp('email').value.trim(); if (em) d.email = em.slice(0, 100); }
-      if (pr) { d.price = Math.min(+pr, 99999999); d.unit = F.unit; }
-      if (rooms && F.type !== 'land') d.rooms = Math.min(+rooms, 50);
-      if (area) d.area = Math.min(+area, 9999999);
-      if (F.sea) d.sea = F.sea;
-      if (F.feats.length) d.feats = F.feats.slice(0, 12);
-      var desc = inp('desc').value.trim(); if (desc) d.desc = desc.slice(0, 1500);
-      var name = inp('name').value.trim(); if (name) d.name = name.slice(0, 40);
-      if (E) { d.ad = E.ad.id; d.key = E.key; d.action = 'edit'; return send(d); }
-
-      busy = true;
+      if ($('form', el).elements.website.value) { sh.close(); return; } // روبو
+      var d = build();
+      if (E) { d.ad = A.id; d.key = E.key; d.action = 'edit'; return send(d); }
+      d.nPhotos = F.photos.length; d.thumbs = F.photos.slice(0, 5).map(function (p) { return p.t; }); d.thumb = d.thumbs[0]; d.key = rid(24);
+      if (F.email) d.email = F.email.slice(0, 100);
+      sending('قاعد نبعثو في إعلانك…');
       var sc = $('.rfi-scroll', el);
-      sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:linear-gradient(135deg,#00b4d8,#0077b6);animation:none">' + ic('camera', 40) + '</div><h3>قاعد نبعثو في إعلانك…</h3><p>ما تسكّرش الصفحة</p><div class="rfi-prog"><i></i></div></div>';
-      $('.rfi-actions', el).style.display = 'none';
-      api.submit(d, F.photos.map(function (p) { return p.d; }), function (x) { $('.rfi-prog i', sc).style.width = Math.round(x * 100) + '%'; })
+      api.submit(d, F.photos.map(function (p) { return p.d; }), function (x) { var b = $('.rfi-prog i', sc); if (b) b.style.width = Math.round(x * 100) + '%'; })
         .then(function (id) {
-          busy = false;
-          notify('new', id);
+          busy = false; notify('new', id);
           var mine = store('rfi_mine') || []; mine.unshift({ id: id, t: d.title, at: Date.now(), k: d.key }); store('rfi_mine', mine.slice(0, 20));
           var l = store('rfi_lim') || {}; store('rfi_lim', { d: today, n: (l.d === today ? l.n : 0) + 1 });
-          var conf = ''; var cols = ['#00b4d8', '#0077b6', '#f4a261', '#2a9d8f', '#ffb703', '#ef476f'];
-          for (var i = 0; i < 36; i++) conf += '<i style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 6] + ';animation-delay:' + (Math.random() * .5) + 's"></i>';
-          sc.innerHTML = '<div class="rfi-done" style="position:relative"><div class="rfi-confetti">' + conf + '</div><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
-            '<h3>يعطيك الصحة! وصلنا إعلانك 🎉</h3><p>توا نراجعوه و يتنشر في أقرب وقت. ' + (d.email ? 'يوصلك إيميل كي يتنشر. ' : '') + 'تنجم تتبّع حالتو في «إعلاناتي» لوطة الصفحة.</p>' +
-            '<button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
-          $('[data-ok]', sc).onclick = function () { sh.close(); };
+          done('يعطيك الصحة! وصلنا إعلانك 🎉', 'توا نراجعوه و يتنشر في أقرب وقت. ' + (d.email ? 'يوصلك إيميل كي يتنشر. ' : '') + 'تنجم تتبّع حالتو في «إعلاناتي» لوطة الصفحة.');
           renderMine();
-        }).catch(function (e) {
-          busy = false; console.error('[rf-immo]', e);
-          sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:#ef4444;animation:none">' + ic('x', 44) + '</div><h3>ما تبعثش 😕</h3><p>ثبّت في الكونكسيون وعاود. إذا تعاودت المشكلة، صغّر عدد التصاور.</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>سكّر</button></div>';
-          $('[data-ok]', sc).onclick = function () { sh.close(); };
-        });
+        }).catch(fail);
     }
-    drawThumbs();
-    if (E && TYPES[E.ad.type]) setType(E.ad.type);
+    show(0);
   }
 
   /* ---------------- إعلاناتي ---------------- */
