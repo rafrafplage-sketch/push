@@ -8,6 +8,10 @@
   var force = location.search.indexOf('rptest') !== -1;
   /* true = نافذة المتصفح الأصلية برك: بلاش سهم، بلاش شاشة إرشاد، بلاش بطاقات ولا رسائل */
   var NATIVE_ONLY = true;
+  /* true = نافذة «Autoriser» تطلع وحدها طول كي تتحل الصفحة، بلاش ما يستنى الزائر يضغط.
+     كان Chrome خباها (🔕 جنب العنوان) نرجعو نطلبو مع أول ضغطة. false = كيف قبل: مع أول ضغطة برك */
+  var AUTO_ASK = true;
+  var AUTO_DELAY = 300; /* بالميلي ثانية */
 
   function get(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } }
   function save(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
@@ -281,10 +285,10 @@
     if (!force && st.later && Date.now() - st.later < 86400000) return; /* أُغلقت النافذة بدون اختيار → نعيد بعد يوم */
 
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
-    var asked = false;
+    var asked = false, tries = 0;
     function ask(){
       if (asked || Notification.permission !== 'default') return;
-      asked = true;
+      asked = true; tries++;
       off();
       loadLibs().catch(function(){}); /* تحميل مسبق */
       save({ later: Date.now() }); /* إن لم يختر شيئاً: لا نطلب مرة أخرى قبل يوم (يُستبدل بـ done عند الاختيار) */
@@ -322,7 +326,15 @@
           ps.onchange = function(){ result(Notification.permission); };
         }).catch(function(){});
       } catch(e){}
-      (p && p.then ? p : Promise.resolve(Notification.permission)).then(result);
+      (p && p.then ? p : Promise.resolve(Notification.permission)).then(function(perm){
+        result(perm);
+        /* الطلب الأوتوماتيكي تسكّر ولا تخبّى (🔕) → نعاودو مرة وحدة مع أول ضغطة */
+        if (!finished && Notification.permission === 'default' && tries < 2 && !isSafari()) { finished = true; stop(); asked = false; listen(); }
+      });
+    }
+    function listen(){
+      document.addEventListener('click', ask, true);
+      document.addEventListener('touchend', ask, true);
     }
     function off(){
       document.removeEventListener('click', ask, true);
@@ -332,8 +344,9 @@
        ولمسة التمرير لا تكفي → بطاقة صغيرة فيها زر «تفعيل» تظهر بعد ثانية */
     if (isSafari()) { setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
-    document.addEventListener('click', ask, true);
-    document.addEventListener('touchend', ask, true);
+    listen();
+    /* AUTO_ASK: النافذة تطلع وحدها بلاش ضغطة */
+    if (NATIVE_ONLY && AUTO_ASK) setTimeout(ask, force ? 300 : AUTO_DELAY);
     /* NATIVE_ONLY: نطلبو كان بعد لمسة حقيقية، وإلا Chrome يخبّي النافذة ويحط 🔕 جنب العنوان */
     if (!NATIVE_ONLY) setTimeout(ask, force ? 300 : 3000);
   }
