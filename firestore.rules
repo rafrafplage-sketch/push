@@ -70,9 +70,9 @@ service cloud.firestore {
           && (d.thumbs.size() < 5 || okImg(d.thumbs[4])));
     }
     function okMain(d) {
-      return d.type in ['summer', 'yearly', 'house', 'land']
+      return d.type in ['summer', 'yearly', 'house', 'land', 'other']
           && d.title is string && d.title.size() >= 6 && d.title.size() <= 80
-          && d.place is string && d.place.size() >= 2 && d.place.size() <= 60
+          && d.place is string && d.place.size() <= 60
           && d.phone is string && d.phone.size() >= 8 && d.phone.size() <= 20;
     }
     // إعلانات الزوار: تتبعث "قيد المراجعة" فقط. ما ينجمش حد يقرا القائمة كان الأدمن.
