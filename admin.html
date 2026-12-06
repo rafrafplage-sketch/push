@@ -125,6 +125,9 @@ textarea{min-height:76px;resize:vertical}
 .camp .open{font-size:12px;color:var(--brand);font-weight:700;white-space:nowrap}
 .cdel{width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;flex:none}
 .cdel:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.camp{padding:12px 10px}
+.camp.sel{background:var(--bad-soft)}
+.camp .acts .r{display:flex;gap:10px;align-items:center}
 .camp.gone{opacity:.35;pointer-events:none}
 /* تفاصيل الإشعار */
 .modal{position:fixed;inset:0;z-index:20;background:rgba(5,12,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
@@ -311,6 +314,10 @@ textarea{min-height:76px;resize:vertical}
 
     <div class="card">
       <div class="ch"><h2>📊 نتائج الإشعارات المرسلة</h2><span class="sub" id="camp-sub">يتحدّث تلقائيًا</span></div>
+      <div class="sbar hide" id="cbar">
+        <label class="chk"><input type="checkbox" id="csel-all"><span></span>تحديد الكل</label>
+        <button class="bulk" id="cbulk-del" disabled>🗑️ حذف المحدّد</button>
+      </div>
       <div id="camp-rows"><div class="empty">جاري التحميل...</div></div>
       <button class="btn gray more hide" id="camp-more">عرض المزيد</button>
       <p class="note">«وصل» = ظهر الإشعار في جهاز المشترك. «ضغط» = فتح الإشعار. النسبة = ضغط ÷ أُرسل. الأرقام تزيد مع الوقت لأن بعض الأجهزة تستلم الإشعار لاحقًا. من رأى الإشعار وأغلقه دون ضغط لا يمكن معرفته.</p>
@@ -372,7 +379,7 @@ function ago(ts) {
 }
 
 // ---------- نتائج الإشعارات المرسلة ----------
-let campLimit = 20;
+let campLimit = 20, cpicked = new Set(), campIds = [];
 const campMap = {};
 async function loadCampaigns() {
   try {
@@ -381,6 +388,8 @@ async function loadCampaigns() {
     snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
     $('camp-more').classList.toggle('hide', list.length <= campLimit);
     list.length = Math.min(list.length, campLimit);
+    campIds = list.map((c) => c.id);
+    cpicked.forEach((id) => { if (!campIds.includes(id)) cpicked.delete(id); });
     const rows = await Promise.all(list.map(async (c) => {
       const [dl, cl] = await Promise.all([
         count(collection(db, 'campaigns', c.id, 'delivered')).catch(() => null),
@@ -393,15 +402,17 @@ async function loadCampaigns() {
       const rate = sent && cl !== null ? Math.round(cl / sent * 100) : null;
       const pd = sent && dl !== null ? Math.min(100, dl / sent * 100) : 0;
       const pc = sent && cl !== null ? Math.min(100, cl / sent * 100) : 0;
-      return `<div class="camp" data-open="${esc(c.id)}">
+      return `<div class="camp${cpicked.has(c.id) ? ' sel' : ''}" data-open="${esc(c.id)}">
         <div><div class="t">${esc(c.title || '-')}</div><div class="d">${date}</div></div>
         <div class="rate">${rate === null ? '-' : rate + '%'}<small>نسبة الضغط</small></div>
         <div class="meter" title="وصل / ضغط"><i style="width:${pc}%;background:var(--brand)"></i><i style="width:${Math.max(0, pd - pc)}%;background:color-mix(in srgb,var(--brand) 35%,transparent)"></i></div>
         <div class="nums"><span class="pill">📤 أُرسل <b>${n(sent)}</b></span><span class="pill">📬 وصل <b>${n(dl)}</b></span><span class="pill">👆 ضغط <b>${n(cl)}</b></span></div>
-        <div class="acts"><span class="open">التفاصيل ›</span><button class="cdel" data-cdel="${esc(c.id)}" title="حذف هذا الإشعار من السجل">🗑️</button></div>
+        <div class="acts"><span class="open">التفاصيل ›</span><span class="r"><button class="cdel" data-cdel="${esc(c.id)}" title="حذف هذا الإشعار من السجل">🗑️</button><label class="chk cpick"><input type="checkbox" data-cpick="${esc(c.id)}"${cpicked.has(c.id) ? ' checked' : ''}><span></span></label></span></div>
       </div>`;
     }));
     $('camp-rows').innerHTML = rows.join('') || '<div class="empty">لم ترسل أي إشعار بعد. الإشعارات القادمة ستظهر هنا.</div>';
+    $('cbar').classList.toggle('hide', !list.length);
+    updateCampBar();
     $('camp-sub').textContent = '🟢 تحديث تلقائي · ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (e) {
     console.log(e);
@@ -430,7 +441,36 @@ async function askDeleteCampaign(id, row) {
   try { await deleteCampaign(id); loadCampaigns(); status('🗑️ تم حذف الإشعار من السجل', true); return true; }
   catch (e) { if (row) row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (e.code || e.message), false); return false; }
 }
+function updateCampBar() {
+  const n = cpicked.size, all = $('csel-all');
+  all.checked = n > 0 && n === campIds.length;
+  all.indeterminate = n > 0 && n < campIds.length;
+  $('cbulk-del').disabled = !n;
+  $('cbulk-del').textContent = n ? '🗑️ حذف المحدّد (' + n + ')' : '🗑️ حذف المحدّد';
+}
+$('csel-all').onchange = (e) => {
+  cpicked = e.target.checked ? new Set(campIds) : new Set();
+  document.querySelectorAll('[data-cpick]').forEach((c) => { c.checked = cpicked.has(c.dataset.cpick); c.closest('.camp').classList.toggle('sel', c.checked); });
+  updateCampBar();
+};
+$('camp-rows').addEventListener('change', (e) => {
+  const c = e.target.closest('[data-cpick]'); if (!c) return;
+  if (c.checked) cpicked.add(c.dataset.cpick); else cpicked.delete(c.dataset.cpick);
+  c.closest('.camp').classList.toggle('sel', c.checked);
+  updateCampBar();
+});
+$('cbulk-del').onclick = async () => {
+  const ids = [...cpicked]; if (!ids.length) return;
+  if (!window.confirm('حذف ' + ids.length + ' إشعار ونتائجهم من السجل؟ (ما يتفسخوش من هواتف المشتركين)')) return;
+  const btn = $('cbulk-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
+  ids.forEach((id) => { const r = document.querySelector('[data-open="' + CSS.escape(id) + '"]'); if (r) r.classList.add('gone'); });
+  let ok = 0;
+  await Promise.all(ids.map((id) => deleteCampaign(id).then(() => { ok++; cpicked.delete(id); }).catch(() => {})));
+  toast(ok === ids.length ? '🗑️ تحذف ' + ok + ' إشعار' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
+  loadCampaigns();
+};
 $('camp-rows').addEventListener('click', (e) => {
+  if (e.target.closest('.cpick')) { e.stopPropagation(); return; }
   const del = e.target.closest('[data-cdel]');
   if (del) { e.stopPropagation(); askDeleteCampaign(del.dataset.cdel, del.closest('.camp')); return; }
   const row = e.target.closest('[data-open]');
