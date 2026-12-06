@@ -151,6 +151,18 @@
       ad: function () {
         return ready().then(function () { return F.getDoc(F.doc(db, 'config', 'ad')); }).then(function (s) { return s.exists() ? s.data() : null; });
       },
+      fix: function (id, key, data, photos, oldN) {
+        return ready().then(function () {
+          var b = F.writeBatch(db), upd = { hidden: false, fix: false, fixWhy: F.deleteField(), fixedAt: F.serverTimestamp() };
+          ['price', 'unit', 'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'deal', 'baths', 'kitchens', 'lat', 'lng', 'wa'].forEach(function (k) { upd[k] = F.deleteField(); });
+          Object.keys(data).forEach(function (k) { upd[k] = data[k]; });
+          b.set(F.doc(db, 'fixes', id), { key: key, at: F.serverTimestamp() });
+          b.update(F.doc(db, 'ads', id), upd);
+          (photos || []).forEach(function (d, i) { b.set(F.doc(db, 'ads', id, 'photos', String(i)), { d: d }); });
+          for (var i = (photos || []).length; photos && photos.length && i < Math.min(oldN || 0, 8); i++) b.delete(F.doc(db, 'ads', id, 'photos', String(i)));
+          return b.commit().then(function () { return id; });
+        });
+      },
       edit: function (data) {
         return ready().then(function () {
           var ref = F.doc(F.collection(db, 'edits'));
@@ -160,7 +172,7 @@
       },
       status: function (id) {
         return ready().then(function () { return F.getDoc(F.doc(db, 'ads', id)); }).then(function (s) {
-          if (s.exists()) return s.data().sold ? 'sold' : 'live';
+          if (s.exists()) { var x = s.data(); return x.fix ? 'fix' : x.hidden ? 'hidden' : x.sold ? 'sold' : 'live'; }
           return F.getDoc(F.doc(db, 'submissions', id)).then(function (p) { return p.exists() ? 'pending' : 'gone'; });
         });
       }
@@ -377,7 +389,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 .rfi-chk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:700;cursor:pointer}\
 .rfi-chk input{width:20px;height:20px;accent-color:var(--b);margin:0}\
 .rfi-note{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px}\
-.rfi-card{cursor:pointer}.rfi-img:after{pointer-events:none}.rfi-sl{position:absolute;inset:0}.rfi-sl.big{position:relative;inset:auto}.rfi-sl-t{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.rfi-sl-t::-webkit-scrollbar{display:none}.rfi-sl-t img{flex:none;width:100%!important;height:100%!important;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}.rfi-sl.big .rfi-sl-t{aspect-ratio:4/3;max-height:62vh;height:auto}.rfi-sl-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:34px;height:34px;border-radius:50%!important;background:rgba(255,255,255,.85)!important;color:#0b2239!important;display:grid!important;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:.92}.rfi-sl-a.r{right:10px}.rfi-sl-a.l{left:10px}.rfi-sl.big .rfi-sl-a{width:42px;height:42px}.rfi-sl .rfi-dots{z-index:3;bottom:44px}.rfi-sl.big .rfi-dots{bottom:14px}.rfi-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rfi-cat{display:flex!important;align-items:center;gap:12px;padding:14px!important;border-radius:18px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-cat span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-cat b{font-size:19px;font-weight:800;color:var(--ink);flex:1}.rfi-cat em{font-style:normal;font-size:13px;font-weight:800;background:var(--bg);color:var(--mut);border-radius:99px;padding:2px 10px}.rfi-cat.on{border-color:var(--c)!important;background:var(--c)!important;box-shadow:0 12px 24px -12px var(--c)}.rfi-cat.on span{background:rgba(255,255,255,.2);color:#fff}.rfi-cat.on b{color:#fff}.rfi-cat.on em{background:rgba(255,255,255,.25);color:#fff}.rfi-tools{display:flex;gap:8px;align-items:center}.rfi-seg.sm{padding:3px}.rfi-seg.sm button{padding:7px 12px!important;font-size:13px}.rfi-ad{position:relative;display:flex!important;flex-direction:column;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 10px 30px -14px rgba(11,34,57,.22);text-decoration:none!important;color:var(--ink)!important}.rfi-ad img{width:100%!important;aspect-ratio:4/3;object-fit:cover;display:block}.rfi-ad b{display:block;padding:14px 16px;font-size:16px;font-weight:800}.rfi-adl{position:absolute;top:12px;left:12px;background:rgba(11,34,57,.7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;z-index:2}.rfi-ad.empty{align-items:center;justify-content:center;text-align:center;min-height:260px;padding:30px 20px;background:repeating-linear-gradient(135deg,#f8fbfd 0 14px,#f1f6fa 14px 28px);border:2px dashed #c7dbe8;box-shadow:none}.rfi-ad.empty div{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;margin-bottom:6px}.rfi-ad.empty b{padding:6px 0 2px;font-size:18px}.rfi-ad.empty small{color:var(--mut);font-size:14px}.rfi-ad.empty em{font-style:normal;margin-top:12px;color:var(--b);font-weight:800}.rfi-gmap{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e5edf3}.rfi-gmap iframe{width:100%;height:100%;border:0;display:block}.rfi-ov.full .rfi-sheet{max-height:none;height:100%;height:100dvh;border-radius:0}@media(min-width:760px){.rfi-ov.full .rfi-sheet{height:auto;max-height:92vh;border-radius:28px;min-height:620px}}.rfi-wz-top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:18px 20px 12px 64px}.rfi-wz-top b{font-size:13px;color:var(--mut);font-weight:700}.rfi-wz-bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.rfi-wz-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:9px;transition:width .4s cubic-bezier(.2,.8,.2,1)}.rfi-qh{margin:14px 0 4px;font-size:26px;font-weight:800;color:var(--ink);line-height:1.3}.rfi-qs{margin:0 0 18px;color:var(--mut);font-size:15px}.rfi-big{display:grid;gap:14px;margin-top:10px}.rfi-big button{display:flex!important;align-items:center;gap:16px;padding:20px!important;border-radius:22px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-big span{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-big b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.rfi-big small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.rfi-big button.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 7%,#fff)!important;box-shadow:0 12px 26px -14px var(--c)}.rfi-stp{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px}.rfi-stp>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e0f2fe;color:var(--b);flex:none}.rfi-stp>b{flex:1;font-size:16px}.rfi-stp b small{color:#ef4444}.rfi-stp div{display:flex;align-items:center;gap:6px}.rfi-stp button{width:42px;height:42px;border-radius:14px!important;background:var(--bg)!important;font-size:24px;font-weight:700;color:var(--b)!important}.rfi-stp em{font-style:normal;min-width:34px;text-align:center;font-size:22px;font-weight:800}.rfi-bigin{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:#fff}.rfi-bigin:focus-within{border-color:var(--b);box-shadow:0 0 0 4px rgba(0,119,182,.12)}.rfi-bigin .rfi-in{border:0!important;box-shadow:none!important;font-size:32px!important;font-weight:800;padding:16px 0!important;text-align:right}.rfi-bigin span{font-size:18px;font-weight:800;color:var(--mut)}.rfi-map{height:250px;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:linear-gradient(135deg,#e0f2fe,#f0fdf4);cursor:pointer;position:relative;z-index:0}.rfi-map-msg{height:100%;display:grid;place-content:center;text-align:center;color:var(--b);font-weight:800;padding:20px}.rfi-maptools{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.rfi-maptools button{display:inline-flex!important;align-items:center;gap:5px;padding:8px 12px!important;border-radius:12px!important;background:#e0f2fe!important;color:#075985!important;font-weight:800;font-size:13px;flex:none}.rfi-maptools .ok{color:#15803d;font-weight:800}.rfi-rec{font-size:12px;font-weight:800;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;margin-inline-start:6px}.rfi-lab small.req{color:#ef4444}.rfi-prev{border-radius:22px;overflow:hidden;box-shadow:0 12px 32px -16px rgba(11,34,57,.35);border:1px solid var(--line)}.rfi-prev-i{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#dbeafe,#e0f2fe)}.rfi-prev-i img{width:100%!important;height:100%!important;object-fit:cover}.rfi-prev-i:after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(2,20,40,.55))}.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}#rf-immo,#rf-immo *,.rfi-layer,.rfi-layer *{word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important;letter-spacing:normal}.rfi-cat b,.rfi-cat em,.rfi-seg button,.rfi-big b,.rfi-tools select,.rfi-ebtn,.rfi-maptools button{white-space:nowrap!important}.rfi-cat b{min-width:max-content}.rfi-seg button{flex:1 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important}.rfi-tools{flex-wrap:nowrap}@media(max-width:400px){.rfi-cat{padding:10px!important;gap:8px}.rfi-cat span{width:38px;height:38px;border-radius:12px}.rfi-cat span svg{width:20px;height:20px}.rfi-cat b{font-size:17px}.rfi-cat em{padding:2px 7px;font-size:12px}}@media(max-width:380px){.rfi-tools{flex-wrap:wrap!important;justify-content:flex-end}}.rfi-cats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}.rfi-cat{flex-direction:column;justify-content:center;text-align:center!important;gap:6px!important;padding:12px 6px!important;position:relative}.rfi-cat span{width:46px!important;height:46px!important}.rfi-cat b{flex:none!important;font-size:16px!important;min-width:0!important}.rfi-cat em{position:absolute;top:8px;left:8px;padding:1px 7px!important;font-size:11px!important}.rfi-schips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.rfi-schips button{min-width:64px;padding:12px 14px!important;border-radius:14px!important;border:2px solid var(--line)!important;background:#fff!important;font-size:18px;font-weight:800;color:var(--ink)!important;white-space:nowrap!important}.rfi-schips button small{font-size:12px;font-weight:700}.rfi-schips button.on{border-color:var(--b)!important;background:var(--b)!important;color:#fff!important}.rfi-nego{display:inline-flex!important;align-items:center;gap:6px;margin-top:16px;padding:11px 18px!important;border-radius:14px!important;border:2px solid #ef4444!important;background:#fff!important;color:#dc2626!important;font-weight:800;font-size:15px;white-space:nowrap!important}.rfi-nego.on{background:#ef4444!important;color:#fff!important;box-shadow:0 10px 22px -10px #ef4444}.rfi-warn{margin-top:8px;font-size:13px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:12px;padding:8px 12px}.rfi-map{height:min(62vh,460px)!important}.rfi-gmap{aspect-ratio:4/3!important}.rfi-boost{margin-top:22px;text-align:center;background:linear-gradient(135deg,#eff6ff,#ecfeff);border:1.5px solid #bfdbfe;border-radius:20px;padding:16px}.rfi-boost b{display:block;font-size:17px;font-weight:800;color:var(--ink)}.rfi-boost small{display:block;margin-top:4px;color:#475569;font-size:14px;line-height:1.6}.rfi-boost div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.rfi-boost a,.rfi-boost button{display:inline-flex!important;align-items:center;gap:6px;padding:10px 14px!important;border-radius:12px!important;font-weight:800;font-size:14px;text-decoration:none!important;background:#fff!important;color:#334155!important;border:1px solid var(--line)!important;white-space:nowrap!important}.rfi-boost a.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfi-boost a.wa{background:#25d366!important;color:#fff!important;border-color:#25d366!important}\
+.rfi-card{cursor:pointer}.rfi-img:after{pointer-events:none}.rfi-sl{position:absolute;inset:0}.rfi-sl.big{position:relative;inset:auto}.rfi-sl-t{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.rfi-sl-t::-webkit-scrollbar{display:none}.rfi-sl-t img{flex:none;width:100%!important;height:100%!important;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}.rfi-sl.big .rfi-sl-t{aspect-ratio:4/3;max-height:62vh;height:auto}.rfi-sl-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:34px;height:34px;border-radius:50%!important;background:rgba(255,255,255,.85)!important;color:#0b2239!important;display:grid!important;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:.92}.rfi-sl-a.r{right:10px}.rfi-sl-a.l{left:10px}.rfi-sl.big .rfi-sl-a{width:42px;height:42px}.rfi-sl .rfi-dots{z-index:3;bottom:44px}.rfi-sl.big .rfi-dots{bottom:14px}.rfi-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rfi-cat{display:flex!important;align-items:center;gap:12px;padding:14px!important;border-radius:18px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-cat span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-cat b{font-size:19px;font-weight:800;color:var(--ink);flex:1}.rfi-cat em{font-style:normal;font-size:13px;font-weight:800;background:var(--bg);color:var(--mut);border-radius:99px;padding:2px 10px}.rfi-cat.on{border-color:var(--c)!important;background:var(--c)!important;box-shadow:0 12px 24px -12px var(--c)}.rfi-cat.on span{background:rgba(255,255,255,.2);color:#fff}.rfi-cat.on b{color:#fff}.rfi-cat.on em{background:rgba(255,255,255,.25);color:#fff}.rfi-tools{display:flex;gap:8px;align-items:center}.rfi-seg.sm{padding:3px}.rfi-seg.sm button{padding:7px 12px!important;font-size:13px}.rfi-ad{position:relative;display:flex!important;flex-direction:column;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 10px 30px -14px rgba(11,34,57,.22);text-decoration:none!important;color:var(--ink)!important}.rfi-ad img{width:100%!important;aspect-ratio:4/3;object-fit:cover;display:block}.rfi-ad b{display:block;padding:14px 16px;font-size:16px;font-weight:800}.rfi-adl{position:absolute;top:12px;left:12px;background:rgba(11,34,57,.7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;z-index:2}.rfi-ad.empty{align-items:center;justify-content:center;text-align:center;min-height:260px;padding:30px 20px;background:repeating-linear-gradient(135deg,#f8fbfd 0 14px,#f1f6fa 14px 28px);border:2px dashed #c7dbe8;box-shadow:none}.rfi-ad.empty div{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;margin-bottom:6px}.rfi-ad.empty b{padding:6px 0 2px;font-size:18px}.rfi-ad.empty small{color:var(--mut);font-size:14px}.rfi-ad.empty em{font-style:normal;margin-top:12px;color:var(--b);font-weight:800}.rfi-gmap{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e5edf3}.rfi-gmap iframe{width:100%;height:100%;border:0;display:block}.rfi-ov.full .rfi-sheet{max-height:none;height:100%;height:100dvh;border-radius:0}@media(min-width:760px){.rfi-ov.full .rfi-sheet{height:auto;max-height:92vh;border-radius:28px;min-height:620px}}.rfi-wz-top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:18px 20px 12px 64px}.rfi-wz-top b{font-size:13px;color:var(--mut);font-weight:700}.rfi-wz-bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.rfi-wz-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:9px;transition:width .4s cubic-bezier(.2,.8,.2,1)}.rfi-qh{margin:14px 0 4px;font-size:26px;font-weight:800;color:var(--ink);line-height:1.3}.rfi-qs{margin:0 0 18px;color:var(--mut);font-size:15px}.rfi-big{display:grid;gap:14px;margin-top:10px}.rfi-big button{display:flex!important;align-items:center;gap:16px;padding:20px!important;border-radius:22px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-big span{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-big b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.rfi-big small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.rfi-big button.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 7%,#fff)!important;box-shadow:0 12px 26px -14px var(--c)}.rfi-stp{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px}.rfi-stp>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e0f2fe;color:var(--b);flex:none}.rfi-stp>b{flex:1;font-size:16px}.rfi-stp b small{color:#ef4444}.rfi-stp div{display:flex;align-items:center;gap:6px}.rfi-stp button{width:42px;height:42px;border-radius:14px!important;background:var(--bg)!important;font-size:24px;font-weight:700;color:var(--b)!important}.rfi-stp em{font-style:normal;min-width:34px;text-align:center;font-size:22px;font-weight:800}.rfi-bigin{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:#fff}.rfi-bigin:focus-within{border-color:var(--b);box-shadow:0 0 0 4px rgba(0,119,182,.12)}.rfi-bigin .rfi-in{border:0!important;box-shadow:none!important;font-size:32px!important;font-weight:800;padding:16px 0!important;text-align:right}.rfi-bigin span{font-size:18px;font-weight:800;color:var(--mut)}.rfi-map{height:250px;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:linear-gradient(135deg,#e0f2fe,#f0fdf4);cursor:pointer;position:relative;z-index:0}.rfi-map-msg{height:100%;display:grid;place-content:center;text-align:center;color:var(--b);font-weight:800;padding:20px}.rfi-maptools{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.rfi-maptools button{display:inline-flex!important;align-items:center;gap:5px;padding:8px 12px!important;border-radius:12px!important;background:#e0f2fe!important;color:#075985!important;font-weight:800;font-size:13px;flex:none}.rfi-maptools .ok{color:#15803d;font-weight:800}.rfi-rec{font-size:12px;font-weight:800;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;margin-inline-start:6px}.rfi-lab small.req{color:#ef4444}.rfi-prev{border-radius:22px;overflow:hidden;box-shadow:0 12px 32px -16px rgba(11,34,57,.35);border:1px solid var(--line)}.rfi-prev-i{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#dbeafe,#e0f2fe)}.rfi-prev-i img{width:100%!important;height:100%!important;object-fit:cover}.rfi-prev-i:after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(2,20,40,.55))}.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}#rf-immo,#rf-immo *,.rfi-layer,.rfi-layer *{word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important;letter-spacing:normal}.rfi-cat b,.rfi-cat em,.rfi-seg button,.rfi-big b,.rfi-tools select,.rfi-ebtn,.rfi-maptools button{white-space:nowrap!important}.rfi-cat b{min-width:max-content}.rfi-seg button{flex:1 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important}.rfi-tools{flex-wrap:nowrap}@media(max-width:400px){.rfi-cat{padding:10px!important;gap:8px}.rfi-cat span{width:38px;height:38px;border-radius:12px}.rfi-cat span svg{width:20px;height:20px}.rfi-cat b{font-size:17px}.rfi-cat em{padding:2px 7px;font-size:12px}}@media(max-width:380px){.rfi-tools{flex-wrap:wrap!important;justify-content:flex-end}}.rfi-cats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}.rfi-cat{flex-direction:column;justify-content:center;text-align:center!important;gap:6px!important;padding:12px 6px!important;position:relative}.rfi-cat span{width:46px!important;height:46px!important}.rfi-cat b{flex:none!important;font-size:16px!important;min-width:0!important}.rfi-cat em{position:absolute;top:8px;left:8px;padding:1px 7px!important;font-size:11px!important}.rfi-schips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.rfi-schips button{min-width:64px;padding:12px 14px!important;border-radius:14px!important;border:2px solid var(--line)!important;background:#fff!important;font-size:18px;font-weight:800;color:var(--ink)!important;white-space:nowrap!important}.rfi-schips button small{font-size:12px;font-weight:700}.rfi-schips button.on{border-color:var(--b)!important;background:var(--b)!important;color:#fff!important}.rfi-nego{display:inline-flex!important;align-items:center;gap:6px;margin-top:16px;padding:11px 18px!important;border-radius:14px!important;border:2px solid #ef4444!important;background:#fff!important;color:#dc2626!important;font-weight:800;font-size:15px;white-space:nowrap!important}.rfi-nego.on{background:#ef4444!important;color:#fff!important;box-shadow:0 10px 22px -10px #ef4444}.rfi-warn{margin-top:8px;font-size:13px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:12px;padding:8px 12px}.rfi-map{height:min(62vh,460px)!important}.rfi-errbox{margin:4px 0 8px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;font-weight:700;font-size:14px}.rfi-fixwhy{margin:4px 0 6px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1.5px solid #fdba74;color:#9a3412;font-size:14px;line-height:1.6}.rfi-gmap{aspect-ratio:4/3!important}.rfi-boost{margin-top:22px;text-align:center;background:linear-gradient(135deg,#eff6ff,#ecfeff);border:1.5px solid #bfdbfe;border-radius:20px;padding:16px}.rfi-boost b{display:block;font-size:17px;font-weight:800;color:var(--ink)}.rfi-boost small{display:block;margin-top:4px;color:#475569;font-size:14px;line-height:1.6}.rfi-boost div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.rfi-boost a,.rfi-boost button{display:inline-flex!important;align-items:center;gap:6px;padding:10px 14px!important;border-radius:12px!important;font-weight:800;font-size:14px;text-decoration:none!important;background:#fff!important;color:#334155!important;border:1px solid var(--line)!important;white-space:nowrap!important}.rfi-boost a.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfi-boost a.wa{background:#25d366!important;color:#fff!important;border-color:#25d366!important}\
 .rfi-done{text-align:center;padding:44px 24px 30px}\
 .rfi-done .ok{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#059669);color:#fff;box-shadow:0 18px 36px -12px rgba(5,150,105,.6);animation:rfiPop .6s cubic-bezier(.2,1.6,.4,1) both}\
 .rfi-done .ok svg{stroke-dasharray:30;stroke-dashoffset:30;animation:rfiDraw .5s .35s forwards}\
@@ -568,7 +580,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   function load() {
     if (S.loading) return; S.loading = true;
     return api.list(S.next).then(function (r) {
-      S.items = S.items.concat(r.items); S.next = r.next; S.loading = false; S.done = true; draw();
+      S.items = S.items.concat(r.items.filter(function (a) { return !a.hidden; })); S.next = r.next; S.loading = false; S.done = true; draw();
     }).catch(function (e) {
       S.loading = false; console.error('[rf-immo]', e);
       $('[data-grid]', root).innerHTML = '<div class="rfi-empty"><div class="ill">' + ic('wave', 38) + '</div><b>ما نجمناش نحمّلو الإعلانات</b>ثبّت في الكونكسيون وعاود.<br><br><button class="rfi-more" data-retry>عاود</button></div>';
@@ -673,7 +685,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   function openAd(id) {
     var a = S.items.filter(function (x) { return x.id === id; })[0];
     if (a) return showAd(a);
-    api.get(id).then(function (r) { if (r) showAd(r); else toast('الإعلان هذا ما عادش موجود', false); });
+    api.get(id).then(function (r) { if (r && !r.hidden) showAd(r); else toast(r ? 'الإعلان هذا قاعد يتصلّح، يرجع قريب' : 'الإعلان هذا ما عادش موجود', false); });
   }
 
   function showAd(a) {
@@ -743,7 +755,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 
     function steps() {
       var s = ['cat']; if (F.cat !== 'land') s.push('deal');
-      s.push(F.cat === 'other' ? 'what' : 'size', 'price', 'place', 'extra'); if (!E) s.push('photos'); s.push('contact', 'review'); return s;
+      s.push(F.cat === 'other' ? 'what' : 'size', 'price', 'place', 'extra'); if (!E || A.fix) s.push('photos'); s.push('contact', 'review'); return s;
     }
     var foot = '<div class="rfi-actions"><button class="rfi-btn sec" data-back>رجوع</button><button class="rfi-btn pri" data-next>التالي</button></div>';
     var busy = false, cur = 0;
@@ -773,7 +785,6 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
         if (F.cat === 'land') return ['قداش مساحة الأرض؟', 'بالمتر المربع', '<div class="rfi-bigin"><input class="rfi-in" name="area" inputmode="numeric" maxlength="8" placeholder="500" value="' + esc(F.area) + '"><span>م²</span></div>'];
         return ['شنوّة فيها الدار؟', 'الخانات اللي فيها * إجبارية',
           '<span class="rfi-lab" style="margin-top:0">التقسيم <small class="req">*</small></span><div class="rfi-schips" data-s>' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" dir="ltr" data-v="' + n + '"' + (Math.min(F.rooms, 5) === n ? ' class="on"' : '') + '>S+' + n + (n === 5 ? '<small> و أكثر</small>' : '') + '</button>'; }).join('') + '</div>' +
-          stepper('baths', 'الحمّامات', 'bath') + stepper('kitchens', 'الكوجينة', 'kitchen') +
           '<label class="rfi-lab">المساحة <small>(م²، اختياري)</small></label><input class="rfi-in" name="area" inputmode="numeric" maxlength="7" placeholder="120" value="' + esc(F.area) + '">'];
       },
       what: function () {
@@ -805,6 +816,9 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
           '<label class="rfi-lab">وصف</label><textarea class="rfi-in" name="desc" maxlength="1500" placeholder="' + (F.cat === 'other' ? 'احكي على الحاجة: الحالة، العام، الشروط…' : 'احكي على البلاصة: الحالة، شنوّة قريب، شروط الكراء…') + '">' + esc(F.desc) + '</textarea>'];
       },
       photos: function () {
+        if (E) return ['تحب تبدّل التصاور؟', 'اختياري. كان تزيد تصاور جدد، يعوّضو القدام الكل. ما تزيد شي = يقعدو القدام.',
+          '<input type="file" accept="image/*" multiple hidden data-file>' +
+          '<button type="button" class="rfi-drop" data-pickf><span class="big">' + ic('camera', 26) + '</span>زيد تصاور جدد<small>حتى ' + MAX_PHOTOS + '</small></button><div class="rfi-thumbs" data-thumbs></div>'];
         return ['زيد التصاور', 'تصويرة وحدة على الأقل، حتى ' + MAX_PHOTOS + '. يتقلّبو وحدهم في الإعلان.',
           '<input type="file" accept="image/*" multiple hidden data-file>' +
           '<button type="button" class="rfi-drop" data-pickf><span class="big">' + ic('camera', 26) + '</span>زيد تصاور<small>التصاور يتصغّرو وحدهم باش يطلعو بالخف</small></button>' +
@@ -822,14 +836,14 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       review: function () {
         if (!F.titleTouched) F.title = autoTitle();
         var T = tagOf({ type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal });
-        var p = { price: F.nego || F.price === '' ? null : +F.price, unit: F.unit, rooms: F.rooms, baths: F.baths, area: +F.area || 0, sea: F.sea, lat: F.lat };
+        var p = { price: F.nego || F.price === '' ? null : +F.price, unit: F.unit, rooms: F.cat === 'house' ? F.rooms : 0, area: +F.area || 0, sea: F.sea, lat: F.lat };
         return [E ? 'راجع التبديل' : 'آخر خطوة: راجع إعلانك', 'تنجم تبدّل العنوان',
-          (E ? '<div class="rfi-manage"><button type="button" data-act="sold">' + ic('check', 17) + ' ' + (F.deal === 'rent' ? 'تكرات' : 'تباعت') + '</button><button type="button" data-act="delete" class="del">' + ic('x', 17) + ' فسّخ إعلاني</button></div>' : '') +
+          (E && !A.fix ? '<div class="rfi-manage"><button type="button" data-act="sold">' + ic('check', 17) + ' ' + (F.deal === 'rent' ? 'تكرات' : 'تباعت') + '</button><button type="button" data-act="delete" class="del">' + ic('x', 17) + ' فسّخ إعلاني</button></div>' : '') +
           '<div class="rfi-prev"><div class="rfi-prev-i" style="--c:' + T.c + '">' + (F.photos[0] && F.photos[0].t ? '<img alt="" src="' + F.photos[0].t + '">' : (A.thumb ? '<img alt="" src="' + esc(A.thumb) + '">' : '')) +
           '<span class="rfi-tag">' + ic(T.ic, 14) + T.l + '</span><span class="rfi-price">' + priceTxt(p, true) + '</span></div>' +
           '<div class="rfi-body"><label class="rfi-lab" style="margin-top:0">عنوان الإعلان</label><input class="rfi-in" name="title" maxlength="80" value="' + esc(F.title) + '">' +
           '<div class="rfi-loc" style="margin-top:10px">' + ic('pin', 15) + esc(F.place) + '</div><div class="rfi-specs">' + specsHtml(p) + '</div></div></div>' +
-          '<div class="rfi-note">' + ic('shield', 18) + '<div>' + (E ? 'التبديل يتراجع قبل ما يتطبّق.' : 'الإعلان يتراجع و يتنشر بين <b>24 و 48 ساعة</b>. الإعلانات الكاذبة تتفسخ.') + '</div></div>'];
+          '<div class="rfi-note">' + ic('shield', 18) + '<div>' + (E ? (A.fix ? 'كي تبعث، إعلانك يرجع يظهر طول.' : 'التبديل يتراجع قبل ما يتطبّق.') : 'الإعلان يتراجع و يتنشر بين <b>24 و 48 ساعة</b>. الإعلانات الكاذبة تتفسخ.') + '</div></div>'];
       }
     };
 
@@ -850,8 +864,6 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
         if (F.cat === 'land') { if (!(+F.area > 0)) return bad('area', 'اكتب مساحة الأرض'); }
         else {
           if (F.rooms < 1) return toast('اختار التقسيم: S+1، S+2…', false), false;
-          if (F.baths < 1) return toast('قدّاش من حمّام؟', false), false;
-          if (F.kitchens < 1) return toast('قدّاش من كوجينة؟', false), false;
         }
       }
       if (k === 'price' && !F.nego && !(+F.price > 0)) return bad('price', F.cat === 'land' ? 'السوم إجباري للأرض' : 'اكتب السوم ولا اختار «للنقاش»');
@@ -859,7 +871,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
         if (F.cat === 'land' && F.lat == null) return toast('حدّد الأرض على الخريطة 📍', false), false;
       }
       if (k === 'photos') {
-        if (!F.photos.length) return toast('زيد تصويرة وحدة على الأقل 📷', false), false;
+        if (!F.photos.length && !E) return toast('زيد تصويرة وحدة على الأقل 📷', false), false;
         if (F.photos.some(function (p) { return !p.d; })) return toast('استنّى التصاور يكملو…'), false;
       }
       if (k === 'contact') {
@@ -880,7 +892,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       var k = S2[cur], v = VIEWS[k]();
       $('[data-wt]', el).textContent = 'سؤال ' + (cur + 1) + ' من ' + S2.length;
       $('[data-wp]', el).style.width = Math.round((cur + 1) / S2.length * 100) + '%';
-      Q.innerHTML = '<div class="rfi-step on"><h3 class="rfi-qh">' + v[0] + '</h3>' + (v[1] ? '<p class="rfi-qs">' + v[1] + '</p>' : '') + v[2] + '</div>';
+      Q.innerHTML = '<div class="rfi-step on">' + (E && A.fix ? '<div class="rfi-fixwhy">🛠 <b>المطلوب تصليحو:</b> ' + esc(A.fixWhy || 'راجع المعلومات') + '</div>' : '') + '<h3 class="rfi-qh">' + v[0] + '</h3>' + (v[1] ? '<p class="rfi-qs">' + v[1] + '</p>' : '') + v[2] + '</div>';
       $('[data-back]', el).style.visibility = cur === 0 ? 'hidden' : '';
       var last = k === 'review', auto = k === 'cat' || k === 'deal';
       $('[data-next]', el).innerHTML = last ? ic('check', 18) + (E ? ' ابعث التبديل' : ' انشر الإعلان') : (k === 'extra' && !F.feats.length && !F.desc ? 'تخطّى' : 'التالي');
@@ -996,9 +1008,9 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     };
 
     function build() {
-      var d = { type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal, title: F.title.slice(0, 80), place: F.place.slice(0, 60), phone: F.phone.slice(0, 20), wa: F.wa, name: F.name.slice(0, 40) };
+      var d = { type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal, title: F.title.slice(0, 80), place: (F.place || 'رفراف').slice(0, 60), phone: F.phone.slice(0, 20), wa: F.wa, name: F.name.slice(0, 40) };
       if (!F.nego && +F.price > 0) { d.price = Math.min(+F.price, 99999999); d.unit = F.unit; }
-      if (F.cat === 'house') { d.rooms = F.rooms; d.baths = F.baths; d.kitchens = F.kitchens; if (F.sea) d.sea = F.sea; }
+      if (F.cat === 'house') { d.rooms = F.rooms; if (F.sea) d.sea = F.sea; }
       if (+F.area > 0) d.area = Math.min(+F.area, 9999999);
       if (F.lat != null) { d.lat = F.lat; d.lng = F.lng; }
       if (F.feats.length) d.feats = F.feats.slice(0, 12);
@@ -1006,11 +1018,54 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       return d;
     }
 
+    function panel(html) {
+      var sc = $('.rfi-scroll', el), p = $('.rfi-pan', sc);
+      $('.rfi-wz', el).style.display = 'none';
+      if (!p) { p = document.createElement('div'); p.className = 'rfi-pan'; sc.appendChild(p); }
+      p.innerHTML = html; sc.scrollTop = 0; return p;
+    }
+    function unpanel() {
+      var p = $('.rfi-pan', el); if (p) p.remove();
+      $('.rfi-wz', el).style.display = ''; $('.rfi-actions', el).style.display = '';
+    }
+    // نثبتو نفس الشروط اللي في السيرفر قبل ما نبعثو، باش نقولو بالضبط شنوّة الغلطة و وين
+    var LIM = 700000, TLIM = 60000;
+    function check(d, photos) {
+      var t = (d.title || '').length, ph = (d.phone || '').length;
+      if (t < 6 || t > 80) return [F.cat === 'other' ? 'what' : 'review', 'title', t < 6 ? 'عنوان الإعلان قصير برشا (6 حروف على الأقل)' : 'عنوان الإعلان طويل برشا'];
+      if (ph < 8 || ph > 20) return ['contact', 'phone', 'نومرو التليفون موش صحيح'];
+      if ((d.name || '').length > 40) return ['contact', 'name', 'الإسم طويل برشا'];
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ['contact', 'email', 'الإيميل موش صحيح'];
+      if ((d.place || '').length > 60) return ['place', 'place', 'إسم البلاصة طويل برشا'];
+      if (d.price != null && !(d.price >= 0 && d.price <= 99999999)) return ['price', 'price', 'السوم موش معقول'];
+      if (d.area != null && !(d.area >= 0 && d.area <= 9999999)) return ['size', 'area', 'المساحة موش معقولة'];
+      if ((d.desc || '').length > 1500) return ['extra', 'desc', 'الوصف طويل برشا'];
+      if (F.cat === 'land' && d.lat == null) return ['place', 'maplink', 'حدّد الأرض على الخريطة'];
+      if (photos) {
+        if (!E && !photos.length) return ['photos', null, 'زيد تصويرة وحدة على الأقل'];
+        for (var i = 0; i < photos.length; i++) if (!photos[i] || photos[i].length > LIM) return ['photos', null, 'التصويرة رقم ' + (i + 1) + ' كبيرة برشا. نحّيها و زيد وحدة أخرى'];
+        if ((d.thumbs || []).some(function (x) { return !x || x.length > TLIM; })) return ['photos', null, 'وحدة من التصاور ما تقراتش مليح. نحّيها و زيدها من جديد'];
+      }
+      return null;
+    }
+    function goFix(c) {
+      unpanel();
+      var i = steps().indexOf(c[0]); show(i < 0 ? steps().length - 1 : i);
+      var box = h('<div class="rfi-errbox">⚠️ ' + esc(c[2]) + '</div>'), st = $('.rfi-step', Q); st.insertBefore(box, st.querySelector('.rfi-qh'));
+      if (c[1]) setTimeout(function () { bad(c[1], c[2]); }, 50); else toast(c[2], false);
+    }
+    function preflight(d, photos) {
+      var c = check(d, photos); if (!c) return true;
+      panel('<div class="rfi-done"><div class="ok" style="background:#f59e0b;animation:none">' + ic('x', 44) + '</div><h3>فما حاجة لازمها تتصلّح</h3><p>' + esc(c[2]) + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-fixit>صلّحها توا</button></div>');
+      $('.rfi-actions', el).style.display = 'none';
+      $('[data-fixit]', el).onclick = function () { goFix(c); };
+      return false;
+    }
     function done(title, msg, extra) {
-      var sc = $('.rfi-scroll', el), conf = '', cols = ['#00b4d8', '#0077b6', '#f4a261', '#2a9d8f', '#ffb703', '#ef476f'];
+      var conf = '', cols = ['#00b4d8', '#0077b6', '#f4a261', '#2a9d8f', '#ffb703', '#ef476f'];
       for (var i = 0; i < 36; i++) conf += '<i style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 6] + ';animation-delay:' + (Math.random() * .5) + 's"></i>';
-      sc.innerHTML = '<div class="rfi-done" style="position:relative"><div class="rfi-confetti">' + conf + '</div><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
-        '<h3>' + title + '</h3><p>' + msg + '</p>' + (extra || '') + '<button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
+      var sc = panel('<div class="rfi-done" style="position:relative"><div class="rfi-confetti">' + conf + '</div><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+        '<h3>' + title + '</h3><p>' + msg + '</p>' + (extra || '') + '<button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>');
       $('[data-ok]', sc).onclick = function () { sh.close(); };
       var pu = location.origin + location.pathname, cp = $('[data-copy]', sc), ns = $('[data-nshare]', sc);
       if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(pu) : Promise.reject()).then(function () { toast('تنسخ الرابط ✓'); }, function () { prompt('انسخ الرابط:', pu); }); };
@@ -1018,88 +1073,25 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     }
     function fail(e) {
       busy = false; console.error('[rf-immo]', e);
-      var sc = $('.rfi-scroll', el);
-      sc.innerHTML = '<div class="rfi-done"><div class="ok" style="background:#ef4444;animation:none">' + ic('x', 44) + '</div><h3>ما تبعثش 😕</h3><p>' + (e && e.code === 'permission-denied' ? (E ? 'الرابط هذا موش صالح للإعلان هذا.' : 'فما خانة موش صحيحة. ثبّت و عاود.') : 'ثبّت في الكونكسيون وعاود. إذا تعاودت المشكلة، صغّر عدد التصاور.') + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>سكّر</button></div>';
-      $('[data-ok]', sc).onclick = function () { sh.close(); };
+      var code = (e && (e.code || e.message)) || '', msg;
+      if (code === 'permission-denied') msg = E ? 'الرابط هذا موش صالح للإعلان هذا، ولا الإعلان تبدّل. حلّ الرابط اللي في آخر إيميل.' : 'السيرفر رفض الإعلان، والمشكل موش منك: معلوماتك صحيحة. جرّب بعد شوية، ولا كلّمنا في contact@rafrafplage.tn.';
+      else if (/resource-exhausted|too large|exceeds|size/i.test(code)) msg = 'التصاور كبار برشا. نحّي شوية تصاور ولا بدّلهم و عاود.';
+      else if (/unavailable|network|offline|deadline|failed to fetch/i.test(code)) msg = 'الكونكسيون طاحت. ثبّت في الإنترنت و اضغط «عاود».';
+      else msg = 'صار مشكل وقت البعث. اضغط «عاود».';
+      var big = /resource-exhausted|too large|exceeds|size/i.test(code);
+      panel('<div class="rfi-done"><div class="ok" style="background:#ef4444;animation:none">' + ic('x', 44) + '</div><h3>ما تبعثش 😕</h3><p>' + msg + '</p>' +
+        '<div style="display:flex;gap:10px;margin-top:24px"><button class="rfi-btn pri" style="flex:1" data-retry>عاود</button><button class="rfi-btn sec" style="flex:1" data-back2>' + (big ? 'بدّل التصاور' : 'رجوع للفورم') + '</button></div>' +
+        '<small style="display:block;margin-top:14px;color:#94a3b8;direction:ltr">' + esc(String(code).slice(0, 80)) + '</small></div>');
+      $('[data-retry]', el).onclick = function () { submit(); };
+      $('[data-back2]', el).onclick = function () { if (big) goFix(['photos', null, 'نحّي شوية تصاور ولا بدّلهم']); else { unpanel(); show(steps().length - 1); } };
     }
     function sending(msg) {
       busy = true;
-      $('.rfi-scroll', el).innerHTML = '<div class="rfi-done"><div class="ok" style="background:linear-gradient(135deg,#00b4d8,#0077b6);animation:none">' + ic('camera', 40) + '</div><h3>' + msg + '</h3><p>ما تسكّرش الصفحة</p><div class="rfi-prog"><i></i></div></div>';
+      panel('<div class="rfi-done"><div class="ok" style="background:linear-gradient(135deg,#00b4d8,#0077b6);animation:none">' + ic('camera', 40) + '</div><h3>' + msg + '</h3><p>ما تسكّرش الصفحة</p><div class="rfi-prog"><i></i></div></div>');
       $('.rfi-actions', el).style.display = 'none';
     }
     function send(payload) {
       sending('قاعد نبعثو…');
       api.edit(payload).then(function (id) {
         busy = false; notify('edit', id);
-        done({ edit: 'وصلنا التبديل ✓', sold: 'وصلنا الطلب ✓', 'delete': 'وصلنا طلب الحذف ✓' }[payload.action], 'يتطبّق في الموقع بعد المراجعة، عادة في نفس النهار.');
-      }).catch(fail);
-    }
-    function submit() {
-      if ($('form', el).elements.website.value) { sh.close(); return; } // روبو
-      var d = build();
-      if (E) { d.ad = A.id; d.key = E.key; d.action = 'edit'; return send(d); }
-      d.nPhotos = F.photos.length; d.thumbs = F.photos.slice(0, 5).map(function (p) { return p.t; }); d.thumb = d.thumbs[0]; d.key = rid(24);
-      if (F.email) d.email = F.email.slice(0, 100);
-      sending('قاعد نبعثو في إعلانك…');
-      var sc = $('.rfi-scroll', el);
-      api.submit(d, F.photos.map(function (p) { return p.d; }), function (x) { var b = $('.rfi-prog i', sc); if (b) b.style.width = Math.round(x * 100) + '%'; })
-        .then(function (id) {
-          busy = false; notify('new', id);
-          var mine = store('rfi_mine') || []; mine.unshift({ id: id, t: d.title, at: Date.now(), k: d.key }); store('rfi_mine', mine.slice(0, 20));
-          var l = store('rfi_lim') || {}; store('rfi_lim', { d: today, n: (l.d === today ? l.n : 0) + 1 });
-          var pu = encodeURIComponent(location.origin + location.pathname);
-          done('يعطيك الصحة! وصلنا إعلانك 🎉', 'إعلانك يتراجع و يتنشر بين <b>24 و 48 ساعة</b>. ' + (d.email ? 'يوصلك إيميل كي يتنشر. ' : '') + 'تنجم تتبّع حالتو في «إعلاناتي» لوطة الصفحة.',
-            '<div class="rfi-boost"><b>🚀 تحب يتقبل إعلانك بالخف؟</b><small>ننصحك تشارك صفحة «عقارات رفراف» في فيسبوك ولا مع صحابك. الإعلانات اللي أصحابها يشاركو الصفحة تتراجع بالأولوية.</small>' +
-            '<div><a class="fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + pu + '">فيسبوك</a>' +
-            '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('ديار و أراضي للكراء و البيع في رفراف 🏠 ') + pu + '">' + WA.replace('width="20" height="20"', 'width="16" height="16"') + ' واتساب</a>' +
-            '<button type="button" data-nshare>' + ic('share', 15) + ' شارك</button><button type="button" data-copy>نسخ الرابط</button></div></div>');
-          renderMine();
-        }).catch(fail);
-    }
-    show(0);
-  }
-
-  /* ---------------- إعلاناتي ---------------- */
-  function renderMine() {
-    var mine = store('rfi_mine') || [], w = $('[data-mine]', root);
-    if (!mine.length) { w.innerHTML = ''; return; }
-    var LBL = { pending: 'قيد المراجعة', live: 'منشور ✓', gone: 'مرفوض / تفسخ', sold: 'تكرا / تباع' };
-    w.innerHTML = '<div class="rfi-mine"><h4>' + ic('list', 18) + ' إعلاناتي</h4>' + mine.map(function (m) {
-      return '<div class="rfi-mrow" data-mid="' + esc(m.id) + '"><span>' + esc(m.t) + '</span><span class="rfi-st pending">…</span></div>';
-    }).join('') + '</div>';
-    mine.forEach(function (m) {
-      api.status(m.id).then(function (s) {
-        var r = $('[data-mid="' + m.id + '"] .rfi-st', w); if (!r) return;
-        r.className = 'rfi-st ' + s; r.textContent = LBL[s];
-        if (s === 'live' || s === 'sold') {
-          var row = r.parentNode; row.style.cursor = 'pointer'; row.onclick = function () { openAd(m.id); };
-          if (m.k) { var eb = h('<button class="rfi-ebtn">' + ic('list', 14) + ' بدّل</button>'); eb.onclick = function (ev) { ev.stopPropagation(); openEdit(m.id, m.k); }; r.parentNode.insertBefore(eb, r); }
-        }
-      }).catch(function () {});
-    });
-  }
-
-  function openEdit(id, key) {
-    api.get(id).then(function (a) {
-      if (!a) return toast('الإعلان هذا ما عادش منشور', false);
-      var mine = store('rfi_mine') || [];
-      if (!mine.some(function (m) { return m.id === id; })) { mine.unshift({ id: id, t: a.title, at: Date.now(), k: key }); store('rfi_mine', mine.slice(0, 20)); renderMine(); }
-      openForm({ ad: a, key: key });
-    }).catch(function () { toast('ما نجمناش نحلّو الإعلان، عاود', false); });
-  }
-
-  /* ---------------- تشغيل ---------------- */
-  function boot() {
-    root = document.getElementById('rf-immo');
-    if (!root) { root = document.createElement('div'); root.id = 'rf-immo'; (document.currentScript && document.currentScript.parentNode || document.body).appendChild(root); }
-    root.className = 'rfi'; root.dir = 'rtl';
-    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    render();
-    load();
-    var m = /^#ad-([\w-]{6,40})$/.exec(location.hash);
-    if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} openAd(m[1]); }
-    var me = /^#edit-([A-Za-z0-9]{20})-([A-Za-z0-9]{24})$/.exec(location.hash);
-    if (me) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} openEdit(me[1], me[2]); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-})();
+        done({ edit: 'وصلنا التبديل ✓', so
