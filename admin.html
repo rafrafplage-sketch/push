@@ -561,7 +561,9 @@ async function loadNow(again) {
     subList = [];
     snap.forEach((d) => subList.push({ id: d.id, ...d.data() }));
     // القائمة مرتبة من الأحدث، فالأول من كل جهاز هو الذي يبقى
-    if (!again) {
+    // الحذف التلقائي للمكرّر وقّفناه: هواتف ناس مختلفين من نفس الموديل (مثلاً زوز iPhone ولا زوز Samsung كيف كيف)
+    // كانو يتحسبو «نفس الجهاز» وواحد منهم يتفسخ وما عادش توصلو الإشعارات.
+    if (false && !again) {
       const removed = await removeDuplicates(subList);
       if (removed) { toast('🧹 حُذف ' + removed + ' اشتراك مكرّر لنفس الجهاز'); return loadNow(true); }
     }
