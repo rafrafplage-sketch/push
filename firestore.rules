@@ -5,9 +5,24 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'bajioussema@gmail.com';
     }
 
+    // تفاصيل الجهاز: نصوص قصيرة فقط
+    function okInfo(d) {
+      return (!('model' in d) || (d.model is string && d.model.size() <= 60))
+          && (!('os' in d) || (d.os is string && d.os.size() <= 60))
+          && (!('browser' in d) || (d.browser is string && d.browser.size() <= 60))
+          && (!('country' in d) || (d.country is string && d.country.size() <= 2))
+          && (!('tz' in d) || (d.tz is string && d.tz.size() <= 60))
+          && (!('screen' in d) || (d.screen is string && d.screen.size() <= 20))
+          && (!('src' in d) || (d.src is string && d.src.size() <= 60));
+    }
+
     match /subscribers/{token} {
-      // الزائر يضيف اشتراكه فقط (التعديل ممنوع → يرجع permission-denied إذا كان موجوداً، وهذا عادي)
-      allow create: if request.resource.data.keys().hasOnly(['created', 'platform', 'lang']);
+      // الزائر يضيف اشتراكه فقط (إعادة الإضافة ممنوعة → يرجع permission-denied إذا كان موجوداً، وهذا عادي)
+      allow create: if request.resource.data.keys().hasOnly(['created', 'platform', 'lang', 'model', 'os', 'browser', 'country', 'tz', 'screen', 'src'])
+                    && okInfo(request.resource.data);
+      // المشترك القديم يضيف تفاصيل جهازه فقط
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['model', 'os', 'browser', 'country', 'tz', 'screen'])
+                    && okInfo(request.resource.data);
       // القراءة والحذف للأدمن فقط
       allow read, delete: if isAdmin();
     }
@@ -23,6 +38,109 @@ service cloud.firestore {
                       && request.resource.data.p in ['android', 'ios', 'desktop']
                       && exists(/databases/$(database)/documents/campaigns/$(nid));
         allow read, delete: if isAdmin();
+      }
+    }
+
+    // ================= عقارات رفراف =================
+    // الخانات الاختيارية (تتثبّت كان موجودة)
+    function okOpt(d) {
+      return (!('wa' in d) || d.wa is bool)
+          && (!('price' in d) || (d.price is int && d.price >= 0 && d.price <= 99999999))
+          && (!('unit' in d) || d.unit in ['night', 'week', 'month', 'total', 'm2'])
+          && (!('rooms' in d) || (d.rooms is int && d.rooms >= 0 && d.rooms <= 50))
+          && (!('area' in d) || (d.area is int && d.area >= 0 && d.area <= 9999999))
+          && (!('sea' in d) || d.sea in ['front', 'near', 'far'])
+          && (!('feats' in d) || (d.feats is list && d.feats.size() <= 12))
+          && (!('desc' in d) || (d.desc is string && d.desc.size() <= 1500))
+          && (!('name' in d) || (d.name is string && d.name.size() <= 40))
+          && (!('deal' in d) || d.deal in ['rent', 'sale'])
+          && (!('baths' in d) || (d.baths is int && d.baths >= 0 && d.baths <= 20))
+          && (!('kitchens' in d) || (d.kitchens is int && d.kitchens >= 0 && d.kitchens <= 20))
+          && (!('lat' in d) || (d.lat is number && d.lat >= -90 && d.lat <= 90))
+          && (!('lng' in d) || (d.lng is number && d.lng >= -180 && d.lng <= 180));
+    }
+    // تصاور صغار للسلايدر في الكارت (حتى 5)
+    function okImg(t) { return t is string && t.size() <= 60000 && t.matches('data:image/(webp|jpeg);base64,.*'); }
+    function okThumbs(d) {
+      return !('thumbs' in d) || (d.thumbs is list && d.thumbs.size() >= 1 && d.thumbs.size() <= 5
+          && okImg(d.thumbs[0])
+          && (d.thumbs.size() < 2 || okImg(d.thumbs[1]))
+          && (d.thumbs.size() < 3 || okImg(d.thumbs[2]))
+          && (d.thumbs.size() < 4 || okImg(d.thumbs[3]))
+          && (d.thumbs.size() < 5 || okImg(d.thumbs[4])));
+    }
+    function okMain(d) {
+      return d.type in ['summer', 'yearly', 'house', 'land']
+          && d.title is string && d.title.size() >= 6 && d.title.size() <= 80
+          && d.place is string && d.place.size() >= 2 && d.place.size() <= 60
+          && d.phone is string && d.phone.size() >= 8 && d.phone.size() <= 20;
+    }
+    // إعلانات الزوار: تتبعث "قيد المراجعة" فقط. ما ينجمش حد يقرا القائمة كان الأدمن.
+    function okSub(d) {
+      return d.keys().hasOnly(['type', 'title', 'place', 'phone', 'wa', 'nPhotos', 'thumb', 'price', 'unit',
+                               'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'email', 'key', 'created',
+                               'deal', 'baths', 'kitchens', 'lat', 'lng', 'thumbs'])
+          && d.keys().hasAll(['type', 'title', 'place', 'phone', 'nPhotos', 'thumb', 'created'])
+          && okMain(d) && okOpt(d) && okThumbs(d)
+          && d.nPhotos is int && d.nPhotos >= 1 && d.nPhotos <= 8
+          && d.thumb is string && d.thumb.size() <= 100000 && d.thumb.matches('data:image/(webp|jpeg);base64,.*')
+          && d.created == request.time
+          && (!('email' in d) || (d.email is string && d.email.size() <= 100 && d.email.matches('[^ @]+@[^ @]+[.][^ @]+')))
+          && (!('key' in d) || (d.key is string && d.key.size() == 24));
+    }
+    // طلب تبديل من صاحب الإعلان: لازمو المفتاح الخاص اللي وصلو في الإيميل
+    function okEdit(d) {
+      return d.keys().hasOnly(['ad', 'key', 'action', 'created', 'type', 'title', 'place', 'phone', 'wa', 'price', 'unit',
+                               'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'deal', 'baths', 'kitchens', 'lat', 'lng'])
+          && d.ad is string && d.key is string && d.created == request.time
+          && exists(/databases/$(database)/documents/adKeys/$(d.ad))
+          && get(/databases/$(database)/documents/adKeys/$(d.ad)).data.key == d.key
+          && (d.action in ['sold', 'delete'] || (d.action == 'edit' && okMain(d) && okOpt(d)));
+    }
+
+    match /submissions/{id} {
+      allow create: if okSub(request.resource.data);
+      allow get: if true;                 // صاحب الإعلان يشوف حالتو بالرقم متاعو
+      allow list, update, delete: if isAdmin();
+
+      // التصاور: تتزاد في أول 30 دقيقة بعد الإعلان، بلاش تعديل
+      match /photos/{n} {
+        allow create: if n in ['0', '1', '2', '3', '4', '5', '6', '7']
+                      && request.resource.data.keys().hasOnly(['d'])
+                      && request.resource.data.d is string
+                      && request.resource.data.d.size() <= 700000
+                      && request.resource.data.d.matches('data:image/(webp|jpeg);base64,.*')
+                      && get(/databases/$(database)/documents/submissions/$(id)).data.created > request.time - duration.value(30, 'm')
+                      && int(n) < get(/databases/$(database)/documents/submissions/$(id)).data.nPhotos;
+        allow read, delete: if isAdmin();
+      }
+    }
+
+    // مفاتيح التبديل و إيميلات المعلنين: الأدمن وحدو
+    match /adKeys/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // طلبات التبديل
+    match /edits/{id} {
+      allow create: if okEdit(request.resource.data);
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+    }
+
+    // إعدادات (رابط سكريبت الإيميلات): الكل يقرا، الأدمن يكتب
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // الإعلانات المنشورة: الكل يقرا، الأدمن وحدو يكتب
+    match /ads/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /photos/{n} {
+        allow read: if true;
+        allow write: if isAdmin();
       }
     }
   }
