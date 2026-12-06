@@ -125,11 +125,11 @@ const FIREBASE = {
   messagingSenderId: "703324782475",
   appId: "1:703324782475:web:4480477b7fe3aec23c798e"
 };
-const TYPES = { house: ['منزل', '#0077b6'], land: ['أرض', '#2a9d8f'] };
+const TYPES = { house: ['منزل', '#0077b6'], land: ['أرض', '#2a9d8f'], other: ['إعلان آخر', '#e76f51'] };
 const DEALS = { rent: 'للكراء', sale: 'للبيع' };
-const catOf = (a) => a.type === 'land' ? 'land' : 'house';
+const catOf = (a) => a.type === 'land' ? 'land' : a.type === 'other' ? 'other' : 'house';
 const dealOf = (a) => a.deal || (a.type === 'summer' || a.type === 'yearly' ? 'rent' : 'sale');
-const tagOf = (a) => [TYPES[catOf(a)][0] + ' ' + DEALS[dealOf(a)], catOf(a) === 'land' ? '#2a9d8f' : dealOf(a) === 'rent' ? '#0096c7' : '#0077b6'];
+const tagOf = (a) => [TYPES[catOf(a)][0] + ' ' + DEALS[dealOf(a)], catOf(a) !== 'house' ? TYPES[catOf(a)][1] : dealOf(a) === 'rent' ? '#0096c7' : '#0077b6'];
 const UNITS = { night: 'لليلة', week: 'للأسبوع', month: 'للشهر', total: 'الكل', m2: 'للمتر²' };
 const SEA = { front: 'على البحر', near: 'قريب من البحر', far: 'بعيد على البحر' };
 
@@ -333,7 +333,7 @@ function draw() {
         (a.featured ? '<span class="badge f">⭐ مميّز</span>' : '') + (a.sold ? '<span class="badge s">تكرا/تباع</span>' : '') +
         '<h3>' + esc(a.title) + '</h3>' +
         '<div class="price">' + price(a) + '</div>' +
-        '<div class="meta"><span>📍 <b>' + esc(a.place) + '</b></span>' + (a.rooms ? '<span>🛏 ' + a.rooms + '</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
+        '<div class="meta"><span>📍 <b>' + esc(a.place || 'رفراف') + '</b></span>' + (a.rooms ? '<span>🛏 S+' + a.rooms + '</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
         (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
         '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span>' + (a.email ? '<span dir="ltr">📧 ' + esc(a.email) + '</span>' : '') + '</div>' +
         (a.desc ? '<p class="desc">' + esc(a.desc) + '</p>' : '') +
@@ -429,7 +429,7 @@ function openEdit(it) {
       '<div><label>البلاصة</label><input class="in" id="e-place" maxlength="60" value="' + esc(it.place) + '"></div></div>' +
       '<div class="row"><div><label>السوم (د.ت)</label><input class="in" id="e-price" inputmode="numeric" value="' + (it.price ?? '') + '" placeholder="للنقاش"></div>' +
       '<div><label>الوحدة</label><select class="in" id="e-unit">' + opt(UNITS, it.unit || 'total') + '</select></div></div>' +
-      '<div class="row"><div><label>البيوت</label><input class="in" id="e-rooms" inputmode="numeric" value="' + (it.rooms ?? '') + '"></div>' +
+      '<div class="row"><div><label>التقسيم S+</label><input class="in" id="e-rooms" inputmode="numeric" value="' + (it.rooms ?? '') + '"></div>' +
       '<div><label>الحمّامات</label><input class="in" id="e-baths" inputmode="numeric" value="' + (it.baths ?? '') + '"></div>' +
       '<div><label>الكوجينة</label><input class="in" id="e-kitchens" inputmode="numeric" value="' + (it.kitchens ?? '') + '"></div></div><div class="row">' +
       '<div><label>المساحة م²</label><input class="in" id="e-area" inputmode="numeric" value="' + (it.area ?? '') + '"></div>' +
