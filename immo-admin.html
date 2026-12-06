@@ -88,7 +88,7 @@ textarea.in{min-height:110px;resize:vertical}
 <div class="top hide" id="top">
   <div style="display:flex;align-items:center;gap:10px">
     <h1>🏠 لوحة العقارات</h1>
-    <div class="who"><img id="me-img" alt=""><span id="me"></span><button id="mailset" title="الإيميلات">📧 ⚙️</button><button id="out">خروج</button></div>
+    <div class="who"><img id="me-img" alt=""><span id="me"></span><button id="adset" title="مكان الإعلان">📣</button><button id="mailset" title="الإيميلات">📧 ⚙️</button><button id="out">خروج</button></div>
   </div>
   <div class="tabs">
     <button class="tab on" data-tab="pending">⏳ جديدة <em id="n-pending">0</em></button>
@@ -125,7 +125,11 @@ const FIREBASE = {
   messagingSenderId: "703324782475",
   appId: "1:703324782475:web:4480477b7fe3aec23c798e"
 };
-const TYPES = { summer: ['كراء صيفي', '#0096c7'], yearly: ['كراء بالشهر', '#6d5dfc'], house: ['بيع دار / شقة', '#0077b6'], land: ['بيع أرض', '#2a9d8f'] };
+const TYPES = { house: ['منزل', '#0077b6'], land: ['أرض', '#2a9d8f'] };
+const DEALS = { rent: 'للكراء', sale: 'للبيع' };
+const catOf = (a) => a.type === 'land' ? 'land' : 'house';
+const dealOf = (a) => a.deal || (a.type === 'summer' || a.type === 'yearly' ? 'rent' : 'sale');
+const tagOf = (a) => [TYPES[catOf(a)][0] + ' ' + DEALS[dealOf(a)], catOf(a) === 'land' ? '#2a9d8f' : dealOf(a) === 'rent' ? '#0096c7' : '#0077b6'];
 const UNITS = { night: 'لليلة', week: 'للأسبوع', month: 'للشهر', total: 'الكل', m2: 'للمتر²' };
 const SEA = { front: 'على البحر', near: 'قريب من البحر', far: 'بعيد على البحر' };
 
@@ -147,6 +151,8 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     dropEdit: (id) => F.deleteDoc(F.doc(db, 'edits', id)),
     getMail: async () => { const s = await F.getDoc(F.doc(db, 'config', 'mail')); return s.exists() ? s.data().url || '' : ''; },
     setMail: (url) => F.setDoc(F.doc(db, 'config', 'mail'), { url }),
+    getAd: async () => { const s = await F.getDoc(F.doc(db, 'config', 'ad')); return s.exists() ? s.data() : null; },
+    setAd: (d) => F.setDoc(F.doc(db, 'config', 'ad'), d),
     pending: async () => rows(await F.getDocs(F.query(F.collection(db, 'submissions'), F.orderBy('created', 'desc'), F.limit(100)))),
     live: async () => rows(await F.getDocs(F.query(F.collection(db, 'ads'), F.orderBy('approvedAt', 'desc'), F.limit(300)))),
     photos: (col, id) => photos(col, id).then((p) => p.map((x) => x.d)),
@@ -225,6 +231,44 @@ $('mailset').onclick = async () => {
     $('ms-save').disabled = false;
   };
 };
+/* ---------- مكان الإعلان (بانر في صفحة العقارات) ---------- */
+function shrinkFile(file) {
+  return new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      let w = im.naturalWidth, h = im.naturalHeight, max = 1000, q = .78, d;
+      for (let k = 0; k < 6; k++) {
+        const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        d = c.toDataURL('image/jpeg', q); if (d.length < 350000) break; q -= .1; max = Math.round(max * .85);
+      }
+      ok(d);
+    };
+    im.onerror = no; im.src = u;
+  });
+}
+$('adset').onclick = async () => {
+  const ad = (await api.getAd().catch(() => null)) || {};
+  let img = ad.img || '';
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">📣 مكان الإعلان</h3><p style="color:var(--mut);margin:0;font-size:14px">يظهر بين الإعلانات في الصفحة (بعد ثالث إعلان). بلاش تصويرة يظهر «أعلن هنا».</p>' +
+    '<label>التصويرة (بانر)</label><div id="ad-prev" style="border-radius:14px;overflow:hidden;background:var(--bg);min-height:60px;display:grid;place-items:center;color:var(--mut)">' + (img ? '<img src="' + esc(img) + '" style="width:100%;display:block">' : 'ما فماش تصويرة') + '</div>' +
+    '<input type="file" accept="image/*" id="ad-file" style="margin-top:8px">' +
+    '<label>النص (اختياري)</label><input class="in" id="ad-text" maxlength="80" value="' + esc(ad.text || '') + '" placeholder="مثلاً: مطعم البحر — خصم 20%">' +
+    '<label>الرابط كي يضغطو عليه</label><input class="in" id="ad-link" dir="ltr" value="' + esc(ad.link || '') + '" placeholder="https://...">' +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ad-on"' + (ad.on === false ? '' : ' checked') + '> ظاهر في الصفحة</label></div>' +
+    '<div class="mfoot"><button class="btn ok" style="flex:1" id="ad-save">💾 سجّل</button><button class="btn no" id="ad-del">🗑 نحّي التصويرة</button><button class="btn gray" id="ad-x">رجوع</button></div>';
+  $('modal').classList.add('on');
+  $('ad-file').onchange = async () => { const f = $('ad-file').files[0]; if (!f) return; img = await shrinkFile(f); $('ad-prev').innerHTML = '<img src="' + img + '" style="width:100%;display:block">'; };
+  $('ad-del').onclick = () => { img = ''; $('ad-prev').textContent = 'ما فماش تصويرة'; };
+  $('ad-x').onclick = closeModal;
+  $('ad-save').onclick = async () => {
+    const link = $('ad-link').value.trim();
+    if (link && !/^https?:\/\//.test(link)) return toast('الرابط لازم يبدا بـ https://', true);
+    $('ad-save').disabled = true;
+    try { await api.setAd({ img, text: $('ad-text').value.trim(), link, on: $('ad-on').checked }); toast('تسجّل ✓'); closeModal(); }
+    catch (e) { toast('خطأ: ' + (e.code || e.message), true); $('ad-save').disabled = false; }
+  };
+};
 const REASONS = ['التصاور موش واضحة', 'المعلومات ناقصة', 'إعلان مكرّر', 'موش في رفراف', 'السوم موش معقول'];
 function askReason(what) {
   return new Promise((ok) => {
@@ -281,7 +325,7 @@ function draw() {
     return;
   }
   $('list').innerHTML = list.map((a, i) => {
-    const T = TYPES[a.type] || ['؟', '#64748b'];
+    const T = tagOf(a);
     const live = S.tab === 'live';
     return '<div class="item" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms" data-id="' + esc(a.id) + '">' +
       '<div class="ph" data-view>' + (a.thumb ? '<img src="' + esc(a.thumb) + '" alt="">' : '') + (a.nPhotos > 1 ? '<span>📷 ' + a.nPhotos + '</span>' : '') + '</div>' +
@@ -289,7 +333,7 @@ function draw() {
         (a.featured ? '<span class="badge f">⭐ مميّز</span>' : '') + (a.sold ? '<span class="badge s">تكرا/تباع</span>' : '') +
         '<h3>' + esc(a.title) + '</h3>' +
         '<div class="price">' + price(a) + '</div>' +
-        '<div class="meta"><span>📍 <b>' + esc(a.place) + '</b></span>' + (a.rooms ? '<span>🛏 ' + a.rooms + '</span>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
+        '<div class="meta"><span>📍 <b>' + esc(a.place) + '</b></span>' + (a.rooms ? '<span>🛏 ' + a.rooms + '</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
         (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
         '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span>' + (a.email ? '<span dir="ltr">📧 ' + esc(a.email) + '</span>' : '') + '</div>' +
         (a.desc ? '<p class="desc">' + esc(a.desc) + '</p>' : '') +
@@ -325,8 +369,8 @@ async function act(k, it, b) {
     draw();
   } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); b.disabled = false; }
 }
-const FL = { title: 'العنوان', type: 'النوع', place: 'البلاصة', price: 'السوم', unit: 'الوحدة', rooms: 'البيوت', area: 'المساحة', sea: 'البحر', feats: 'المميزات', desc: 'الوصف', name: 'الإسم', phone: 'التليفون', wa: 'واتساب' };
-const show = (k, v) => v == null || v === '' ? '—' : k === 'type' ? (TYPES[v] || [v])[0] : k === 'unit' ? UNITS[v] : k === 'sea' ? SEA[v] : k === 'feats' ? v.join('، ') : k === 'wa' ? (v ? 'إيه' : 'لا') : v;
+const FL = { title: 'العنوان', type: 'النوع', deal: 'كراء/بيع', baths: 'الحمّامات', kitchens: 'الكوجينة', lat: 'خط العرض', lng: 'خط الطول', place: 'البلاصة', price: 'السوم', unit: 'الوحدة', rooms: 'البيوت', area: 'المساحة', sea: 'البحر', feats: 'المميزات', desc: 'الوصف', name: 'الإسم', phone: 'التليفون', wa: 'واتساب' };
+const show = (k, v) => v == null || v === '' ? '—' : k === 'type' ? (TYPES[v] || [v])[0] : k === 'deal' ? DEALS[v] : k === 'unit' ? UNITS[v] : k === 'sea' ? SEA[v] : k === 'feats' ? v.join('، ') : k === 'wa' ? (v ? 'إيه' : 'لا') : v;
 function drawEdits() {
   let list = S.edits;
   if (S.q) list = list.filter((e) => [e.title, e.phone, e.ad].join(' ').toLowerCase().includes(S.q));
@@ -380,13 +424,17 @@ function openEdit(it) {
     '<div class="gal" id="gal">' + (it.thumb ? '<img src="' + esc(it.thumb) + '">' : '') + '</div>' +
     '<div class="mb">' +
       '<label>العنوان</label><input class="in" id="e-title" maxlength="80" value="' + esc(it.title) + '">' +
-      '<div class="row"><div><label>النوع</label><select class="in" id="e-type">' + opt(TYPES, it.type) + '</select></div>' +
+      '<div class="row"><div><label>النوع</label><select class="in" id="e-type">' + opt(TYPES, catOf(it)) + '</select></div>' +
+      '<div><label>كراء/بيع</label><select class="in" id="e-deal">' + opt(DEALS, dealOf(it)) + '</select></div></div><div class="row">' +
       '<div><label>البلاصة</label><input class="in" id="e-place" maxlength="60" value="' + esc(it.place) + '"></div></div>' +
       '<div class="row"><div><label>السوم (د.ت)</label><input class="in" id="e-price" inputmode="numeric" value="' + (it.price ?? '') + '" placeholder="للنقاش"></div>' +
       '<div><label>الوحدة</label><select class="in" id="e-unit">' + opt(UNITS, it.unit || 'total') + '</select></div></div>' +
       '<div class="row"><div><label>البيوت</label><input class="in" id="e-rooms" inputmode="numeric" value="' + (it.rooms ?? '') + '"></div>' +
+      '<div><label>الحمّامات</label><input class="in" id="e-baths" inputmode="numeric" value="' + (it.baths ?? '') + '"></div>' +
+      '<div><label>الكوجينة</label><input class="in" id="e-kitchens" inputmode="numeric" value="' + (it.kitchens ?? '') + '"></div></div><div class="row">' +
       '<div><label>المساحة م²</label><input class="in" id="e-area" inputmode="numeric" value="' + (it.area ?? '') + '"></div>' +
       '<div><label>البحر</label><select class="in" id="e-sea"><option value="">—</option>' + opt(SEA, it.sea) + '</select></div></div>' +
+      (it.lat != null ? '<a class="btn gray" style="margin-top:12px;width:100%" target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + it.lat + ',' + it.lng + '">🗺 شوف البلاصة في Google Maps</a>' : '') +
       '<label>الوصف</label><textarea class="in" id="e-desc" maxlength="1500">' + esc(it.desc || '') + '</textarea>' +
       '<div class="row"><div><label>الإسم</label><input class="in" id="e-name" maxlength="40" value="' + esc(it.name || '') + '"></div>' +
       '<div><label>التليفون</label><input class="in" id="e-phone" maxlength="20" dir="ltr" value="' + esc(it.phone) + '"></div></div>' +
@@ -397,7 +445,7 @@ function openEdit(it) {
   $('e-save').onclick = async () => {
     const n = (id) => { const v = $(id).value.replace(/\D/g, ''); return v ? +v : undefined; };
     const ed = {
-      title: $('e-title').value.trim().slice(0, 80), type: $('e-type').value, place: $('e-place').value.trim().slice(0, 60),
+      title: $('e-title').value.trim().slice(0, 80), type: $('e-type').value, deal: $('e-deal').value, baths: n('e-baths'), kitchens: n('e-kitchens'), place: $('e-place').value.trim().slice(0, 60),
       price: n('e-price'), unit: n('e-price') != null ? $('e-unit').value : undefined, rooms: n('e-rooms'), area: n('e-area'),
       sea: $('e-sea').value || undefined, desc: $('e-desc').value.trim() || undefined, name: $('e-name').value.trim() || undefined, phone: $('e-phone').value.trim()
     };
