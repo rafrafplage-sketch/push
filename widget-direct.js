@@ -12,6 +12,11 @@
      كان Chrome خباها (🔕 جنب العنوان) نرجعو نطلبو مع أول ضغطة. false = كيف قبل: مع أول ضغطة برك */
   var AUTO_ASK = true;
   var AUTO_DELAY = 300; /* بالميلي ثانية */
+  /* true = زر ثابت «🔔 اشترك في الإشعارات» يهبط من فوق، يختفي وحدو كي يشترك الزائر. false = بلاش زر */
+  var SHOW_BUTTON = false;
+  var BTN_TEXT = 'اشترك في الإشعارات';
+  var BTN_COLOR = '#0077b6';
+  var HINT_COLOR = '#e11d48'; /* لون الفلاش (أحمر باش تبان على الأزرق والأبيض) */
 
   function get(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } }
   function save(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
@@ -133,28 +138,39 @@
   }
 
 
-  /* NATIVE_ONLY: علامة صغيرة تنبض «اضغط هنا» تحت نافذة المتصفح، بلاش حتى شي آخر */
+  /* NATIVE_ONLY: شريط أكحل فوق فيه فلاش صفراء ونقاط تورّي على «Autoriser» وسطر واحد. يختفي كي تختفي نافذة المتصفح */
   var hintEl = null;
   function showHint(){
     if (hintEl) return;
-    var rtlUI = /^(ar|fa|he|ur)/i.test(navigator.language || '');
+    var lang = navigator.language || '';
+    var rtlUI = /^(ar|fa|he|ur)/i.test(lang);
     var mob = isMobile();
-    var left = mob ? rtlUI : !rtlUI;
-    var label = /^fr/i.test(navigator.language || '') ? 'Autoriser' : (rtlUI ? 'السماح' : 'Allow');
+    var flip = mob && rtlUI; /* Chrome بالعربي: «السماح» على اليسار */
+    var label = /^fr/i.test(lang) ? 'Autoriser' : (rtlUI ? 'السماح' : 'Allow');
     var c = document.createElement('style'); c.id = 'rpHintCss';
     c.textContent =
-      '#rpHint{position:fixed;top:10px;' + (mob ? 'left:12px;right:12px;margin:0 auto;width:fit-content' : (left ? 'left:90px' : 'right:90px')) + ';z-index:2147483646;max-width:calc(100% - 24px);text-align:center;' +
-      'background:#facc15;color:#111;border-radius:18px;padding:9px 16px;font:bold 14px Tahoma,Arial,sans-serif;direction:rtl;line-height:1.5;' +
-      'box-shadow:0 0 0 0 rgba(250,204,21,.7);animation:rpHp 1.3s ease-out infinite;pointer-events:none}' +
-      '@keyframes rpHp{0%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}70%{box-shadow:0 0 0 16px rgba(250,204,21,0)}100%{box-shadow:0 0 0 0 rgba(250,204,21,0)}}';
+      '#rpHint{position:fixed;top:0;left:0;right:0;height:' + (mob ? '310px' : '360px') + ';z-index:2147483646;pointer-events:none;opacity:0;transition:opacity .3s;' +
+      'background:linear-gradient(to bottom,rgba(12,12,18,.93) 0,rgba(12,12,18,.93) 88%,rgba(12,12,18,0) 100%)}' +
+      '#rpHint.on{opacity:1}#rpHint .w{position:absolute;left:0;top:' + (mob ? '0' : '50px') + ';width:390px;max-width:100%}' +
+      '#rpHint svg{display:block;width:100%;height:auto' + (flip ? ';transform:scaleX(-1)' : '') + '}' +
+      '#rpHint .ch{animation:rpCh 1s ease-in-out infinite}#rpHint .dt{stroke-dasharray:0 13;stroke-linecap:round;animation:rpDt 1.2s linear infinite}' +
+      '#rpHint p{margin:-4px 14px 0;color:#fff;text-align:center;font:600 16px/1.6 Tahoma,Arial,sans-serif;direction:rtl}#rpHint b{color:#facc15}#rpHint p.sm{margin-top:2px;font:400 12.5px/1.5 Tahoma,Arial,sans-serif;color:#cbd5e1}' +
+      '@keyframes rpCh{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes rpDt{to{stroke-dashoffset:-26}}';
     document.head.appendChild(c);
     hintEl = document.createElement('div'); hintEl.id = 'rpHint';
-    hintEl.textContent = '👆 اضغط «' + label + '» — ما طلعتش؟ اضغط 🔔 جنب العنوان فوق';
+    hintEl.innerHTML = '<div class="w"><svg viewBox="0 0 390 185" xmlns="http://www.w3.org/2000/svg">' +
+      '<path class="dt" d="M140 175 C 210 160, 290 155, 330 130" fill="none" stroke="#fff" stroke-width="5"/>' +
+      '<g class="ch"><path d="M308 122 L332 96 L356 122" fill="none" stroke="#facc15" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '</svg><p></p><p class="sm">توصلك الأخبار، الماتشات الكل، ديار للكراء وبرشا حاجات أخرى</p></div>';
+    var t = hintEl.querySelector('p');
+    t.appendChild(document.createTextNode('باش تفعّل التنبيهات، اضغط '));
+    var bb = document.createElement('b'); bb.textContent = '«⁦' + label + '⁩»'; t.appendChild(bb);
+    t.appendChild(document.createTextNode(' الفوق'));
     document.body.appendChild(hintEl);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (hintEl) hintEl.className = 'on'; }); });
   }
   function hideHint(){
-    if (hintEl) { hintEl.remove(); hintEl = null; }
-    var c = document.getElementById('rpHintCss'); if (c) c.remove();
+    if (hintEl) { var h = hintEl; hintEl = null; h.className = ''; setTimeout(function(){ h.remove(); if (!hintEl) { var c = document.getElementById('rpHintCss'); if (c) c.remove(); } }, 300); }
   }
 
   function isMobile(){
@@ -268,6 +284,34 @@
     document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 3000);
   }
 
+  /* SHOW_BUTTON: زر صلب (موش زجاج) يهبط من فوق في وسط الشاشة */
+  var btnEl = null;
+  function hideBtn(){ if (!btnEl) return; var b = btnEl; btnEl = null; b.style.opacity = '0'; b.style.transform = 'translate(-50%,-90px)'; setTimeout(function(){ b.remove(); }, 300); }
+  function showBtn(onClick){
+    if (!SHOW_BUTTON || btnEl) return;
+    var k = 'rp_btn_x'; var x = 0; try{ x = +localStorage.getItem(k) || 0; }catch(e){}
+    if (!force && x && Date.now() - x < 3 * 86400000) return; /* سكّرها بـ ✕ → ترجع بعد 3 أيام */
+    if (!document.getElementById('rp-btn-css')) {
+      var c = document.createElement('style'); c.id = 'rp-btn-css';
+      c.textContent = '#rp-btn{position:fixed;left:50%;top:10px;white-space:nowrap;z-index:2147483646;display:flex;align-items:center;gap:8px;direction:rtl;background:' + BTN_COLOR + ';color:#fff;border:0;border-radius:999px;padding:10px 16px 10px 12px;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;transition:opacity .3s,transform .3s;opacity:0;transform:translate(-50%,-90px);-webkit-tap-highlight-color:transparent}' +
+        '#rp-btn.on{opacity:1;transform:translate(-50%,0)}#rp-btn .b{font-size:18px;display:inline-block;transform-origin:50% 0;animation:rpRing 2.4s ease-in-out infinite}' +
+        '#rp-btn .x{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:#fff;color:#334155;font:700 12px/20px Arial;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}' +
+        '@keyframes rpRing{0%,60%,100%{transform:rotate(0)}65%{transform:rotate(18deg)}70%{transform:rotate(-16deg)}75%{transform:rotate(12deg)}80%{transform:rotate(-8deg)}85%{transform:rotate(4deg)}}' +
+        '@media (min-width:900px){#rp-btn{top:14px;font-size:15px}}';
+      document.head.appendChild(c);
+    }
+    var b = document.createElement('button'); b.id = 'rp-btn'; b.type = 'button';
+    b.innerHTML = '<span class="b">🔔</span><span></span><span class="x" aria-label="إغلاق">✕</span>';
+    b.children[1].textContent = BTN_TEXT;
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (e.target.className === 'x') { try{ localStorage.setItem(k, String(Date.now())); }catch(z){} hideBtn(); return; }
+      onClick();
+    });
+    document.body.appendChild(b); btnEl = b;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.className = 'on'; }); });
+  }
+
   function start(){
     /* الآيفون في Safari العادي: Apple لا تسمح بالإشعارات إلا بعد تثبيت الموقع على الشاشة الرئيسية */
     if (!supported()) { if (isIOS() && !NATIVE_ONLY) iosSheet(); return; }
@@ -282,11 +326,12 @@
     if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
 
     var st = get();
-    if (!force && st.later && Date.now() - st.later < 86400000) return; /* أُغلقت النافذة بدون اختيار → نعيد بعد يوم */
+    var quiet = !force && st.later && Date.now() - st.later < 86400000; /* أُغلقت النافذة بدون اختيار → الطلب الأوتوماتيكي يرجع بعد يوم، أما الزر يبقى */
 
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
     var asked = false, tries = 0;
-    function ask(){
+    function ask(e){
+      if (e && e.target && e.target.closest && e.target.closest('#rp-btn')) return; /* الزر عندو خدمتو وحدو */
       if (asked || Notification.permission !== 'default') return;
       asked = true; tries++;
       off();
@@ -297,22 +342,22 @@
       function result(perm){
         if (finished) return;
         if (perm === 'granted') {
-          finished = true; stop(); hideGuide(); hideHint(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); save({ done: 1 });
           subscribe().then(function(){ if (!NATIVE_ONLY) toast('تم تفعيل الإشعارات ✅'); })
                      .catch(function(e){ console.log('[push]', e); });
         } else if (perm === 'denied') {
-          finished = true; stop(); hideGuide(); hideHint(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); save({ done: 1 });
         }
         /* 'default' = الشريط ما زال في الأعلى أو صغُر بجانب العنوان → شاشة الإرشاد تبقى */
       }
       function stop(){ clearTimeout(gT); clearTimeout(hT); if (poll) clearInterval(poll); poll = null; }
       /* شاشة الإرشاد: في Google Chrome فقط؛ باقي المتصفحات تكتفي بنافذتها العادية */
       var hT = null;
-      var SHOW_HINT = false; /* true = علامة صفراء «اضغط هنا» تحت نافذة المتصفح */
+      var SHOW_HINT = true; /* true = شريط أكحل + فلاش صفراء تورّي «Autoriser». false = بلاش */
       var gT = NATIVE_ONLY ? (!SHOW_HINT ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
-        showHint(); hT = setTimeout(hideHint, G_SECONDS * 1000);
-      }, 600)) : !isChrome() ? null : setTimeout(function(){
+        showHint(); hT = setTimeout(hideHint, 60000); /* احتياط برك */
+      }, 250)) : !isChrome() ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showGuide(function(){ clearTimeout(hT); });
         /* تختفي مع اختفاء شريط Chrome تقريباً (المراقبة تستمر: إن ضغط «السماح» لاحقاً يُسجَّل) */
@@ -327,9 +372,10 @@
         }).catch(function(){});
       } catch(e){}
       (p && p.then ? p : Promise.resolve(Notification.permission)).then(function(perm){
+        hideHint(); clearTimeout(gT); /* نافذة المتصفح تسكّرت (قبول، رفض، ولا اختفت وحدها) → الشريط يختفي معاها */
         result(perm);
         /* الطلب الأوتوماتيكي تسكّر ولا تخبّى (🔕) → نعاودو مرة وحدة مع أول ضغطة */
-        if (!finished && Notification.permission === 'default' && tries < 2 && !isSafari()) { finished = true; stop(); asked = false; listen(); }
+        if (!finished && Notification.permission === 'default' && tries < 2 && !isSafari()) { finished = true; stop(); hideHint(); asked = false; listen(); }
       });
     }
     function listen(){
@@ -342,7 +388,10 @@
     }
     /* Safari (تطبيق الآيفون المثبّت أو Mac): يقبل الطلب فقط بعد ضغطة حقيقية على زر،
        ولمسة التمرير لا تكفي → بطاقة صغيرة فيها زر «تفعيل» تظهر بعد ثانية */
-    if (isSafari()) { setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
+    /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
+    showBtn(function(){ asked = false; ask(); });
+    if (quiet) return;
+    if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
     listen();
     /* AUTO_ASK: النافذة تطلع وحدها بلاش ضغطة */
