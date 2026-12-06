@@ -29,8 +29,8 @@
   };
   var UNITS = { night: 'لليلة', week: 'للأسبوع', month: 'للشهر', total: '', m2: 'للمتر²' };
   var SEA = { front: 'على البحر', near: 'قريب من البحر', far: 'بعيد على البحر' };
-  var FEATS_HOUSE = ['مكيّف', 'واي فاي', 'مفروش', 'باركينغ', 'فيستا على البحر', 'جنينة', 'تيراس', 'ماء سخون', 'آلة غسيل', 'شواية'];
-  var FEATS_LAND = ['رسم عقاري', 'فيها ضو و ماء', 'صالحة للبناء', 'على الطريق', 'فيها شجر'];
+  var FEATS_HOUSE = ['مكيّف', 'واي فاي', 'مفروش', 'باركينغ', 'جنينة', 'ماء سخون', 'قريبة للحوانت', 'قريبة للجامع'];
+  var FEATS_LAND = ['شهادة ملكية', 'رسم عقاري', 'فيها ضو و ماء', 'صالحة للبناء', 'على الطريق', 'فيها شجر'];
 
   /* ---------------- أيقونات ---------------- */
   var P = {
@@ -175,9 +175,31 @@
       im.onerror = function () { no(new Error('img')); }; im.src = u;
     });
   }
+  function loadAny(file) {
+    var heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || '');
+    function bmp(f) { return window.createImageBitmap ? createImageBitmap(f, { resizeWidth: 1600, resizeQuality: 'high' }).catch(function () { return createImageBitmap(f); }) : Promise.reject(new Error('nobmp')); }
+    function conv() {
+      return heicLib().then(function (h2a) { return h2a({ blob: file, toType: 'image/jpeg', quality: 0.85 }); })
+        .then(function (b) { b = Array.isArray(b) ? b[0] : b; return loadImg(b); });
+    }
+    return (heic ? conv().catch(function () { return loadImg(file); }) : loadImg(file))
+      .catch(function () { return bmp(file); })
+      .catch(function () { return heic ? Promise.reject(new Error('img')) : conv(); });
+  }
+  var _heic;
+  function heicLib() {
+    if (window.heic2any) return Promise.resolve(window.heic2any);
+    if (_heic) return _heic;
+    _heic = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+      s.onload = function () { window.heic2any ? ok(window.heic2any) : no(new Error('heic')); }; s.onerror = function () { _heic = null; no(new Error('heic')); };
+      document.head.appendChild(s);
+    });
+    return _heic;
+  }
   var canWebp = (function () { try { var c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').indexOf('data:image/webp') === 0; } catch (e) { return false; } })();
   function shrink(im, max, q, limit) {
-    var w = im.naturalWidth, hh = im.naturalHeight, d, tries = 0;
+    var w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height, d, tries = 0;
     do {
       var s = Math.min(1, max / Math.max(w, hh)), c = document.createElement('canvas');
       c.width = Math.round(w * s); c.height = Math.round(hh * s);
@@ -355,7 +377,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 .rfi-chk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:700;cursor:pointer}\
 .rfi-chk input{width:20px;height:20px;accent-color:var(--b);margin:0}\
 .rfi-note{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px}\
-.rfi-card{cursor:pointer}.rfi-img:after{pointer-events:none}.rfi-sl{position:absolute;inset:0}.rfi-sl.big{position:relative;inset:auto}.rfi-sl-t{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.rfi-sl-t::-webkit-scrollbar{display:none}.rfi-sl-t img{flex:none;width:100%!important;height:100%!important;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}.rfi-sl.big .rfi-sl-t{aspect-ratio:4/3;max-height:62vh;height:auto}.rfi-sl-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:34px;height:34px;border-radius:50%!important;background:rgba(255,255,255,.85)!important;color:#0b2239!important;display:grid!important;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:.92}.rfi-sl-a.r{right:10px}.rfi-sl-a.l{left:10px}.rfi-sl.big .rfi-sl-a{width:42px;height:42px}.rfi-sl .rfi-dots{z-index:3;bottom:44px}.rfi-sl.big .rfi-dots{bottom:14px}.rfi-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rfi-cat{display:flex!important;align-items:center;gap:12px;padding:14px!important;border-radius:18px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-cat span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-cat b{font-size:19px;font-weight:800;color:var(--ink);flex:1}.rfi-cat em{font-style:normal;font-size:13px;font-weight:800;background:var(--bg);color:var(--mut);border-radius:99px;padding:2px 10px}.rfi-cat.on{border-color:var(--c)!important;background:var(--c)!important;box-shadow:0 12px 24px -12px var(--c)}.rfi-cat.on span{background:rgba(255,255,255,.2);color:#fff}.rfi-cat.on b{color:#fff}.rfi-cat.on em{background:rgba(255,255,255,.25);color:#fff}.rfi-tools{display:flex;gap:8px;align-items:center}.rfi-seg.sm{padding:3px}.rfi-seg.sm button{padding:7px 12px!important;font-size:13px}.rfi-ad{position:relative;display:flex!important;flex-direction:column;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 10px 30px -14px rgba(11,34,57,.22);text-decoration:none!important;color:var(--ink)!important}.rfi-ad img{width:100%!important;aspect-ratio:4/3;object-fit:cover;display:block}.rfi-ad b{display:block;padding:14px 16px;font-size:16px;font-weight:800}.rfi-adl{position:absolute;top:12px;left:12px;background:rgba(11,34,57,.7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;z-index:2}.rfi-ad.empty{align-items:center;justify-content:center;text-align:center;min-height:260px;padding:30px 20px;background:repeating-linear-gradient(135deg,#f8fbfd 0 14px,#f1f6fa 14px 28px);border:2px dashed #c7dbe8;box-shadow:none}.rfi-ad.empty div{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;margin-bottom:6px}.rfi-ad.empty b{padding:6px 0 2px;font-size:18px}.rfi-ad.empty small{color:var(--mut);font-size:14px}.rfi-ad.empty em{font-style:normal;margin-top:12px;color:var(--b);font-weight:800}.rfi-gmap{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e5edf3}.rfi-gmap iframe{width:100%;height:100%;border:0;display:block}.rfi-ov.full .rfi-sheet{max-height:none;height:100%;height:100dvh;border-radius:0}@media(min-width:760px){.rfi-ov.full .rfi-sheet{height:auto;max-height:92vh;border-radius:28px;min-height:620px}}.rfi-wz-top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:18px 20px 12px 64px}.rfi-wz-top b{font-size:13px;color:var(--mut);font-weight:700}.rfi-wz-bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.rfi-wz-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:9px;transition:width .4s cubic-bezier(.2,.8,.2,1)}.rfi-qh{margin:14px 0 4px;font-size:26px;font-weight:800;color:var(--ink);line-height:1.3}.rfi-qs{margin:0 0 18px;color:var(--mut);font-size:15px}.rfi-big{display:grid;gap:14px;margin-top:10px}.rfi-big button{display:flex!important;align-items:center;gap:16px;padding:20px!important;border-radius:22px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-big span{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-big b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.rfi-big small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.rfi-big button.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 7%,#fff)!important;box-shadow:0 12px 26px -14px var(--c)}.rfi-stp{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px}.rfi-stp>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e0f2fe;color:var(--b);flex:none}.rfi-stp>b{flex:1;font-size:16px}.rfi-stp b small{color:#ef4444}.rfi-stp div{display:flex;align-items:center;gap:6px}.rfi-stp button{width:42px;height:42px;border-radius:14px!important;background:var(--bg)!important;font-size:24px;font-weight:700;color:var(--b)!important}.rfi-stp em{font-style:normal;min-width:34px;text-align:center;font-size:22px;font-weight:800}.rfi-bigin{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:#fff}.rfi-bigin:focus-within{border-color:var(--b);box-shadow:0 0 0 4px rgba(0,119,182,.12)}.rfi-bigin .rfi-in{border:0!important;box-shadow:none!important;font-size:32px!important;font-weight:800;padding:16px 0!important;text-align:right}.rfi-bigin span{font-size:18px;font-weight:800;color:var(--mut)}.rfi-map{height:250px;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:linear-gradient(135deg,#e0f2fe,#f0fdf4);cursor:pointer;position:relative;z-index:0}.rfi-map-msg{height:100%;display:grid;place-content:center;text-align:center;color:var(--b);font-weight:800;padding:20px}.rfi-maptools{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.rfi-maptools button{display:inline-flex!important;align-items:center;gap:5px;padding:8px 12px!important;border-radius:12px!important;background:#e0f2fe!important;color:#075985!important;font-weight:800;font-size:13px;flex:none}.rfi-maptools .ok{color:#15803d;font-weight:800}.rfi-rec{font-size:12px;font-weight:800;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;margin-inline-start:6px}.rfi-lab small.req{color:#ef4444}.rfi-prev{border-radius:22px;overflow:hidden;box-shadow:0 12px 32px -16px rgba(11,34,57,.35);border:1px solid var(--line)}.rfi-prev-i{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#dbeafe,#e0f2fe)}.rfi-prev-i img{width:100%!important;height:100%!important;object-fit:cover}.rfi-prev-i:after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(2,20,40,.55))}.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}#rf-immo,#rf-immo *,.rfi-layer,.rfi-layer *{word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important;letter-spacing:normal}.rfi-cat b,.rfi-cat em,.rfi-seg button,.rfi-big b,.rfi-tools select,.rfi-ebtn,.rfi-maptools button{white-space:nowrap!important}.rfi-cat b{min-width:max-content}.rfi-seg button{flex:1 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important}.rfi-tools{flex-wrap:nowrap}.rfi-cats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}@media(max-width:400px){.rfi-cat{padding:10px!important;gap:8px}.rfi-cat span{width:38px;height:38px;border-radius:12px}.rfi-cat span svg{width:20px;height:20px}.rfi-cat b{font-size:17px}.rfi-cat em{padding:2px 7px;font-size:12px}}@media(max-width:350px){.rfi-cat em{display:none}}@media(max-width:380px){.rfi-tools{flex-wrap:wrap!important;justify-content:flex-end}}\
+.rfi-card{cursor:pointer}.rfi-img:after{pointer-events:none}.rfi-sl{position:absolute;inset:0}.rfi-sl.big{position:relative;inset:auto}.rfi-sl-t{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.rfi-sl-t::-webkit-scrollbar{display:none}.rfi-sl-t img{flex:none;width:100%!important;height:100%!important;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}.rfi-sl.big .rfi-sl-t{aspect-ratio:4/3;max-height:62vh;height:auto}.rfi-sl-a{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:34px;height:34px;border-radius:50%!important;background:rgba(255,255,255,.85)!important;color:#0b2239!important;display:grid!important;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);opacity:.92}.rfi-sl-a.r{right:10px}.rfi-sl-a.l{left:10px}.rfi-sl.big .rfi-sl-a{width:42px;height:42px}.rfi-sl .rfi-dots{z-index:3;bottom:44px}.rfi-sl.big .rfi-dots{bottom:14px}.rfi-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.rfi-cat{display:flex!important;align-items:center;gap:12px;padding:14px!important;border-radius:18px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-cat span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-cat b{font-size:19px;font-weight:800;color:var(--ink);flex:1}.rfi-cat em{font-style:normal;font-size:13px;font-weight:800;background:var(--bg);color:var(--mut);border-radius:99px;padding:2px 10px}.rfi-cat.on{border-color:var(--c)!important;background:var(--c)!important;box-shadow:0 12px 24px -12px var(--c)}.rfi-cat.on span{background:rgba(255,255,255,.2);color:#fff}.rfi-cat.on b{color:#fff}.rfi-cat.on em{background:rgba(255,255,255,.25);color:#fff}.rfi-tools{display:flex;gap:8px;align-items:center}.rfi-seg.sm{padding:3px}.rfi-seg.sm button{padding:7px 12px!important;font-size:13px}.rfi-ad{position:relative;display:flex!important;flex-direction:column;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 10px 30px -14px rgba(11,34,57,.22);text-decoration:none!important;color:var(--ink)!important}.rfi-ad img{width:100%!important;aspect-ratio:4/3;object-fit:cover;display:block}.rfi-ad b{display:block;padding:14px 16px;font-size:16px;font-weight:800}.rfi-adl{position:absolute;top:12px;left:12px;background:rgba(11,34,57,.7);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;z-index:2}.rfi-ad.empty{align-items:center;justify-content:center;text-align:center;min-height:260px;padding:30px 20px;background:repeating-linear-gradient(135deg,#f8fbfd 0 14px,#f1f6fa 14px 28px);border:2px dashed #c7dbe8;box-shadow:none}.rfi-ad.empty div{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;margin-bottom:6px}.rfi-ad.empty b{padding:6px 0 2px;font-size:18px}.rfi-ad.empty small{color:var(--mut);font-size:14px}.rfi-ad.empty em{font-style:normal;margin-top:12px;color:var(--b);font-weight:800}.rfi-gmap{border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e5edf3}.rfi-gmap iframe{width:100%;height:100%;border:0;display:block}.rfi-ov.full .rfi-sheet{max-height:none;height:100%;height:100dvh;border-radius:0}@media(min-width:760px){.rfi-ov.full .rfi-sheet{height:auto;max-height:92vh;border-radius:28px;min-height:620px}}.rfi-wz-top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:18px 20px 12px 64px}.rfi-wz-top b{font-size:13px;color:var(--mut);font-weight:700}.rfi-wz-bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.rfi-wz-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00b4d8,#0077b6);border-radius:9px;transition:width .4s cubic-bezier(.2,.8,.2,1)}.rfi-qh{margin:14px 0 4px;font-size:26px;font-weight:800;color:var(--ink);line-height:1.3}.rfi-qs{margin:0 0 18px;color:var(--mut);font-size:15px}.rfi-big{display:grid;gap:14px;margin-top:10px}.rfi-big button{display:flex!important;align-items:center;gap:16px;padding:20px!important;border-radius:22px!important;border:2px solid var(--line)!important;background:#fff!important;text-align:right;transition:all .2s}.rfi-big span{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);flex:none}.rfi-big b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.rfi-big small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.rfi-big button.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 7%,#fff)!important;box-shadow:0 12px 26px -14px var(--c)}.rfi-stp{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px}.rfi-stp>span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#e0f2fe;color:var(--b);flex:none}.rfi-stp>b{flex:1;font-size:16px}.rfi-stp b small{color:#ef4444}.rfi-stp div{display:flex;align-items:center;gap:6px}.rfi-stp button{width:42px;height:42px;border-radius:14px!important;background:var(--bg)!important;font-size:24px;font-weight:700;color:var(--b)!important}.rfi-stp em{font-style:normal;min-width:34px;text-align:center;font-size:22px;font-weight:800}.rfi-bigin{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:#fff}.rfi-bigin:focus-within{border-color:var(--b);box-shadow:0 0 0 4px rgba(0,119,182,.12)}.rfi-bigin .rfi-in{border:0!important;box-shadow:none!important;font-size:32px!important;font-weight:800;padding:16px 0!important;text-align:right}.rfi-bigin span{font-size:18px;font-weight:800;color:var(--mut)}.rfi-map{height:250px;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:linear-gradient(135deg,#e0f2fe,#f0fdf4);cursor:pointer;position:relative;z-index:0}.rfi-map-msg{height:100%;display:grid;place-content:center;text-align:center;color:var(--b);font-weight:800;padding:20px}.rfi-maptools{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.rfi-maptools button{display:inline-flex!important;align-items:center;gap:5px;padding:8px 12px!important;border-radius:12px!important;background:#e0f2fe!important;color:#075985!important;font-weight:800;font-size:13px;flex:none}.rfi-maptools .ok{color:#15803d;font-weight:800}.rfi-rec{font-size:12px;font-weight:800;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;margin-inline-start:6px}.rfi-lab small.req{color:#ef4444}.rfi-prev{border-radius:22px;overflow:hidden;box-shadow:0 12px 32px -16px rgba(11,34,57,.35);border:1px solid var(--line)}.rfi-prev-i{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#dbeafe,#e0f2fe)}.rfi-prev-i img{width:100%!important;height:100%!important;object-fit:cover}.rfi-prev-i:after{content:'';position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(2,20,40,.55))}.rfi-hint{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;color:#15803d}.rfi-manage{display:flex;gap:8px;margin-top:14px}.rfi-manage button{flex:1;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:12px!important;border-radius:14px!important;font-weight:800;font-size:14px;background:#f1f5f9!important;color:#334155!important}.rfi-manage button.del{background:#fee2e2!important;color:#b91c1c!important}.rfi-ebtn{display:inline-flex!important;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 10px!important;border-radius:99px!important;background:#e0f2fe!important;color:#075985!important;margin-inline-start:auto}.rfi-hp{position:absolute!important;left:-9999px!important;height:1px;width:1px;opacity:0}#rf-immo,#rf-immo *,.rfi-layer,.rfi-layer *{word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important;letter-spacing:normal}.rfi-cat b,.rfi-cat em,.rfi-seg button,.rfi-big b,.rfi-tools select,.rfi-ebtn,.rfi-maptools button{white-space:nowrap!important}.rfi-cat b{min-width:max-content}.rfi-seg button{flex:1 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important}.rfi-tools{flex-wrap:nowrap}@media(max-width:400px){.rfi-cat{padding:10px!important;gap:8px}.rfi-cat span{width:38px;height:38px;border-radius:12px}.rfi-cat span svg{width:20px;height:20px}.rfi-cat b{font-size:17px}.rfi-cat em{padding:2px 7px;font-size:12px}}@media(max-width:380px){.rfi-tools{flex-wrap:wrap!important;justify-content:flex-end}}.rfi-cats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}.rfi-cat{flex-direction:column;justify-content:center;text-align:center!important;gap:6px!important;padding:12px 6px!important;position:relative}.rfi-cat span{width:46px!important;height:46px!important}.rfi-cat b{flex:none!important;font-size:16px!important;min-width:0!important}.rfi-cat em{position:absolute;top:8px;left:8px;padding:1px 7px!important;font-size:11px!important}.rfi-schips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.rfi-schips button{min-width:64px;padding:12px 14px!important;border-radius:14px!important;border:2px solid var(--line)!important;background:#fff!important;font-size:18px;font-weight:800;color:var(--ink)!important;white-space:nowrap!important}.rfi-schips button small{font-size:12px;font-weight:700}.rfi-schips button.on{border-color:var(--b)!important;background:var(--b)!important;color:#fff!important}.rfi-nego{display:inline-flex!important;align-items:center;gap:6px;margin-top:16px;padding:11px 18px!important;border-radius:14px!important;border:2px solid #ef4444!important;background:#fff!important;color:#dc2626!important;font-weight:800;font-size:15px;white-space:nowrap!important}.rfi-nego.on{background:#ef4444!important;color:#fff!important;box-shadow:0 10px 22px -10px #ef4444}.rfi-warn{margin-top:8px;font-size:13px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:12px;padding:8px 12px}.rfi-map{height:min(62vh,460px)!important}.rfi-gmap{aspect-ratio:4/3!important}.rfi-boost{margin-top:22px;text-align:center;background:linear-gradient(135deg,#eff6ff,#ecfeff);border:1.5px solid #bfdbfe;border-radius:20px;padding:16px}.rfi-boost b{display:block;font-size:17px;font-weight:800;color:var(--ink)}.rfi-boost small{display:block;margin-top:4px;color:#475569;font-size:14px;line-height:1.6}.rfi-boost div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.rfi-boost a,.rfi-boost button{display:inline-flex!important;align-items:center;gap:6px;padding:10px 14px!important;border-radius:12px!important;font-weight:800;font-size:14px;text-decoration:none!important;background:#fff!important;color:#334155!important;border:1px solid var(--line)!important;white-space:nowrap!important}.rfi-boost a.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfi-boost a.wa{background:#25d366!important;color:#fff!important;border-color:#25d366!important}\
 .rfi-done{text-align:center;padding:44px 24px 30px}\
 .rfi-done .ok{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#059669);color:#fff;box-shadow:0 18px 36px -12px rgba(5,150,105,.6);animation:rfiPop .6s cubic-bezier(.2,1.6,.4,1) both}\
 .rfi-done .ok svg{stroke-dasharray:30;stroke-dashoffset:30;animation:rfiDraw .5s .35s forwards}\
@@ -377,12 +399,12 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   var root;
 
   // منزل / أرض + كراء / بيع (يقرا زادة الإعلانات القديمة)
-  function catOf(a) { return a.type === 'land' ? 'land' : 'house'; }
+  function catOf(a) { return a.type === 'land' ? 'land' : a.type === 'other' ? 'other' : 'house'; }
   function dealOf(a) { return a.deal || (a.type === 'summer' || a.type === 'yearly' ? 'rent' : 'sale'); }
-  var CATS = { house: { l: 'منزل', c: '#0077b6', ic: 'home' }, land: { l: 'أرض', c: '#2a9d8f', ic: 'land' } };
+  var CATS = { house: { l: 'منزل', c: '#0077b6', ic: 'home' }, land: { l: 'أرض', c: '#2a9d8f', ic: 'land' }, other: { l: 'أخرى', c: '#e76f51', ic: 'grid' } };
   function tagOf(a) {
     var c = catOf(a), d = dealOf(a);
-    return { l: CATS[c].l + (d === 'rent' ? ' للكراء' : ' للبيع'), c: c === 'land' ? CATS.land.c : (d === 'rent' ? '#0096c7' : CATS.house.c), ic: CATS[c].ic };
+    return { l: (c === 'other' ? 'إعلان' : CATS[c].l) + (d === 'rent' ? ' للكراء' : ' للبيع'), c: c !== 'house' ? CATS[c].c : (d === 'rent' ? '#0096c7' : CATS.house.c), ic: CATS[c].ic };
   }
   function soldWord(a) { return dealOf(a) === 'rent' ? 'تكرات' : 'تباعت'; }
 
@@ -404,7 +426,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       '<div class="rfi-panel">' +
         '<label class="rfi-search">' + ic('search', 20) + '<input type="search" placeholder="لوّج: فيلا، أرض، قريب من الشط…" enterkeyhint="search"></label>' +
         '<div class="rfi-cats">' +
-          ['house', 'land'].map(function (k) {
+          ['house', 'land', 'other'].map(function (k) {
             return '<button class="rfi-cat" data-c="' + k + '" style="--c:' + CATS[k].c + '"><span>' + ic(CATS[k].ic, 26) + '</span><b>' + CATS[k].l + '</b><em data-n="c-' + k + '">0</em></button>';
           }).join('') +
         '</div>' +
@@ -445,7 +467,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   }
 
   function counts() {
-    var c = { all: 0, house: 0, land: 0 };
+    var c = { all: 0, house: 0, land: 0, other: 0 };
     S.items.forEach(function (a) { if (!a.sold) { c.all++; c[catOf(a)]++; } });
     var more = S.next ? '+' : '';
     $('[data-n="total"]', root).textContent = c.all + more;
@@ -453,6 +475,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     $('[data-n="land"]', root).textContent = c.land + more;
     $('[data-n="c-house"]', root).textContent = c.house;
     $('[data-n="c-land"]', root).textContent = c.land;
+    $('[data-n="c-other"]', root).textContent = c.other;
   }
 
   function filtered() {
@@ -479,7 +502,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 
   function specsHtml(a) {
     var s = '';
-    if (a.rooms) s += '<span class="rfi-spec">' + ic('bed', 15) + a.rooms + ' بيوت</span>';
+    if (a.rooms) s += '<span class="rfi-spec" dir="ltr">' + ic('bed', 15) + 'S+' + a.rooms + '</span>';
     if (a.baths) s += '<span class="rfi-spec">' + ic('bath', 15) + a.baths + ' حمّام</span>';
     if (a.area) s += '<span class="rfi-spec">' + ic('area', 15) + num(a.area) + ' م²</span>';
     if (a.sea && a.sea !== 'far') s += '<span class="rfi-spec sea">' + ic('wave', 15) + SEA[a.sea] + '</span>';
@@ -656,7 +679,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
   function showAd(a) {
     var T = tagOf(a), cat = catOf(a);
     var facts = '<div class="rfi-fact">' + ic(T.ic, 20) + '<small>النوع</small><b>' + T.l + '</b></div>';
-    if (a.rooms) facts += '<div class="rfi-fact">' + ic('bed', 20) + '<small>بيوت النوم</small><b>' + a.rooms + '</b></div>';
+    if (a.rooms) facts += '<div class="rfi-fact">' + ic('bed', 20) + '<small>التقسيم</small><b dir="ltr">S+' + a.rooms + '</b></div>';
     if (a.baths) facts += '<div class="rfi-fact">' + ic('bath', 20) + '<small>الحمّامات</small><b>' + a.baths + '</b></div>';
     if (a.kitchens) facts += '<div class="rfi-fact">' + ic('kitchen', 20) + '<small>الكوجينة</small><b>' + a.kitchens + '</b></div>';
     if (a.area) facts += '<div class="rfi-fact">' + ic('area', 20) + '<small>المساحة</small><b>' + num(a.area) + ' م²</b></div>';
@@ -720,7 +743,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
 
     function steps() {
       var s = ['cat']; if (F.cat !== 'land') s.push('deal');
-      s.push('size', 'price', 'place', 'extra'); if (!E) s.push('photos'); s.push('contact', 'review'); return s;
+      s.push(F.cat === 'other' ? 'what' : 'size', 'price', 'place', 'extra'); if (!E) s.push('photos'); s.push('contact', 'review'); return s;
     }
     var foot = '<div class="rfi-actions"><button class="rfi-btn sec" data-back>رجوع</button><button class="rfi-btn pri" data-next>التالي</button></div>';
     var busy = false, cur = 0;
@@ -729,9 +752,10 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     var el = sh.el, Q = $('[data-q]', el);
 
     function autoTitle() {
+      if (F.cat === 'other') return F.title;
       if (F.cat === 'land') return 'أرض' + (F.area ? ' ' + num(+F.area, true) + ' م²' : '') + (F.deal === 'rent' ? ' للكراء' : ' للبيع') + (F.place ? ' في ' + F.place : '');
       var k = F.deal === 'rent' ? (F.unit === 'month' ? ' للكراء بالشهر' : ' للكراء') : ' للبيع';
-      return 'منزل' + (F.rooms ? ' ' + F.rooms + (F.rooms > 2 ? ' بيوت' : F.rooms === 2 ? ' بيتين' : ' بيت') : '') + k + (F.place ? ' في ' + F.place : '');
+      return 'منزل' + (F.rooms ? ' S+' + F.rooms : '') + k + (F.place ? ' في ' + F.place : '');
     }
     function units() { return F.cat === 'land' ? ['total', 'm2'] : F.deal === 'rent' ? ['night', 'week', 'month'] : ['total']; }
     function stepper(k, label, icon) {
@@ -743,36 +767,42 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       }).join('') + '</div>';
     }
     var VIEWS = {
-      cat: function () { return ['شنوّة تحب تنشر؟', 'اختار نوع العقار', bigChoice('cat', [['house', 'منزل', 'home', '#0077b6', 'دار، شقة، فيلا، ستوديو'], ['land', 'أرض', 'land', '#2a9d8f', 'أرض للبناء ولا للفلاحة']])]; },
+      cat: function () { return ['شنوّة تحب تنشر؟', 'اختار نوع العقار', bigChoice('cat', [['house', 'منزل', 'home', '#0077b6', 'دار، شقة، فيلا، ستوديو'], ['land', 'أرض', 'land', '#2a9d8f', 'أرض للبناء ولا للفلاحة'], ['other', 'إعلان آخر', 'grid', '#e76f51', 'كرهبة، ريستو، محل، حاجة أخرى']])]; },
       deal: function () { return ['للكراء ولا للبيع؟', '', bigChoice('deal', [['rent', 'للكراء', 'key', '#0096c7', 'كراء صيفي ولا بالشهر'], ['sale', 'للبيع', 'tag', '#0077b6', 'بيع نهائي']])]; },
       size: function () {
         if (F.cat === 'land') return ['قداش مساحة الأرض؟', 'بالمتر المربع', '<div class="rfi-bigin"><input class="rfi-in" name="area" inputmode="numeric" maxlength="8" placeholder="500" value="' + esc(F.area) + '"><span>م²</span></div>'];
         return ['شنوّة فيها الدار؟', 'الخانات اللي فيها * إجبارية',
-          stepper('rooms', 'بيوت النوم', 'bed') + stepper('baths', 'الحمّامات', 'bath') + stepper('kitchens', 'الكوجينة', 'kitchen') +
+          '<span class="rfi-lab" style="margin-top:0">التقسيم <small class="req">*</small></span><div class="rfi-schips" data-s>' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" dir="ltr" data-v="' + n + '"' + (Math.min(F.rooms, 5) === n ? ' class="on"' : '') + '>S+' + n + (n === 5 ? '<small> و أكثر</small>' : '') + '</button>'; }).join('') + '</div>' +
+          stepper('baths', 'الحمّامات', 'bath') + stepper('kitchens', 'الكوجينة', 'kitchen') +
           '<label class="rfi-lab">المساحة <small>(م²، اختياري)</small></label><input class="rfi-in" name="area" inputmode="numeric" maxlength="7" placeholder="120" value="' + esc(F.area) + '">'];
+      },
+      what: function () {
+        F.titleTouched = true;
+        return ['شنوّة تحب تعلن عليه؟', 'اكتب عنوان قصير و واضح',
+          '<label class="rfi-lab" style="margin-top:0">العنوان <small class="req">*</small></label><input class="rfi-in" name="title" maxlength="80" placeholder="مثلاً: كرهبة Polo 2015، ريستو للكراء…" value="' + esc(F.title) + '">'];
       },
       price: function () {
         var us = units(); if (us.indexOf(F.unit) < 0) F.unit = us[0];
         return ['قدّاش السوم؟', 'بالدينار التونسي' + (F.cat === 'land' ? ' (إجباري)' : ''),
           '<div class="rfi-bigin"><input class="rfi-in" name="price" inputmode="numeric" placeholder="0" dir="ltr" value="' + (F.price !== '' ? num(+F.price, true) : '') + '"' + (F.nego ? ' disabled' : '') + '><span>د.ت</span></div>' +
           (us.length > 1 ? '<div class="rfi-seg" data-units style="margin-top:12px">' + us.map(function (u) { return '<button type="button" data-u="' + u + '"' + (u === F.unit ? ' class="on"' : '') + '>' + (UNITS[u] || 'السوم الكل') + '</button>'; }).join('') + '</div>' : '') +
-          (F.cat !== 'land' ? '<label class="rfi-chk"><input type="checkbox" name="nego"' + (F.nego ? ' checked' : '') + '> السوم للنقاش (ما نحبش نكتبو)</label>' : '')];
+          (F.cat !== 'land' ? '<button type="button" class="rfi-nego' + (F.nego ? ' on' : '') + '" data-nego>' + ic(F.nego ? 'check' : 'tag', 17) + ' السوم للنقاش</button>' : '')];
       },
       place: function () {
         var need = F.cat === 'land';
         return ['وين البلاصة؟', need ? 'حدّد الأرض على الخريطة (إجباري)' : 'الخريطة اختيارية أما تعاون الناس يلقاوها',
-          '<label class="rfi-lab">الحومة / البلاصة <small class="req">*</small></label><input class="rfi-in" name="place" maxlength="60" placeholder="مثلاً: رفراف الشاطئ، قدّام الحمّام" value="' + esc(F.place) + '">' +
+          '<label class="rfi-lab">الحومة / البلاصة <small>(اختياري)</small></label><input class="rfi-in" name="place" maxlength="60" placeholder="مثلاً: رفراف الشاطئ، قدّام الحمّام" value="' + esc(F.place) + '">' +
           '<span class="rfi-lab">' + ic('pin', 16) + ' على الخريطة ' + (need ? '<small class="req">*</small>' : '<small>(اختياري)</small>') + '</span>' +
           '<div class="rfi-map" data-map><div class="rfi-map-msg">' + ic('pin', 26) + '<br>اضغط باش تحل الخريطة</div></div>' +
           '<div class="rfi-maptools"><button type="button" data-gps>' + ic('pin', 16) + ' بلاصتي توا</button><span data-mapst>' + (F.lat != null ? '✓ تحدّدت' : 'اضغط على الخريطة باش تحط العلامة') + '</span></div>' +
           '<input class="rfi-in" name="maplink" dir="ltr" placeholder="ولا الصق رابط Google Maps هنا" style="margin-top:8px;font-size:14px!important">' +
-          (F.cat !== 'land' ? '<span class="rfi-lab">قداش بعيد على البحر؟ <small>(اختياري)</small></span><div class="rfi-seg" data-sea><button type="button" data-v="front"' + (F.sea === 'front' ? ' class="on"' : '') + '>على البحر</button><button type="button" data-v="near"' + (F.sea === 'near' ? ' class="on"' : '') + '>قريب</button><button type="button" data-v="far"' + (F.sea === 'far' ? ' class="on"' : '') + '>بعيد</button></div>' : '')];
+          (F.cat === 'house' ? '<span class="rfi-lab">قداش بعيد على البحر؟ <small>(اختياري)</small></span><div class="rfi-seg" data-sea><button type="button" data-v="front"' + (F.sea === 'front' ? ' class="on"' : '') + '>على البحر</button><button type="button" data-v="near"' + (F.sea === 'near' ? ' class="on"' : '') + '>قريب</button><button type="button" data-v="far"' + (F.sea === 'far' ? ' class="on"' : '') + '>بعيد</button></div>' : '')];
       },
       extra: function () {
-        var list = F.cat === 'land' ? FEATS_LAND : FEATS_HOUSE;
+        var list = F.cat === 'land' ? FEATS_LAND : F.cat === 'house' ? FEATS_HOUSE : [];
         return ['زيد تفاصيل', 'اختياري، أما الإعلان الكامل يتباع/يتكرا أسرع',
-          '<span class="rfi-lab">المميزات</span><div class="rfi-fchips" data-feats>' + list.map(function (f) { return '<button type="button"' + (F.feats.indexOf(f) >= 0 ? ' class="on"' : '') + '>' + esc(f) + '</button>'; }).join('') + '</div>' +
-          '<label class="rfi-lab">وصف</label><textarea class="rfi-in" name="desc" maxlength="1500" placeholder="احكي على البلاصة: الحالة، شنوّة قريب، شروط الكراء…">' + esc(F.desc) + '</textarea>'];
+          (list.length ? '<span class="rfi-lab">المميزات</span><div class="rfi-fchips" data-feats>' + list.map(function (f) { return '<button type="button"' + (F.feats.indexOf(f) >= 0 ? ' class="on"' : '') + '>' + esc(f) + '</button>'; }).join('') + '</div>' : '') +
+          '<label class="rfi-lab">وصف</label><textarea class="rfi-in" name="desc" maxlength="1500" placeholder="' + (F.cat === 'other' ? 'احكي على الحاجة: الحالة، العام، الشروط…' : 'احكي على البلاصة: الحالة، شنوّة قريب، شروط الكراء…') + '">' + esc(F.desc) + '</textarea>'];
       },
       photos: function () {
         return ['زيد التصاور', 'تصويرة وحدة على الأقل، حتى ' + MAX_PHOTOS + '. يتقلّبو وحدهم في الإعلان.',
@@ -783,6 +813,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       contact: function () {
         return ['كيفاش يكلموك؟', 'النومرو يظهر في الإعلان',
           '<label class="rfi-lab">إسمك <small class="req">*</small></label><input class="rfi-in" name="name" maxlength="40" autocomplete="name" placeholder="محمد بن علي" value="' + esc(F.name) + '">' +
+          '<div class="rfi-warn">⚠️ اكتب إسمك الحقيقي. الأسماء المزيفة ما تتقبلش و الإعلان يترفض.</div>' +
           '<label class="rfi-lab">نومرو التليفون <small class="req">*</small></label><input class="rfi-in" name="phone" type="tel" maxlength="20" autocomplete="tel" dir="ltr" placeholder="98 123 456" style="text-align:right" value="' + esc(F.phone) + '">' +
           '<label class="rfi-chk"><input type="checkbox" name="wa"' + (F.wa ? ' checked' : '') + '> ' + WA.replace('width="20" height="20"', 'width="18" height="18" style="color:#25d366"') + ' عندي واتساب على النومرو هذا</label>' +
           (E ? '' : '<label class="rfi-lab">إيميلك <span class="rfi-rec">⭐ مستحسن</span></label><input class="rfi-in" name="email" type="email" maxlength="100" autocomplete="email" dir="ltr" placeholder="you@gmail.com" style="text-align:right" value="' + esc(F.email) + '">' +
@@ -798,7 +829,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
           '<span class="rfi-tag">' + ic(T.ic, 14) + T.l + '</span><span class="rfi-price">' + priceTxt(p, true) + '</span></div>' +
           '<div class="rfi-body"><label class="rfi-lab" style="margin-top:0">عنوان الإعلان</label><input class="rfi-in" name="title" maxlength="80" value="' + esc(F.title) + '">' +
           '<div class="rfi-loc" style="margin-top:10px">' + ic('pin', 15) + esc(F.place) + '</div><div class="rfi-specs">' + specsHtml(p) + '</div></div></div>' +
-          '<div class="rfi-note">' + ic('shield', 18) + '<div>الإعلان يتراجع قبل النشر، و الإعلانات الكاذبة تتفسخ.</div></div>'];
+          '<div class="rfi-note">' + ic('shield', 18) + '<div>' + (E ? 'التبديل يتراجع قبل ما يتطبّق.' : 'الإعلان يتراجع و يتنشر بين <b>24 و 48 ساعة</b>. الإعلانات الكاذبة تتفسخ.') + '</div></div>'];
       }
     };
 
@@ -808,24 +839,23 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       ['place', 'desc', 'name', 'phone', 'email'].forEach(function (k) { if (f[k]) F[k] = f[k].value.trim(); });
       if (f.title) { if (f.title.value.trim() !== F.title) F.titleTouched = true; F.title = f.title.value.trim(); }
       if (f.wa) F.wa = f.wa.checked;
-      if (f.nego) F.nego = f.nego.checked;
     }
     function bad(n, msg) { var e = $('form', el).elements[n]; if (e) { e.classList.remove('err'); void e.offsetWidth; e.classList.add('err'); e.focus && e.focus(); } toast(msg, false); return false; }
     function valid(k) {
       save();
-      if (k === 'cat' && !F.cat) return toast('اختار منزل ولا أرض', false), false;
+      if (k === 'cat' && !F.cat) return toast('اختار شنوّة تحب تنشر', false), false;
+      if (k === 'what' && F.title.length < 6) return bad('title', 'اكتب عنوان أطول شوية (6 حروف على الأقل)');
       if (k === 'deal' && !F.deal) return toast('اختار كراء ولا بيع', false), false;
       if (k === 'size') {
         if (F.cat === 'land') { if (!(+F.area > 0)) return bad('area', 'اكتب مساحة الأرض'); }
         else {
-          if (F.rooms < 1) return toast('قدّاش من بيت نوم؟', false), false;
+          if (F.rooms < 1) return toast('اختار التقسيم: S+1، S+2…', false), false;
           if (F.baths < 1) return toast('قدّاش من حمّام؟', false), false;
           if (F.kitchens < 1) return toast('قدّاش من كوجينة؟', false), false;
         }
       }
       if (k === 'price' && !F.nego && !(+F.price > 0)) return bad('price', F.cat === 'land' ? 'السوم إجباري للأرض' : 'اكتب السوم ولا اختار «للنقاش»');
       if (k === 'place') {
-        if (F.place.length < 2) return bad('place', 'اكتب الحومة / البلاصة');
         if (F.cat === 'land' && F.lat == null) return toast('حدّد الأرض على الخريطة 📍', false), false;
       }
       if (k === 'photos') {
@@ -835,6 +865,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       if (k === 'contact') {
         var letters = (F.name.match(/[A-Za-z؀-ۿ]/g) || []).length;
         if (letters < 3 || /[0-9@<>{}]/.test(F.name)) return bad('name', 'اكتب إسمك الحقيقي (حروف برك)');
+        if (/(.)\1\1/.test(F.name.replace(/\s/g, '')) || /^(test\w*|abc\w*|admin|user|name|nom|xx+|aa+|qwe\w*|azer\w*|asd\w*|إسم|اسم|الاسم|إسمي|اسمي|فلان|فلتان|انا|أنا|لا|مجهول|شخص)$/i.test(F.name.trim())) return bad('name', 'الإسم هذا يبان مزيف. اكتب إسمك الحقيقي');
         var d = F.phone.replace(/[\s.\-()]/g, '');
         var ok = /^(\+216|00216)?[2-579]\d{7}$/.test(d) || /^(\+|00)[1-9]\d{7,14}$/.test(d);
         if (!ok) return bad('phone', 'نومرو التليفون موش صحيح (8 أرقام)');
@@ -875,7 +906,9 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       ['price', 'area'].forEach(function (n) {
         if (f[n]) f[n].addEventListener('input', function () { var v = this.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); this.value = n === 'price' ? (v ? num(+v, true) : '') : v; });
       });
-      if (f.nego) f.nego.onchange = function () { f.price.disabled = this.checked; if (this.checked) f.price.value = ''; };
+      var ng = $('[data-nego]', Q);
+      if (ng) ng.onclick = function () { F.nego = !F.nego; ng.classList.toggle('on', F.nego); ng.innerHTML = ic(F.nego ? 'check' : 'tag', 17) + ' السوم للنقاش'; f.price.disabled = F.nego; if (F.nego) { f.price.value = ''; F.price = ''; f.price.classList.remove('err'); } else f.price.focus(); };
+      $$('[data-s] button', Q).forEach(function (b) { b.onclick = function () { F.rooms = +b.getAttribute('data-v'); $$('[data-s] button', Q).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
       $$('[data-units] button', Q).forEach(function (b) { b.onclick = function () { F.unit = b.getAttribute('data-u'); $$('[data-units] button', Q).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
       $$('[data-sea] button', Q).forEach(function (b) { b.onclick = function () { F.sea = F.sea === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); $$('[data-sea] button', Q).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === F.sea); }); }; });
       $$('[data-feats] button', Q).forEach(function (b) {
@@ -944,10 +977,10 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
         fileIn.value = '';
         files.forEach(function (f) {
           var p = { d: '' }; F.photos.push(p);
-          loadImg(f).then(function (im) {
+          loadAny(f).then(function (im) {
             p.d = shrink(im, 1400, 0.74, 600000);
             p.t = shrink(im, 480, 0.55, 45000);
-          }).catch(function () { F.photos.splice(F.photos.indexOf(p), 1); toast('تصويرة ما نجمناش نقراوها', false); }).then(drawThumbs);
+          }).catch(function () { F.photos.splice(F.photos.indexOf(p), 1); toast('تصويرة ما نجمناش نقراوها. جرّب وحدة أخرى، ولا اعمل منها screenshot و زيدها', false); }).then(drawThumbs);
         });
         drawThumbs();
       };
@@ -965,7 +998,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
     function build() {
       var d = { type: F.cat, deal: F.cat === 'land' ? 'sale' : F.deal, title: F.title.slice(0, 80), place: F.place.slice(0, 60), phone: F.phone.slice(0, 20), wa: F.wa, name: F.name.slice(0, 40) };
       if (!F.nego && +F.price > 0) { d.price = Math.min(+F.price, 99999999); d.unit = F.unit; }
-      if (F.cat !== 'land') { d.rooms = F.rooms; d.baths = F.baths; d.kitchens = F.kitchens; if (F.sea) d.sea = F.sea; }
+      if (F.cat === 'house') { d.rooms = F.rooms; d.baths = F.baths; d.kitchens = F.kitchens; if (F.sea) d.sea = F.sea; }
       if (+F.area > 0) d.area = Math.min(+F.area, 9999999);
       if (F.lat != null) { d.lat = F.lat; d.lng = F.lng; }
       if (F.feats.length) d.feats = F.feats.slice(0, 12);
@@ -973,12 +1006,15 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
       return d;
     }
 
-    function done(title, msg) {
+    function done(title, msg, extra) {
       var sc = $('.rfi-scroll', el), conf = '', cols = ['#00b4d8', '#0077b6', '#f4a261', '#2a9d8f', '#ffb703', '#ef476f'];
       for (var i = 0; i < 36; i++) conf += '<i style="left:' + (Math.random() * 100) + '%;background:' + cols[i % 6] + ';animation-delay:' + (Math.random() * .5) + 's"></i>';
       sc.innerHTML = '<div class="rfi-done" style="position:relative"><div class="rfi-confetti">' + conf + '</div><div class="ok"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
-        '<h3>' + title + '</h3><p>' + msg + '</p><button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
+        '<h3>' + title + '</h3><p>' + msg + '</p>' + (extra || '') + '<button class="rfi-btn pri" style="margin-top:24px;width:100%" data-ok>باهي</button></div>';
       $('[data-ok]', sc).onclick = function () { sh.close(); };
+      var pu = location.origin + location.pathname, cp = $('[data-copy]', sc), ns = $('[data-nshare]', sc);
+      if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(pu) : Promise.reject()).then(function () { toast('تنسخ الرابط ✓'); }, function () { prompt('انسخ الرابط:', pu); }); };
+      if (ns) { if (navigator.share) ns.onclick = function () { navigator.share({ title: 'عقارات رفراف', text: 'ديار و أراضي للكراء و البيع في رفراف', url: pu }).catch(function () {}); }; else ns.remove(); }
     }
     function fail(e) {
       busy = false; console.error('[rf-immo]', e);
@@ -1011,7 +1047,12 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}\
           busy = false; notify('new', id);
           var mine = store('rfi_mine') || []; mine.unshift({ id: id, t: d.title, at: Date.now(), k: d.key }); store('rfi_mine', mine.slice(0, 20));
           var l = store('rfi_lim') || {}; store('rfi_lim', { d: today, n: (l.d === today ? l.n : 0) + 1 });
-          done('يعطيك الصحة! وصلنا إعلانك 🎉', 'توا نراجعوه و يتنشر في أقرب وقت. ' + (d.email ? 'يوصلك إيميل كي يتنشر. ' : '') + 'تنجم تتبّع حالتو في «إعلاناتي» لوطة الصفحة.');
+          var pu = encodeURIComponent(location.origin + location.pathname);
+          done('يعطيك الصحة! وصلنا إعلانك 🎉', 'إعلانك يتراجع و يتنشر بين <b>24 و 48 ساعة</b>. ' + (d.email ? 'يوصلك إيميل كي يتنشر. ' : '') + 'تنجم تتبّع حالتو في «إعلاناتي» لوطة الصفحة.',
+            '<div class="rfi-boost"><b>🚀 تحب يتقبل إعلانك بالخف؟</b><small>ننصحك تشارك صفحة «عقارات رفراف» في فيسبوك ولا مع صحابك. الإعلانات اللي أصحابها يشاركو الصفحة تتراجع بالأولوية.</small>' +
+            '<div><a class="fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + pu + '">فيسبوك</a>' +
+            '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('ديار و أراضي للكراء و البيع في رفراف 🏠 ') + pu + '">' + WA.replace('width="20" height="20"', 'width="16" height="16"') + ' واتساب</a>' +
+            '<button type="button" data-nshare>' + ic('share', 15) + ' شارك</button><button type="button" data-copy>نسخ الرابط</button></div></div>');
           renderMine();
         }).catch(fail);
     }
