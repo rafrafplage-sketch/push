@@ -183,7 +183,29 @@ textarea{min-height:76px;resize:vertical}
 .srow .del{grid-column:4;grid-row:1/3;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
 .srow .del:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
 .srow.gone{opacity:.35;pointer-events:none}
-.more{width:100%;margin-top:10px}
+.srow{grid-template-columns:28px 42px minmax(0,1fr) auto auto;padding:10px 10px;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--soft);transition:background .15s,border-color .15s}
+.srow:first-child{border-top:1px solid var(--line)}
+.srow .pick{grid-column:1;grid-row:1/3}
+.srow .av{grid-column:2}.srow .m,.srow .s{grid-column:3}.srow .c{grid-column:4}.srow .del{grid-column:5}
+.srow .m{white-space:normal;overflow-wrap:anywhere}
+.srow{gap:3px 10px;grid-template-columns:24px 40px minmax(0,1fr) auto}
+.srow .pick,.srow .av{grid-row:1/4}.srow .av{width:40px;height:40px}
+.srow .del{grid-column:4;grid-row:1/4}
+.srow .c{grid-column:3;grid-row:3;text-align:start;display:flex;gap:8px;align-items:center;font-size:12px;white-space:normal}
+.srow .c small{display:inline;font-size:11px}
+.srow.sel{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;user-select:none}
+.chk input{position:absolute;opacity:0;width:0;height:0}
+.chk span{width:20px;height:20px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;transition:.15s;flex:none}
+.chk input:checked+span{background:var(--brand);border-color:var(--brand)}
+.chk input:checked+span::after{content:'✓';color:#fff;font-size:13px;font-weight:800}
+.chk input:indeterminate+span{background:var(--brand);border-color:var(--brand)}
+.chk input:indeterminate+span::after{content:'–';color:#fff;font-weight:800}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--brand-soft);margin-top:4px}
+.bulk{border:0;border-radius:10px;padding:8px 14px;background:var(--bad);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.bulk:disabled{opacity:.4;cursor:default}
+.more{width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--brand);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.more:hover{background:var(--brand-soft)}
 
 /* تسجيل الدخول */
 #login{max-width:420px;margin:12vh auto 0;text-align:center;padding:32px 24px}
@@ -296,8 +318,12 @@ textarea{min-height:76px;resize:vertical}
 
     <div class="card">
       <div class="ch"><h2>👥 آخر المشتركين</h2><span class="sub" id="subs-sub"></span></div>
+      <div class="sbar hide" id="sbar">
+        <label class="chk"><input type="checkbox" id="sel-all"><span></span>تحديد الكل</label>
+        <button class="bulk" id="bulk-del" disabled>🗑️ حذف المحدّد</button>
+      </div>
       <div id="rows"><div class="empty">جاري التحميل...</div></div>
-      <button class="btn gray more hide" id="more">عرض المزيد</button>
+      <button class="more hide" id="more"></button>
     </div>
   </div>
 </div>
@@ -471,17 +497,21 @@ async function openCampaign(id) {
 }
 
 // ---------- المشتركون ----------
-let subList = [], shown = 30;
+const FEW = 1;                       // كم مشترك يظهر قبل «عرض المزيد»
+let subList = [], expanded = false, picked = new Set();
 function deviceTitle(d) {
   if (d.model) return d.model;
   return (PLAT[d.platform] || ['جهاز'])[0];
 }
 function renderSubs() {
-  const html = subList.slice(0, shown).map((d) => {
+  picked.forEach((id) => { if (!subList.some((x) => x.id === id)) picked.delete(id); });
+  const list = expanded ? subList : subList.slice(0, FEW);
+  const html = list.map((d) => {
     const p = PLAT[d.platform] ? d.platform : 'desktop';
     const details = [d.os, d.browser].filter(Boolean).join(' · ') || (d.lang ? 'اللغة: ' + d.lang : 'بدون تفاصيل (مشترك قديم)');
     const country = d.country ? flag(d.country) + ' ' + regionName(d.country) : '🌐 غير معروف';
-    return `<div class="srow">
+    return `<div class="srow${picked.has(d.id) ? ' sel' : ''}">
+      <label class="chk pick"><input type="checkbox" data-pick="${esc(d.id)}"${picked.has(d.id) ? ' checked' : ''}><span></span></label>
       <div class="av ${p}">${PLAT[p][1]}</div>
       <div class="m">${esc(deviceTitle(d))}</div>
       <div class="c">${esc(country)}<small>${ago(d.created)}</small></div>
@@ -490,9 +520,41 @@ function renderSubs() {
     </div>`;
   }).join('');
   $('rows').innerHTML = html || '<div class="empty">لا يوجد مشتركون بعد</div>';
-  $('more').classList.toggle('hide', subList.length <= shown);
+  const rest = subList.length - FEW;
+  $('more').classList.toggle('hide', rest <= 0);
+  $('more').textContent = expanded ? '▲ إخفاء' : '▼ عرض المزيد (' + rest + ')';
+  $('sbar').classList.toggle('hide', !subList.length);
+  updatePickBar();
 }
-$('more').onclick = () => { shown += 30; renderSubs(); };
+function updatePickBar() {
+  const n = picked.size, all = $('sel-all');
+  all.checked = n > 0 && n === subList.length;
+  all.indeterminate = n > 0 && n < subList.length;
+  $('bulk-del').disabled = !n;
+  $('bulk-del').textContent = n ? '🗑️ حذف المحدّد (' + n + ')' : '🗑️ حذف المحدّد';
+}
+$('more').onclick = () => { expanded = !expanded; renderSubs(); };
+$('sel-all').onchange = (e) => {
+  picked = e.target.checked ? new Set(subList.map((x) => x.id)) : new Set();
+  if (e.target.checked) expanded = true;   // نوريو الكل باش يشوف شنوّة باش يتفسخ
+  renderSubs();
+};
+$('rows').addEventListener('change', (e) => {
+  const c = e.target.closest('[data-pick]'); if (!c) return;
+  if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
+  c.closest('.srow').classList.toggle('sel', c.checked);
+  updatePickBar();
+});
+$('bulk-del').onclick = async () => {
+  const ids = [...picked]; if (!ids.length) return;
+  if (!window.confirm('حذف ' + ids.length + ' مشترك؟ ما عادش توصلهم الإشعارات.')) return;
+  const btn = $('bulk-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
+  let ok = 0;
+  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
+  subList = subList.filter((x) => !ids.includes(x.id) || picked.has(x.id));
+  toast(ok === ids.length ? '🗑️ تحذف ' + ok + ' مشترك' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
+  renderSubs(); load();
+};
 // حذف مشترك يدويًا
 $('rows').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-del]');
@@ -503,6 +565,7 @@ $('rows').addEventListener('click', async (e) => {
   try {
     await deleteDoc(doc(db, 'subscribers', b.dataset.del));
     subList = subList.filter((x) => x.id !== b.dataset.del);
+    picked.delete(b.dataset.del);
     load();
   } catch (err) { row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (err.code || err.message), false); }
 });
