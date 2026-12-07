@@ -117,7 +117,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '7';
+const ADMIN_VER = '8';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -257,12 +257,16 @@ function shrinkFile(file) {
 $('adset').onclick = async () => {
   const ad = (await api.getAd().catch(() => null)) || {};
   let img = ad.img || '';
+  const gad = ad.gads || {};
   $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">📣 مكان الإعلان</h3><p style="color:var(--mut);margin:0;font-size:14px">يظهر بين الإعلانات في الصفحة (بعد ثالث إعلان). بلاش تصويرة يظهر «أعلن هنا».</p>' +
     '<label>التصويرة (بانر)</label><div id="ad-prev" style="border-radius:14px;overflow:hidden;background:var(--bg);min-height:60px;display:grid;place-items:center;color:var(--mut)">' + (img ? '<img src="' + esc(img) + '" style="width:100%;display:block">' : 'ما فماش تصويرة') + '</div>' +
     '<input type="file" accept="image/*" id="ad-file" style="margin-top:8px">' +
     '<label>النص (اختياري)</label><input class="in" id="ad-text" maxlength="80" value="' + esc(ad.text || '') + '" placeholder="مثلاً: مطعم البحر — خصم 20%">' +
     '<label>الرابط كي يضغطو عليه</label><input class="in" id="ad-link" dir="ltr" value="' + esc(ad.link || '') + '" placeholder="https://...">' +
-    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ad-on"' + (ad.on === false ? '' : ' checked') + '> ظاهر في الصفحة</label></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ad-on"' + (ad.on === false ? '' : ' checked') + '> ظاهر في الصفحة</label>' +
+    '<h3 style="margin:18px 0 4px">💰 Google AdSense (in-article)</h3><p style="color:var(--mut);margin:0;font-size:14px">الصق الكود الكل اللي يعطيهولك AdSense (In-article ad). يظهر بعد ثالث إعلان و في وسط كل إعلان. كي يكون شاعل، البانر متاعك يتحوّل بعد تاسع إعلان.</p>' +
+    '<textarea class="in" id="gad-code" rows="5" dir="ltr" style="font-size:12px;font-family:monospace" placeholder="<ins class=&quot;adsbygoogle&quot; ... data-ad-client=&quot;ca-pub-...&quot; data-ad-slot=&quot;...&quot;></ins>">' + esc(gad.client ? 'data-ad-client="' + gad.client + '" data-ad-slot="' + gad.slot + '"' : '') + '</textarea>' +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="gad-on"' + (gad.on ? ' checked' : '') + '> ورّي AdSense في الصفحة</label></div>' +
     '<div class="mfoot"><button class="btn ok" style="flex:1" id="ad-save">💾 سجّل</button><button class="btn no" id="ad-del">🗑 نحّي التصويرة</button><button class="btn gray" id="ad-x">رجوع</button></div>';
   $('modal').classList.add('on');
   $('ad-file').onchange = async () => { const f = $('ad-file').files[0]; if (!f) return; img = await shrinkFile(f); $('ad-prev').innerHTML = '<img src="' + img + '" style="width:100%;display:block">'; };
@@ -271,8 +275,12 @@ $('adset').onclick = async () => {
   $('ad-save').onclick = async () => {
     const link = $('ad-link').value.trim();
     if (link && !/^https?:\/\//.test(link)) return toast('الرابط لازم يبدا بـ https://', true);
+    const code = $('gad-code').value, cl = /ca-pub-\d{10,20}/.exec(code), sl = /data-ad-slot\s*=\s*["']?(\d{6,12})/.exec(code);
+    if (code.trim() && !(cl && sl)) return toast('كود AdSense موش كامل: يلزم فيه data-ad-client و data-ad-slot', true);
+    if ($('gad-on').checked && !cl) return toast('الصق كود AdSense قبل ما تشعّلو', true);
+    const gads = cl ? { client: cl[0], slot: sl[1], on: $('gad-on').checked } : { on: false };
     $('ad-save').disabled = true;
-    try { await api.setAd({ img, text: $('ad-text').value.trim(), link, on: $('ad-on').checked }); toast('تسجّل ✓'); closeModal(); }
+    try { await api.setAd({ img, text: $('ad-text').value.trim(), link, on: $('ad-on').checked, gads }); toast('تسجّل ✓'); closeModal(); }
     catch (e) { toast('خطأ: ' + (e.code || e.message), true); $('ad-save').disabled = false; }
   };
 };
@@ -354,7 +362,7 @@ function draw() {
         (!a.fix && a.fixedAt && Date.now() - (a.fixedAt.toMillis ? a.fixedAt.toMillis() : 0) < 3 * 864e5 ? '<span class="badge s" style="background:#dcfce7;color:#166534">✅ تصلّح ' + when(a.fixedAt) + '</span>' : '') +
         '<h3>' + esc(a.title) + '</h3>' +
         '<div class="price">' + price(a) + '</div>' +
-        '<div class="meta"><span>📍 <b>' + esc(a.place || 'رفراف') + '</b></span>' + (a.rooms ? '<span>🛏 S+' + a.rooms + '</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
+        '<div class="meta"><span>📍 <b>' + esc(a.place || 'رفراف') + '</b></span>' + (a.rooms ? '<span>🛏 S+' + a.rooms + '</span>' : '') + (a.avail && a.avail.length ? '<span>📅 ' + a.avail.length + ' يوم فارغ</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
         (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
         '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span>' + (a.email ? '<span dir="ltr">📧 ' + esc(a.email) + '</span>' : '') + '</div>' +
         (a.desc ? '<p class="desc">' + esc(a.desc) + '</p>' : '') +
