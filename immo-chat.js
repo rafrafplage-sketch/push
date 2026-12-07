@@ -131,7 +131,7 @@
           '<label class="rfi-lab">إسمك <small class="req">*</small></label><input class="rfi-in" name="name" maxlength="40" autocomplete="name" placeholder="مثلاً: أمين" value="' + esc(p.name || '') + '">' +
           '<label class="rfi-lab">إيميلك <small class="req">*</small></label><input class="rfi-in" name="email" type="email" maxlength="100" autocomplete="email" dir="ltr" style="text-align:right" placeholder="you@gmail.com" value="' + esc(p.email || '') + '">' +
           '<button class="rfi-btn pri" style="width:100%;margin-top:18px" data-go>' + (edit ? 'سجّل' : 'إبدا الدردشة') + '</button>' +
-          '<div class="rfc-note">🔒 الإيميل ما يظهرش لحد. يوصلك فيه إيميل كي يجاوبوك.</div></form>',
+          '<div class="rfc-note">🔒 الإيميل ما يظهرش لمولى الإعلان. يوصلك فيه إيميل كي يجاوبوك.<br>🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</div></form>',
           { grab: true, onClose: function () { if (!done) no(new Error('cancel')); } });
         var f = $('form', sh.el).elements, go = $('[data-go]', sh.el);
         function bad(n, m) { f[n].classList.remove('err'); void f[n].offsetWidth; f[n].classList.add('err'); f[n].focus(); toast(m, false); }
@@ -160,7 +160,7 @@
     var title = (c && c.title) || (o.ad && o.ad.title) || '', thumb = (c && c.thumb) || (o.ad && o.ad.thumb) || '';
     var price = o.ad ? U.priceTxt(o.ad, true) : '';
     var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small></div></div>' +
-      '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.' : '…') + '</div></div>' +
+      '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.<br><small style="display:block;margin-top:10px;font-size:12px">🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</small>' : '…') + '</div></div>' +
       '<div data-bell></div>' +
       '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
       '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); } });
@@ -218,7 +218,7 @@
     }
     function err(e) {
       console.error('[rf-chat]', e);
-      toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا (إعلانك ولا الإعلان تنحّى).' : 'ما عندكش صلاحية على المحادثة هذي.') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
+      toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا: الإعلان تنحّى، ولا تحظرت من الدردشة.' : 'ما تنجمش تبعث هنا (ممكن تحظرت من الدردشة).') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
     }
     inp.oninput = function () { snd.disabled = !inp.value.trim(); inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
     snd.onclick = function () {
