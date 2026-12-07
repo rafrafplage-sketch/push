@@ -69,6 +69,10 @@ service cloud.firestore {
           && (d.thumbs.size() < 4 || okImg(d.thumbs[3]))
           && (d.thumbs.size() < 5 || okImg(d.thumbs[4])));
     }
+    // الأيام المتاحة (دار للكراء): ليستة تواريخ YYYY-MM-DD
+    function okAvail(d) {
+      return !('avail' in d) || (d.avail is list && d.avail.size() <= 200);
+    }
     function okMain(d) {
       return d.type in ['summer', 'yearly', 'house', 'land', 'other']
           && d.title is string && d.title.size() >= 6 && d.title.size() <= 80
@@ -79,9 +83,9 @@ service cloud.firestore {
     function okSub(d) {
       return d.keys().hasOnly(['type', 'title', 'place', 'phone', 'wa', 'nPhotos', 'thumb', 'price', 'unit',
                                'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'email', 'key', 'created',
-                               'deal', 'baths', 'kitchens', 'lat', 'lng', 'thumbs'])
+                               'deal', 'baths', 'kitchens', 'lat', 'lng', 'thumbs', 'avail'])
           && d.keys().hasAll(['type', 'title', 'place', 'phone', 'nPhotos', 'thumb', 'created'])
-          && okMain(d) && okOpt(d) && okThumbs(d)
+          && okMain(d) && okOpt(d) && okThumbs(d) && okAvail(d)
           && d.nPhotos is int && d.nPhotos >= 1 && d.nPhotos <= 8
           && d.thumb is string && d.thumb.size() <= 100000 && d.thumb.matches('data:image/(webp|jpeg);base64,.*')
           && d.created == request.time
@@ -128,20 +132,128 @@ service cloud.firestore {
       allow list, update, delete: if isAdmin();
     }
 
+    // ================= الدردشة =================
+    // مولى الإعلان (يتسجّل عن طريق الـ Worker بعد ما يثبت المفتاح متاعو)
+    match /owners/{ad} {
+      allow get: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list, write: if isAdmin();
+    }
+    // توكنات الإشعارات متاع كل مستعمل
+    match /pushTokens/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+                   && request.resource.data.keys().hasOnly(['t', 'at'])
+                   && request.resource.data.t is list && request.resource.data.t.size() <= 10;
+    }
+    function ownerOf(ad) {
+      return exists(/databases/$(database)/documents/owners/$(ad))
+        ? get(/databases/$(database)/documents/owners/$(ad)).data.uid : '';
+    }
+    function inChat(c) {
+      return request.auth != null && (c.vuid == request.auth.uid || (c.ouid != '' && c.ouid == request.auth.uid));
+    }
+    // محادثة = إعلان + زائر. الـ id = {ad}_{uid الزائر}
+    match /chats/{cid} {
+      allow create: if request.auth != null
+        && cid == request.resource.data.ad + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['ad', 'vuid', 'ouid', 'vname', 'vphoto', 'vemail', 'title', 'thumb', 'created', 'lastAt', 'lastText', 'lastFrom', 'vRead', 'oRead'])
+        && request.resource.data.vuid == request.auth.uid
+        && request.resource.data.ouid == ownerOf(request.resource.data.ad)
+        && request.resource.data.ouid != request.auth.uid
+        && exists(/databases/$(database)/documents/ads/$(request.resource.data.ad))
+        && request.resource.data.vemail is string && request.resource.data.vemail.size() <= 100
+        && request.resource.data.vemail.matches('[^ @]+@[^ @]+[.][^ @]+')
+        && request.resource.data.vname is string && request.resource.data.vname.size() >= 2 && request.resource.data.vname.size() <= 60
+        && request.resource.data.vphoto is string && request.resource.data.vphoto.size() <= 500
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 60000
+        && request.resource.data.created == request.time && request.resource.data.lastAt == request.time;
+      allow get, list: if inChat(resource.data);
+      allow update: if inChat(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastText', 'lastFrom', 'vRead', 'oRead'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastAt', 'lastFrom'])
+            || (request.resource.data.lastAt == request.time && request.resource.data.lastFrom == request.auth.uid))
+        && request.resource.data.lastText is string && request.resource.data.lastText.size() <= 120;
+      allow delete: if isAdmin();
+
+      match /msgs/{m} {
+        allow read: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data);
+        allow create: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data)
+          && request.resource.data.keys().hasOnly(['from', 't', 'media', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.t is string && request.resource.data.t.size() <= 2000
+          && (!('media' in request.resource.data) || (request.resource.data.media is map
+              && request.resource.data.media.keys().hasOnly(['url', 'type', 'w', 'h'])
+              && request.resource.data.media.type in ['image', 'video']
+              && request.resource.data.media.url.matches('https://rafraf-chat[.][a-z0-9-]+[.]workers[.]dev/m/[A-Za-z0-9]{16,40}')));
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
     // إعدادات (رابط سكريبت الإيميلات): الكل يقرا، الأدمن يكتب
     match /config/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // الإعلانات المنشورة: الكل يقرا، الأدمن وحدو يكتب
+    // تصليح يطلبو الأدمن: صاحب الإعلان يثبت المفتاح متاعو هنا في نفس الـ batch
+    match /fixes/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['key', 'at'])
+                            && request.resource.data.at == request.time
+                            && request.resource.data.key is string
+                            && exists(/databases/$(database)/documents/adKeys/$(id))
+                            && get(/databases/$(database)/documents/adKeys/$(id)).data.key == request.resource.data.key
+                            && get(/databases/$(database)/documents/ads/$(id)).data.get('fix', false) == true;
+      allow read, delete: if isAdmin();
+    }
+
+    // صاحب الإعلان يبدّل الأيام المتاحة: يثبت المفتاح هنا في نفس الـ batch
+    match /cals/{id} {
+      allow create, update: if request.resource.data.keys().hasOnly(['key', 'at'])
+                            && request.resource.data.at == request.time
+                            && request.resource.data.key is string
+                            && exists(/databases/$(database)/documents/adKeys/$(id))
+                            && get(/databases/$(database)/documents/adKeys/$(id)).data.key == request.resource.data.key;
+      allow read, delete: if isAdmin();
+    }
+
+    // الإعلانات المنشورة: الكل يقرا، الأدمن يكتب.
+    // صاحب الإعلان يصلّح مباشرة كان الأدمن طلب تصليح (fix == true) و ثبّت المفتاح في fixes/{id}
     match /ads/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avail', 'availAt'])
+         && okAvail(request.resource.data) && request.resource.data.availAt == request.time
+         && getAfter(/databases/$(database)/documents/cals/$(id)).data.at == request.time) || (
+            resource.data.get('fix', false) == true
+         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'place', 'phone', 'wa', 'price', 'unit',
+               'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'deal', 'baths', 'kitchens', 'lat', 'lng', 'hidden', 'fix', 'fixWhy', 'fixedAt',
+               'thumb', 'thumbs', 'nPhotos'])
+         && request.resource.data.hidden == false && request.resource.data.fix == false
+         && request.resource.data.fixedAt == request.time
+         && okMain(request.resource.data) && okOpt(request.resource.data) && okThumbs(request.resource.data)
+         && request.resource.data.nPhotos is int && request.resource.data.nPhotos >= 1 && request.resource.data.nPhotos <= 8
+         && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 100000 && request.resource.data.thumb.matches('data:image/(webp|jpeg);base64,.*')
+         && getAfter(/databases/$(database)/documents/fixes/$(id)).data.at == request.time);
       match /photos/{n} {
         allow read: if true;
-        allow write: if isAdmin();
+        allow create, update: if isAdmin() || (fixedNow(id)
+                              && n in ['0', '1', '2', '3', '4', '5', '6', '7']
+                              && int(n) < getAfter(/databases/$(database)/documents/ads/$(id)).data.nPhotos
+                              && request.resource.data.keys().hasOnly(['d'])
+                              && request.resource.data.d is string
+                              && request.resource.data.d.size() <= 700000
+                              && request.resource.data.d.matches('data:image/(webp|jpeg);base64,.*'));
+        allow delete: if isAdmin() || fixedNow(id);
       }
+    }
+    // التصاور تتبدّل كان في نفس الـ batch متاع التصليح
+    function fixedNow(id) {
+      return getAfter(/databases/$(database)/documents/ads/$(id)).data.get('fixedAt', null) == request.time
+          && getAfter(/databases/$(database)/documents/fixes/$(id)).data.at == request.time;
     }
   }
 }
