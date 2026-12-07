@@ -117,12 +117,13 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '8';
+const ADMIN_VER = '9';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
 }).catch(() => {});
 const ADMIN = 'bajioussema@gmail.com';
+const CHAT_API = 'https://rafraf-chat.bajioussema.workers.dev';
 const FIREBASE = {
   apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
   authDomain: "rafrafplage-push.firebaseapp.com",
@@ -222,9 +223,20 @@ $('mailset').onclick = async () => {
   const cur = await mailUrl();
   $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">📧 الإيميلات</h3><p style="color:var(--mut);margin:0;font-size:14px">الصق هنا رابط السكريبت (Web app URL) اللي يبدا بـ https://script.google.com/</p>' +
     '<label>رابط السكريبت</label><input class="in" id="ms-url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(cur) + '"><div id="ms-msg" style="margin-top:10px;font-size:14px;font-weight:700"></div></div>' +
-    '<div class="mfoot"><button class="btn ok" id="ms-save">💾 سجّل و جرّب</button><button class="btn gray" id="ms-x">رجوع</button></div>';
+    '<div class="mfoot"><button class="btn ok" id="ms-save">💾 سجّل و جرّب</button><button class="btn gray" id="ms-chat">💬 جرّب إيميل الدردشة</button><button class="btn gray" id="ms-x">رجوع</button></div>';
   $('modal').classList.add('on');
   $('ms-x').onclick = closeModal;
+  $('ms-chat').onclick = async () => {
+    const m = $('ms-msg'); $('ms-chat').disabled = true; m.style.color = ''; m.textContent = 'قاعد نجرّب إيميل الدردشة…';
+    const WHY = { auth: 'كلمة السر موش نفسها: MAIL_SECRET في Cloudflare لازم تكون نفس CHAT_SECRET في Apps Script (حرف بحرف، بلاش مسافات).', 'no-MAIL_SECRET': 'ما فماش MAIL_SECRET في الـ Worker rafraf-chat.', 'no-script-url': 'رابط السكريبت موش مسجّل.', admin: 'لازم تدخل بحساب الأدمين.', 'script-200-html': 'السكريبت القديم: في Apps Script اعمل Deploy ← Manage deployments ← ✏️ ← New version.' };
+    try {
+      const r = await fetch(CHAT_API + '/mailtest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: await api.token() }) });
+      const j = await r.json();
+      m.style.color = j.ok ? 'var(--ok)' : 'var(--bad)';
+      m.textContent = j.ok ? '✅ تبعث! ثبّت في Gmail (و في Spam/Promotions).' : '⚠️ ' + (WHY[j.error] || ('ما خدمش: ' + (j.error || r.status)));
+    } catch (e) { m.style.color = 'var(--bad)'; m.textContent = '⚠️ ما وصلناش للـ Worker rafraf-chat (' + e.message + ')'; }
+    $('ms-chat').disabled = false;
+  };
   $('ms-save').onclick = async () => {
     const u = $('ms-url').value.trim();
     if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $('ms-msg').style.color = 'var(--bad)'; $('ms-msg').textContent = 'الرابط لازم يبدا بـ https://script.google.com/ و يوفى بـ /exec'; return; }
