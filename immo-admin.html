@@ -19,7 +19,7 @@ button{cursor:pointer;border:0;background:none;color:inherit}
 .top .who{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;opacity:.95}
 .top .who img{width:30px;height:30px;border-radius:50%}
 .top .who button{background:rgba(255,255,255,.18);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700}
-.tabs{display:flex;gap:4px;margin-top:14px}
+.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto;scrollbar-width:none}.tabs .tab{flex:none;white-space:nowrap}
 .tab{flex:1;padding:12px 4px;border-radius:14px 14px 0 0;font-weight:800;font-size:14px;white-space:nowrap;color:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;gap:8px}
 .tab.on{background:var(--bg);color:var(--ink)}
 .tab em{font-style:normal;font-size:12px;min-width:20px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.22)}
@@ -57,6 +57,8 @@ main{max-width:980px;margin:0 auto;padding:16px 14px 80px}
 .badge{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-inline-start:6px;vertical-align:middle}
 .badge.f{background:#fef3c7;color:#b45309}.badge.s{background:#e2e8f0;color:#334155}
 .empty{text-align:center;padding:60px 20px;color:var(--mut)}
+.crow{grid-column:1/-1;min-width:0;max-width:100%;overflow:hidden;display:flex;gap:12px;align-items:center;padding:12px;background:#fff;border-radius:16px;margin-bottom:10px;cursor:pointer;box-shadow:0 4px 14px -8px rgba(0,0,0,.2)}.crow img{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none;background:#e2e8f0}.crow div{flex:1;min-width:0}.crow b{display:block;font-size:15px}.crow small{display:block;color:var(--mut);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.crow time{font-size:12px;color:var(--mut);flex:none}
+.cmsgs{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;padding:10px;background:#eef3f7;border-radius:14px}.cm{max-width:82%;padding:7px 11px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-wrap:break-word}.cm.v{align-self:flex-start;background:#0077b6;color:#fff}.cm.o{align-self:flex-end;background:#fff;color:#0b2239}.cm small{display:block;font-size:11px;opacity:.7;margin-top:2px}.cm img,.cm video{max-width:220px;border-radius:10px;display:block}
 .empty div{font-size:46px;margin-bottom:8px}
 .empty b{display:block;color:var(--ink);font-size:18px}
 .hide{display:none!important}
@@ -94,6 +96,7 @@ textarea.in{min-height:110px;resize:vertical}
     <button class="tab on" data-tab="pending">⏳ جديدة <em id="n-pending">0</em></button>
     <button class="tab" data-tab="edits">✏️ تبديلات <em id="n-edits">0</em></button>
     <button class="tab" data-tab="live">✅ منشورة <em id="n-live">0</em></button>
+    <button class="tab" data-tab="chats">💬 دردشات <em id="n-chats">0</em></button>
   </div>
 </div>
 
@@ -117,7 +120,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '9';
+const ADMIN_VER = '11';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -154,6 +157,16 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     logout: () => A.signOut(auth),
     token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
     edits: async () => rows(await F.getDocs(F.query(F.collection(db, 'edits'), F.orderBy('created', 'desc'), F.limit(100)))),
+    chats: async () => rows(await F.getDocs(F.query(F.collection(db, 'chats'), F.orderBy('lastAt', 'desc'), F.limit(150)))),
+    msgs: async (cid) => rows(await F.getDocs(F.query(F.collection(db, 'chats', cid, 'msgs'), F.orderBy('at'), F.limitToLast(300)))),
+    bans: async () => rows(await F.getDocs(F.collection(db, 'bans'))),
+    ban: async (c, on) => {
+      const b = F.writeBatch(db), em = String(c.vemail || '').toLowerCase();
+      if (on) { b.set(F.doc(db, 'bans', c.vuid), { email: em, name: c.vname || '', at: F.serverTimestamp() }); if (em) b.set(F.doc(db, 'banMails', em), { uid: c.vuid, at: F.serverTimestamp() }); }
+      else { b.delete(F.doc(db, 'bans', c.vuid)); if (em) b.delete(F.doc(db, 'banMails', em)); }
+      await b.commit();
+    },
+    delChat: async (cid) => { const m = await F.getDocs(F.collection(db, 'chats', cid, 'msgs')); const b = F.writeBatch(db); m.docs.forEach((d) => b.delete(d.ref)); b.delete(F.doc(db, 'chats', cid)); await b.commit(); },
     setKey: (id, d) => F.setDoc(F.doc(db, 'adKeys', id), d),
     adKey: async (id) => { const s = await F.getDoc(F.doc(db, 'adKeys', id)); return s.exists() ? s.data() : null; },
     dropEdit: (id) => F.deleteDoc(F.doc(db, 'edits', id)),
@@ -199,7 +212,7 @@ const when = (t) => { if (!t) return ''; const d = t.toDate ? t.toDate() : new D
 const waNum = (p) => { let d = String(p || '').replace(/\D/g, '').replace(/^00/, ''); if (d.length === 8) d = '216' + d; return d; };
 function toast(t, bad) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2600); }
 
-const S = { tab: 'pending', pending: [], live: [], edits: [], q: '' };
+const S = { tab: 'pending', pending: [], live: [], edits: [], chats: [], banned: new Set(), q: '' };
 
 /* ---------- الإيميلات ---------- */
 let MAIL_URL = null;
@@ -343,6 +356,8 @@ async function refresh() {
   try {
     const [p, l, e] = await Promise.all([api.pending(), api.live(), api.edits()]);
     S.pending = p; S.live = l; S.edits = e; draw();
+    if (api.bans) api.bans().then((b) => { S.banned = new Set(b.map((x) => x.id)); draw(); }).catch(() => {});
+    if (api.chats) api.chats().then((c) => { S.chats = c; draw(); }).catch((e) => { console.warn('chats', e); S.chatsErr = e.code || e.message; });
   } catch (e) {
     console.error(e);
     $('list').innerHTML = '<div class="empty"><div>⚠️</div><b>خطأ: ' + esc(e.code || e.message) + '</b>' +
@@ -354,7 +369,9 @@ function draw() {
   $('n-pending').textContent = S.pending.length; $('n-pending').classList.toggle('hot', S.pending.length > 0);
   $('n-live').textContent = S.live.length;
   $('n-edits').textContent = S.edits.length; $('n-edits').classList.toggle('hot', S.edits.length > 0);
+  $('n-chats').textContent = S.chats.length;
   if (S.tab === 'edits') return drawEdits();
+  if (S.tab === 'chats') return drawChats();
   let list = S[S.tab];
   if (S.q) list = list.filter((a) => [a.title, a.place, a.phone, a.name, a.desc].join(' ').toLowerCase().includes(S.q));
   if (!list.length) {
@@ -520,6 +537,41 @@ function openEdit(it) {
     } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); $('e-save').disabled = false; }
   };
   if (!live) $('e-no').onclick = async () => { closeModal(); act('no', it, document.createElement('button')); };
+}
+/* ---------- الدردشات (قراءة برك، ضد السبام و التحيّل) ---------- */
+const tms = (t) => (t && t.toDate ? t.toDate() : t ? new Date(t) : null);
+const cwhen = (t) => { const d = tms(t); return d ? d.toLocaleString('fr-TN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; };
+function drawChats() {
+  let list = S.chats;
+  if (S.q) list = list.filter((c) => [c.title, c.vname, c.vemail, c.lastText].join(' ').toLowerCase().includes(S.q));
+  if (!list.length) { $('list').innerHTML = '<div class="empty"><div>💬</div><b>' + (S.chatsErr ? 'خطأ: ' + esc(S.chatsErr) + '</b>ثبّت إنك حطّيت القواعد الجديدة.' : 'ما فماش دردشات مازال</b>') + '</div>'; return; }
+  $('list').innerHTML = list.map((c) => '<div class="crow" data-cid="' + esc(c.id) + '">' + (c.thumb ? '<img alt="" src="' + esc(c.thumb) + '">' : '<img alt="">') +
+    '<div><b>' + esc(c.title || 'إعلان') + (S.banned.has(c.vuid) ? ' <span style="color:var(--bad);font-size:12px">🚫 محظور</span>' : '') + '</b><small>👤 ' + esc(c.vname || 'زائر') + ' · ' + esc(c.vemail || '') + (c.ouid ? '' : ' · ⏳ مولى الإعلان مازال ما دخلش') + '</small><small>' + (c.lastFrom === c.vuid ? '👤 ' : '🏠 ') + esc(c.lastText || '📷') + '</small></div>' +
+    '<time>' + cwhen(c.lastAt) + '</time></div>').join('');
+  document.querySelectorAll('.crow').forEach((r) => r.onclick = () => openChat(S.chats.find((c) => c.id === r.dataset.cid)));
+}
+async function openChat(c) {
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 2px">💬 ' + esc(c.title || '') + '</h3><p style="color:var(--mut);margin:0 0 10px;font-size:13px">👤 الزائر: <b>' + esc(c.vname || '') + '</b> (' + esc(c.vemail || '') + ') · 🏠 مولى الإعلان</p><div class="cmsgs" id="cmsgs">…</div></div>' +
+    '<div class="mfoot"><a class="btn gray" target="_blank" href="' + PAGE_URL + '#ad-' + esc(c.ad) + '">شوف الإعلان</a><button class="btn no" id="c-ban">' + (S.banned.has(c.vuid) ? '✅ فكّ الحظر' : '🚫 حظر الزائر') + '</button><button class="btn no" id="c-del">🗑 فسّخ المحادثة</button><button class="btn gray" id="c-x">سكّر</button></div>';
+  $('modal').classList.add('on');
+  $('c-x').onclick = closeModal;
+  $('c-ban').onclick = async () => {
+    const on = !S.banned.has(c.vuid);
+    if (on && !confirm('تحظر ' + (c.vname || 'الزائر') + ' (' + (c.vemail || '') + ')؟ ما عادش ينجم يبعث رسائل لحتى إعلان.')) return;
+    try { await api.ban(c, on); if (on) S.banned.add(c.vuid); else S.banned.delete(c.vuid); closeModal(); draw(); toast(on ? '🚫 تحظر' : '✅ تفكّ الحظر'); } catch (e) { toast('خطأ: ' + (e.code || e.message), true); }
+  };
+  $('c-del').onclick = async () => {
+    if (!confirm('تفسخ المحادثة هاذي الكل؟ (ما ترجعش)')) return;
+    try { await api.delChat(c.id); S.chats = S.chats.filter((x) => x !== c); closeModal(); draw(); toast('تفسخت ✓'); } catch (e) { toast('خطأ: ' + (e.code || e.message), true); }
+  };
+  try {
+    const ms = await api.msgs(c.id), box = $('cmsgs');
+    box.innerHTML = ms.length ? ms.map((m) => {
+      const v = m.from === c.vuid, md = m.media ? (m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank"><img src="' + esc(m.media.url) + '" alt=""></a>') : '';
+      return '<div class="cm ' + (v ? 'v' : 'o') + '">' + md + esc(m.t || '') + '<small>' + (v ? '👤 ' + esc(c.vname || 'زائر') : '🏠 مولى الإعلان') + ' · ' + cwhen(m.at) + '</small></div>';
+    }).join('') : '<div class="empty" style="padding:20px">ما فماش رسائل</div>';
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { $('cmsgs').textContent = 'خطأ: ' + (e.code || e.message); }
 }
 function closeModal() { $('modal').classList.remove('on'); }
 $('m-x').onclick = closeModal;
