@@ -1,0 +1,293 @@
+/* ============================================================
+   عقارات رفراف — الدردشة مع مولى الإعلان (يتحمّل وحدو من immo.js)
+   الزائر يكتب إسمو و إيميلو • تصاور و فيديوهات • إشعار + إيميل
+   ============================================================ */
+(function () {
+  'use strict';
+  if (window.RFIMMO_CHAT) return;
+  var U = window.RFIMMO_UI, $ = U.$, $$ = U.$$, h = U.h, esc = U.esc, ic = U.ic, toast = U.toast, store = U.store;
+  var WORKER = window.RFIMMO_CHAT_API || 'https://rafraf-chat.bajioussema.workers.dev';
+  var VAPID = 'BHkSCkbMYUqgVV-SsIeDsP9OZLicPRaaG-hNkrcpQxnxVgvVpSCuiu5B6T0-x5gaz24U6CJZD6TvyvCI2IdN8Vw';
+  var MAX_VID = 24 * 1024 * 1024;
+  var SEND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
+  var CLIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
+
+  /* ---------------- طبقة البيانات ---------------- */
+  var D = window.RFIMMO_CHAT_MOCK || (function () {
+    var A, F, AU, app, db, auth, _r;
+    function ready() {
+      if (_r) return _r;
+      _r = Promise.all([import(U.FB + 'firebase-app.js'), import(U.FB + 'firebase-firestore.js'), import(U.FB + 'firebase-auth.js')]).then(function (m) {
+        A = m[0]; F = m[1]; AU = m[2];
+        app = A.getApps().filter(function (a) { return a.name === 'rfimmo'; })[0] || A.initializeApp(U.FIREBASE, 'rfimmo');
+        db = F.getFirestore(app); auth = AU.getAuth(app);
+        return new Promise(function (ok) { var un = AU.onAuthStateChanged(auth, function () { un(); ok(); }); });
+      });
+      return _r;
+    }
+    function me() { var u = auth && auth.currentUser, p = store('rfc_me'); return u && p && p.name && p.email ? { uid: u.uid, name: p.name, photo: '', email: p.email } : null; }
+    function row(s) { var d = s.data(); d.id = s.id; return d; }
+    function post(path, body) {
+      return auth.currentUser.getIdToken().then(function (t) {
+        body.idToken = t;
+        return fetch(WORKER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: path === '/notify' }).then(function (r) { return r.json(); });
+      });
+    }
+    return {
+      ready: ready,
+      user: function () { return ready().then(me); },
+      signIn: function (p) {
+        return ready().then(function () { return auth.currentUser || AU.signInAnonymously(auth); }).then(function () { store('rfc_me', p); return me(); });
+      },
+      signOut: function () { return ready().then(function () { return AU.signOut(auth); }); },
+      getChat: function (cid) { return ready().then(function () { return F.getDoc(F.doc(db, 'chats', cid)); }).then(function (s) { return s.exists() ? row(s) : null; }).catch(function (e) { if (e.code === 'permission-denied') return null; throw e; }); },
+      createChat: function (cid, d) { return ready().then(function () { d.created = d.lastAt = F.serverTimestamp(); return F.setDoc(F.doc(db, 'chats', cid), d); }); },
+      touch: function (cid, p) { return ready().then(function () { if (p.lastAt) p.lastAt = F.serverTimestamp(); ['vRead', 'oRead'].forEach(function (k) { if (p[k]) p[k] = F.serverTimestamp(); }); return F.updateDoc(F.doc(db, 'chats', cid), p); }); },
+      msgs: function (cid, cb, err) {
+        var un = function () {};
+        ready().then(function () { un = F.onSnapshot(F.query(F.collection(db, 'chats', cid, 'msgs'), F.orderBy('at'), F.limitToLast(200)), function (r) { cb(r.docs.map(row)); }, err); });
+        return function () { un(); };
+      },
+      send: function (cid, m) { return ready().then(function () { m.at = F.serverTimestamp(); return F.addDoc(F.collection(db, 'chats', cid, 'msgs'), m); }); },
+      mine: function (uid, cb) {
+        var a = [], b = [], uns = [];
+        ready().then(function () {
+          function q(f, set) { return F.onSnapshot(F.query(F.collection(db, 'chats'), F.where(f, '==', uid), F.limit(100)), function (r) { set(r.docs.map(row)); cb(a.concat(b)); }, function () {}); }
+          uns.push(q('vuid', function (x) { a = x; }), q('ouid', function (x) { b = x; }));
+        });
+        return function () { uns.forEach(function (f) { f(); }); };
+      },
+      push: function (uid) {
+        return ready().then(function () {
+          return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
+        }).then(function (reg) {
+          return import(U.FB + 'firebase-messaging.js').then(function (M) { return M.getToken(M.getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg }); });
+        }).then(function (t) {
+          if (!t) throw new Error('token');
+          return F.setDoc(F.doc(db, 'pushTokens', uid), { t: F.arrayUnion(t), at: F.serverTimestamp() }, { merge: true });
+        });
+      },
+      upload: function (blob, prog) {
+        return auth.currentUser.getIdToken().then(function (t) {
+          return new Promise(function (ok, no) {
+            var x = new XMLHttpRequest(); x.open('POST', WORKER + '/up');
+            x.setRequestHeader('Authorization', 'Bearer ' + t); x.setRequestHeader('Content-Type', blob.type);
+            x.upload.onprogress = function (e) { if (e.lengthComputable) prog(e.loaded / e.total); };
+            x.onload = function () { try { var j = JSON.parse(x.responseText); j.ok ? ok(j) : no(new Error(j.error)); } catch (e) { no(e); } };
+            x.onerror = function () { no(new Error('net')); }; x.send(blob);
+          });
+        });
+      },
+      notify: function (cid) { return post('/notify', { chat: cid }).catch(function () {}); },
+      claim: function (ad, key) { return post('/claim', { ad: ad, key: key }); }
+    };
+  })();
+
+  /* ---------------- CSS ---------------- */
+  var css = document.createElement('style');
+  css.textContent = '.rfc-login{padding:26px 22px 30px;text-align:center}.rfc-login .big{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:36px}.rfc-login h3{margin:0 0 6px;font-size:22px;font-weight:800}.rfc-login p{margin:0 0 20px;color:var(--mut);font-size:15px}' +
+    '.rfc-lb{width:100%;display:flex!important;align-items:center;justify-content:center;gap:10px;padding:14px!important;border-radius:16px!important;font-weight:800!important;font-size:16px;margin-top:10px;border:1.5px solid var(--line)!important;background:#fff!important;color:var(--ink)!important}.rfc-lb.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfc-lb:disabled{opacity:.6}' +
+    '.rfc-note{margin-top:16px;font-size:13px;color:var(--mut)}.rfc-warn{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;text-align:right}' +
+    '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}' +
+    '.rfc-list{flex:1;overflow-y:auto;padding:14px 12px;background:#eef3f7 linear-gradient(180deg,#f3f7fa,#e9f1f6);display:flex;flex-direction:column;gap:6px;min-height:0}' +
+    '.rfc-m{max-width:80%;padding:8px 12px 6px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word!important;overflow-wrap:break-word!important;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.06)}' +
+    '.rfc-m.me{align-self:flex-end;background:#0077b6;color:#fff;border-bottom-left-radius:6px}.rfc-m.them{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-right-radius:6px}' +
+    '.rfc-m time{display:block;font-size:11px;opacity:.7;margin-top:2px;text-align:left}.rfc-m img,.rfc-m video{display:block;max-width:100%!important;width:240px;max-height:320px;object-fit:cover;border-radius:12px!important;margin:2px 0 4px;background:#0002}' +
+    '.rfc-m.up{opacity:.75}.rfc-m.up i{display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.4);margin-top:6px;overflow:hidden}.rfc-m.up i:after{content:"";display:block;height:100%;width:var(--p,5%);background:#fff;transition:width .2s}' +
+    '.rfc-day{align-self:center;font-size:12px;color:var(--mut);background:#fff;padding:3px 10px;border-radius:99px;margin:6px 0}.rfc-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 20px;font-size:15px}.rfc-empty b{display:block;font-size:40px;margin-bottom:8px}' +
+    '.rfc-bell{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;font-size:13.5px;font-weight:700;color:#9a3412}.rfc-bell button{margin-inline-start:auto;padding:7px 12px!important;border-radius:10px!important;background:#f97316!important;color:#fff!important;font-weight:800;white-space:nowrap}' +
+    '.rfc-bar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.rfc-bar textarea{flex:1;resize:none;min-height:46px;max-height:130px;padding:11px 14px!important;border-radius:22px!important;border:1.5px solid var(--line)!important;font:inherit;font-size:16px!important;background:#f8fafc!important;color:var(--ink)!important;outline:none;box-shadow:none!important;margin:0!important}' +
+    '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}' +
+    '.rfc-inbox{padding:8px 0 20px}.rfc-inbox h3{margin:16px 20px 8px;font-size:22px;font-weight:800}.rfc-row{display:flex!important;align-items:center;gap:12px;width:100%;padding:12px 20px!important;text-align:right;border-bottom:1px solid var(--line)!important}.rfc-row img{width:54px;height:54px;border-radius:14px!important;object-fit:cover;flex:none}.rfc-row div{flex:1;min-width:0}.rfc-row b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row em{font-style:normal;font-size:12px;color:var(--mut);flex:none}.rfc-row.new b,.rfc-row.new small{color:var(--ink);font-weight:800}.rfc-row.new em{color:#fff;background:var(--b);border-radius:99px;padding:2px 8px}' +
+    '.rfc-who{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:99px;margin-inline-start:6px;background:#e0f2fe;color:#075985;vertical-align:middle}.rfc-who.o{background:#dcfce7;color:#166534}.rfc-me{display:flex;align-items:center;gap:10px;margin:0 20px 6px;font-size:13px;color:var(--mut)}.rfc-me img{width:28px;height:28px;border-radius:50%!important}.rfc-me button{margin-inline-start:auto;color:var(--b)!important;font-weight:800;font-size:13px}';
+  document.head.appendChild(css);
+
+  /* ---------------- أدوات ---------------- */
+  function ms(t) { return !t ? Date.now() : t.toMillis ? t.toMillis() : t.seconds ? t.seconds * 1000 : +t; }
+  function hm(t) { var d = new Date(ms(t)); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function dayOf(t) { var d = new Date(ms(t)), n = new Date(); if (d.toDateString() === n.toDateString()) return 'اليوم'; n.setDate(n.getDate() - 1); if (d.toDateString() === n.toDateString()) return 'البارح'; return d.toLocaleDateString('ar-TN', { day: 'numeric', month: 'long' }); }
+  function short(t) { var d = new Date(ms(t)); return d.toDateString() === new Date().toDateString() ? hm(t) : d.toLocaleDateString('ar-TN', { day: 'numeric', month: 'short' }); }
+  function shrinkImg(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(function (b) { b ? ok({ blob: b, w: c.width, h: c.height }) : no(new Error('img')); }, 'image/jpeg', 0.82);
+      };
+      im.onerror = function () { no(new Error('img')); }; im.src = u;
+    });
+  }
+
+  /* ---------------- الدخول ---------------- */
+  function login(why, edit) {
+    return D.user().then(function (u) {
+      if (u && !edit) return u;
+      var p = store('rfc_me') || {};
+      return new Promise(function (ok, no) {
+        var done = false;
+        var sh = U.sheet('<form class="rfc-login" novalidate onsubmit="return false"><div class="big">💬</div><h3>' + (edit ? 'إسمك و إيميلك' : 'قبل ما تحكي') + '</h3><p>' + esc(why) + '</p>' +
+          '<label class="rfi-lab">إسمك <small class="req">*</small></label><input class="rfi-in" name="name" maxlength="40" autocomplete="name" placeholder="مثلاً: أمين" value="' + esc(p.name || '') + '">' +
+          '<label class="rfi-lab">إيميلك <small class="req">*</small></label><input class="rfi-in" name="email" type="email" maxlength="100" autocomplete="email" dir="ltr" style="text-align:right" placeholder="you@gmail.com" value="' + esc(p.email || '') + '">' +
+          '<button class="rfi-btn pri" style="width:100%;margin-top:18px" data-go>' + (edit ? 'سجّل' : 'إبدا الدردشة') + '</button>' +
+          '<div class="rfc-note">🔒 الإيميل ما يظهرش لحد. يوصلك فيه إيميل كي يجاوبوك.</div></form>',
+          { grab: true, onClose: function () { if (!done) no(new Error('cancel')); } });
+        var f = $('form', sh.el).elements, go = $('[data-go]', sh.el);
+        function bad(n, m) { f[n].classList.remove('err'); void f[n].offsetWidth; f[n].classList.add('err'); f[n].focus(); toast(m, false); }
+        go.onclick = function () {
+          var name = f.name.value.trim().replace(/\s+/g, ' '), email = f.email.value.trim().toLowerCase();
+          if ((name.match(/[A-Za-z\u0600-\u06FF]/g) || []).length < 2 || /[0-9@<>{}]/.test(name)) return bad('name', 'اكتب إسمك (حروف برك)');
+          if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return bad('email', 'الإيميل موش صحيح');
+          go.disabled = true;
+          D.signIn({ name: name.slice(0, 40), email: email.slice(0, 100) }).then(function (u) {
+            done = true; store('rfc_on', 1); sh.close(); watch(); setTimeout(function () { ok(u); }, 420);
+          }).catch(function (e) {
+            go.disabled = false; console.error('[rf-chat]', e);
+            toast(/operation-not-allowed|admin-restricted/.test((e && e.code) || '') ? 'الدردشة موش مفعّلة مازال (Anonymous)' : 'ما نجمناش، ثبّت في الإنترنت و عاود', false);
+          });
+        };
+        $$('.rfi-in', sh.el).forEach(function (x) { x.addEventListener('input', function () { x.classList.remove('err'); }); x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go.onclick(); } }); });
+        setTimeout(function () { (p.name ? f.email : f.name).focus(); }, 350);
+      });
+    });
+  }
+
+  /* ---------------- شاشة المحادثة ---------------- */
+  function chatView(o) {
+    // o: { cid, role: 'v'|'o', chat, ad, me }
+    var me = o.me, c = o.chat, other = o.role === 'v' ? 'مولى الإعلان' : (c && c.vname) || 'زائر';
+    var title = (c && c.title) || (o.ad && o.ad.title) || '', thumb = (c && c.thumb) || (o.ad && o.ad.thumb) || '';
+    var price = o.ad ? U.priceTxt(o.ad, true) : '';
+    var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small></div></div>' +
+      '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.' : '…') + '</div></div>' +
+      '<div data-bell></div>' +
+      '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
+      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); } });
+    var el = sh.el; el.classList.add('rfc');
+    var scroll = $('.rfi-scroll', el); scroll.style.cssText = 'display:flex;flex-direction:column;overflow:hidden';
+    var list = $('[data-list]', el), inp = $('[data-in]', el), snd = $('[data-snd]', el), file = $('[data-file]', el), pending = [];
+    var exists = !!c, un = function () {};
+
+    function draw(msgs) {
+      if (!msgs.length && !pending.length) return;
+      var html = '', last = '';
+      msgs.forEach(function (m) {
+        var d = dayOf(m.at); if (d !== last) { html += '<div class="rfc-day">' + d + '</div>'; last = d; }
+        var md = m.media ? (m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls playsinline preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank" rel="noopener"><img alt="" loading="lazy" src="' + esc(m.media.url) + '"></a>') : '';
+        html += '<div class="rfc-m ' + (m.from === me.uid ? 'me' : 'them') + '">' + md + (m.t ? esc(m.t) : '') + '<time>' + hm(m.at) + '</time></div>';
+      });
+      pending.forEach(function (p) { html += '<div class="rfc-m me up" style="--p:' + Math.round(p.p * 100) + '%">' + (p.kind === 'video' ? '🎬 فيديو' : '📷 تصويرة') + ' قاعد يتبعث…<i></i></div>'; });
+      var atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      list.innerHTML = html;
+      if (atEnd || draw.first !== false) { list.scrollTop = list.scrollHeight; draw.first = false; }
+      $$('img,video', list).forEach(function (x) { x.addEventListener(x.tagName === 'IMG' ? 'load' : 'loadedmetadata', function () { if (atEnd) list.scrollTop = list.scrollHeight; }); });
+    }
+    var cache = [];
+    function listen() {
+      un = D.msgs(o.cid, function (m) {
+        cache = m; draw(m);
+        if (m.length && m[m.length - 1].from !== me.uid) D.touch(o.cid, o.role === 'v' ? { vRead: 1 } : { oRead: 1 }).catch(function () {});
+      }, function () {});
+    }
+    if (exists) { listen(); D.touch(o.cid, o.role === 'v' ? { vRead: 1 } : { oRead: 1 }).catch(function () {}); }
+
+    function ensure(text) {
+      if (exists) return Promise.resolve();
+      var a = o.ad;
+      return D.createChat(o.cid, { ad: a.id, vuid: me.uid, ouid: o.ouid || '', vname: (me.name || 'زائر').slice(0, 60), vphoto: (me.photo || '').slice(0, 500), vemail: me.email || '', title: (a.title || '').slice(0, 80), thumb: (a.thumb && a.thumb.length <= 60000 ? a.thumb : ''), lastText: text.slice(0, 120), lastFrom: me.uid, vRead: null, oRead: null })
+        .then(function () { exists = true; listen(); });
+    }
+    function after(text) {
+      return D.touch(o.cid, { lastAt: 1, lastFrom: me.uid, lastText: text.slice(0, 120) }).catch(function () {}).then(function () { D.notify(o.cid); bell(); });
+    }
+    function sendMsg(m, preview) {
+      return ensure(preview).then(function () { return D.send(o.cid, m); }).then(function () { return after(preview); });
+    }
+    function err(e) {
+      console.error('[rf-chat]', e);
+      toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا (إعلانك ولا الإعلان تنحّى).' : 'ما عندكش صلاحية على المحادثة هذي.') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
+    }
+    inp.oninput = function () { snd.disabled = !inp.value.trim(); inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
+    snd.onclick = function () {
+      var t = inp.value.trim(); if (!t) return;
+      inp.value = ''; inp.oninput(); inp.focus();
+      sendMsg({ from: me.uid, t: t.slice(0, 2000) }, t).catch(function (e) { inp.value = t; inp.oninput(); err(e); });
+    };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); snd.onclick(); } };
+    $('[data-att]', el).onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files[0]; file.value = ''; if (!f) return;
+      var vid = /^video\//.test(f.type);
+      if (vid && f.size > MAX_VID) return toast('الفيديو كبير برشا (أقصى حاجة ' + Math.round(MAX_VID / 1048576) + ' MB، يعني تقريباً 20-30 ثانية). صوّر فيديو أقصر.', false);
+      if (!vid && !/^image\//.test(f.type)) return toast('ابعث تصويرة ولا فيديو برك', false);
+      var p = { kind: vid ? 'video' : 'image', p: 0.03 }; pending.push(p); draw(cache);
+      (vid ? Promise.resolve({ blob: f }) : shrinkImg(f)).then(function (x) {
+        return D.upload(x.blob, function (v) { p.p = v; var b = $('.rfc-m.up', list); if (b) b.style.setProperty('--p', Math.round(v * 100) + '%'); }).then(function (r) {
+          var media = { url: r.url, type: r.type }; if (x.w) { media.w = x.w; media.h = x.h; }
+          return sendMsg({ from: me.uid, t: '', media: media }, vid ? '🎬 فيديو' : '📷 تصويرة');
+        });
+      }).catch(err).then(function () { pending.splice(pending.indexOf(p), 1); draw(cache); });
+    };
+    function bell() {
+      if (store('rfc_bell') || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+      if (Notification.permission === 'granted') { store('rfc_bell', 1); D.push(me.uid).catch(function () {}); return; }
+      if (Notification.permission === 'denied') return;
+      var b = $('[data-bell]', el); if (b.innerHTML) return;
+      b.innerHTML = '<div class="rfc-bell">🔔 تحب يوصلك إشعار كي يجاوبك؟<button>إيه</button></div>';
+      $('button', b).onclick = function () {
+        Notification.requestPermission().then(function (r) {
+          b.innerHTML = '';
+          if (r === 'granted') { store('rfc_bell', 1); D.push(me.uid).then(function () { toast('باهي! يوصلك إشعار كي يجاوبك 🔔'); }).catch(function () {}); }
+        });
+      };
+    }
+    setTimeout(function () { if (window.matchMedia('(pointer:fine)').matches) inp.focus(); }, 300);
+    return sh;
+  }
+
+  /* ---------------- صندوق الرسائل ---------------- */
+  var unWatch = null;
+  function unread(c, uid) { var mine = c.vuid === uid ? c.vRead : c.oRead; return c.lastFrom && c.lastFrom !== uid && (!mine || ms(mine) < ms(c.lastAt)); }
+  function watch() {
+    if (unWatch) return;
+    D.user().then(function (u) {
+      if (!u) return;
+      unWatch = D.mine(u.uid, function (all) { U.onInbox(all.filter(function (c) { return unread(c, u.uid); }).length); });
+    });
+  }
+  function inbox(onlyAd) {
+    return login('باش تشوف رسائلك').then(function (u) {
+      var sh = U.sheet('<div class="rfc-inbox"><h3>💬 رسائلي</h3><div class="rfc-me">👤 ' + esc(u.name) + ' · <span dir="ltr">' + esc(u.email) + '</span><button data-out>بدّل</button></div><div data-rows><div class="rfc-empty">…</div></div></div>', { grab: true, onClose: function () { un(); } });
+      var rows = $('[data-rows]', sh.el), cur = [];
+      var un = D.mine(u.uid, function (all) {
+        cur = all.filter(function (c) { return !onlyAd || c.ad === onlyAd; }).sort(function (a, b) { return ms(b.lastAt) - ms(a.lastAt); });
+        rows.innerHTML = cur.length ? cur.map(function (c, i) {
+          var own = c.ouid === u.uid, n = unread(c, u.uid);
+          return '<button class="rfc-row' + (n ? ' new' : '') + '" data-i="' + i + '">' + (c.thumb ? '<img alt="" src="' + esc(c.thumb) + '">' : '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">') +
+            '<div><b>' + esc(own ? c.vname || 'زائر' : c.title) + '<span class="rfc-who' + (own ? ' o' : '') + '">' + (own ? 'على إعلانك' : 'مولى الإعلان') + '</span></b><small>' + (own ? esc(c.title) + ' · ' : '') + esc(c.lastText || '') + '</small></div><em>' + (n ? 'جديد' : short(c.lastAt)) + '</em></button>';
+        }).join('') : '<div class="rfc-empty"><b>📭</b>' + (onlyAd ? 'ما جاتك حتى رسالة على الإعلان هذا مازال.<br>كي يبعثلك حد يوصلك إيميل و إشعار.' : 'ما عندك حتى محادثة مازال.') + '</div>';
+        $$('[data-i]', rows).forEach(function (b) { b.onclick = function () { var c = cur[+b.getAttribute('data-i')]; chatView({ cid: c.id, chat: c, me: u, role: c.ouid === u.uid ? 'o' : 'v' }); }; });
+      });
+      $('[data-out]', sh.el).onclick = function () { login('الرسائل الجديدة توصلك على الإيميل هذا', true).then(function (n) { $('.rfc-me', sh.el).firstChild.textContent = '👤 ' + n.name + ' · '; $('.rfc-me span', sh.el).textContent = n.email; D.saveMe && D.saveMe(n); }).catch(function () {}); };
+    }).catch(function () {});
+  }
+
+  /* ---------------- مداخل ---------------- */
+  function open(ad) {
+    return login('اكتب إسمك و إيميلك باش تحكي مع مولى الإعلان. كي يجاوبك يوصلك إيميل.').then(function (u) {
+      var cid = ad.id + '_' + u.uid;
+      return D.getChat(cid).then(function (c) { chatView({ cid: cid, chat: c, ad: ad, me: u, role: 'v', ouid: ad.ouid || '' }); });
+    }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش نحلّو الدردشة', false); });
+  }
+  function owner(ad, key) {
+    return login('باش تجاوب على الرسائل اللي جاتك على إعلانك').then(function () {
+      toast('لحظة…');
+      return D.claim(ad, key).then(function (r) {
+        if (!r || !r.ok) return toast(r && r.error === 'key' ? 'الرابط هذا موش صالح للإعلان' : 'ما نجمناش نثبتو الإعلان، عاود', false);
+        inbox(ad);
+      });
+    }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش، عاود', false); });
+  }
+  window.RFIMMO_CHAT = { open: open, inbox: function () { return inbox(); }, owner: owner, watch: watch };
+})();
