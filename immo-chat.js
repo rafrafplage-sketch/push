@@ -25,7 +25,7 @@
       });
       return _r;
     }
-    function me() { var u = auth && auth.currentUser, p = store('rfc_me'); return u && p && p.name && p.email ? { uid: u.uid, name: p.name, photo: '', email: p.email } : null; }
+    function me() { var u = auth && auth.currentUser, p = store('rfc_me'); return u && p && p.name && (p.email || p.owner) ? { uid: u.uid, name: p.name, photo: '', email: p.email || '', owner: !!p.owner } : null; }
     function row(s) { var d = s.data(); d.id = s.id; return d; }
     function post(path, body) {
       return auth.currentUser.getIdToken().then(function (t) {
@@ -94,7 +94,7 @@
     '.rfc-m.me{align-self:flex-end;background:#0077b6;color:#fff;border-bottom-left-radius:6px}.rfc-m.them{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-right-radius:6px}' +
     '.rfc-m time{display:block;font-size:11px;opacity:.7;margin-top:2px;text-align:left}.rfc-m img,.rfc-m video{display:block;max-width:100%!important;width:240px;max-height:320px;object-fit:cover;border-radius:12px!important;margin:2px 0 4px;background:#0002}' +
     '.rfc-m.up{opacity:.75}.rfc-m.up i{display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.4);margin-top:6px;overflow:hidden}.rfc-m.up i:after{content:"";display:block;height:100%;width:var(--p,5%);background:#fff;transition:width .2s}' +
-    '.rfc-day{align-self:center;font-size:12px;color:var(--mut);background:#fff;padding:3px 10px;border-radius:99px;margin:6px 0}.rfc-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 20px;font-size:15px}.rfc-empty b{display:block;font-size:40px;margin-bottom:8px}' +
+    '.rfc-day{align-self:center;font-size:12px;color:var(--mut);background:#fff;padding:3px 10px;border-radius:99px;margin:6px 0}.rfc-list>:first-child{margin-top:auto}.rfc-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 20px;font-size:15px}.rfc-empty b{display:block;font-size:40px;margin-bottom:8px}' +
     '.rfc-bell{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;font-size:13.5px;font-weight:700;color:#9a3412}.rfc-bell button{margin-inline-start:auto;padding:7px 12px!important;border-radius:10px!important;background:#f97316!important;color:#fff!important;font-weight:800;white-space:nowrap}' +
     '.rfc-bar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.rfc-bar textarea{flex:1;resize:none;min-height:46px;max-height:130px;padding:11px 14px!important;border-radius:22px!important;border:1.5px solid var(--line)!important;font:inherit;font-size:16px!important;background:#f8fafc!important;color:var(--ink)!important;outline:none;box-shadow:none!important;margin:0!important}' +
     '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}' +
@@ -163,11 +163,23 @@
       '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.' : '…') + '</div></div>' +
       '<div data-bell></div>' +
       '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
-      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); } });
+      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); } });
     var el = sh.el; el.classList.add('rfc');
     var scroll = $('.rfi-scroll', el); scroll.style.cssText = 'display:flex;flex-direction:column;overflow:hidden';
     var list = $('[data-list]', el), inp = $('[data-in]', el), snd = $('[data-snd]', el), file = $('[data-file]', el), pending = [];
     var exists = !!c, un = function () {};
+    // الكلافيي: الشاشة تتقصّ على قد اللي باين، و الرسائل يقعدو باينين لوطة
+    var vv = window.visualViewport, sht = $('.rfi-sheet', el);
+    function fit() {
+      if (!vv) return;
+      var h = Math.round(vv.height) + 'px';
+      el.style.top = Math.round(vv.offsetTop) + 'px'; el.style.bottom = 'auto'; el.style.height = h;
+      sht.style.height = h; sht.style.maxHeight = h; sht.style.minHeight = '0';
+      list.scrollTop = list.scrollHeight;
+    }
+    function kbOff() { if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } }
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+    inp.addEventListener('focus', function () { setTimeout(fit, 120); setTimeout(fit, 450); });
 
     function draw(msgs) {
       if (!msgs.length && !pending.length) return;
@@ -275,16 +287,20 @@
 
   /* ---------------- مداخل ---------------- */
   function open(ad) {
-    return login('اكتب إسمك و إيميلك باش تحكي مع مولى الإعلان. كي يجاوبك يوصلك إيميل.').then(function (u) {
+    var why = 'اكتب إسمك و إيميلك باش تحكي مع مولى الإعلان. كي يجاوبك يوصلك إيميل.';
+    return login(why).then(function (u) { return u.email ? u : login(why, true); }).then(function (u) {
       var cid = ad.id + '_' + u.uid;
       return D.getChat(cid).then(function (c) { chatView({ cid: cid, chat: c, ad: ad, me: u, role: 'v', ouid: ad.ouid || '' }); });
     }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش نحلّو الدردشة', false); });
   }
+  // مولى الإعلان: يدخل طول بالمفتاح متاعو، بلاش إسم و إيميل (الإيميل متاعو عندنا من الإعلان)
   function owner(ad, key) {
-    return login('باش تجاوب على الرسائل اللي جاتك على إعلانك').then(function () {
-      toast('لحظة…');
+    toast('لحظة…');
+    return D.user().then(function (u) { return u || D.signIn({ name: 'مولى الإعلان', email: '', owner: true }); }).then(function (u) {
       return D.claim(ad, key).then(function (r) {
         if (!r || !r.ok) return toast(r && r.error === 'key' ? 'الرابط هذا موش صالح للإعلان' : 'ما نجمناش نثبتو الإعلان، عاود', false);
+        store('rfc_on', 1);
+        if (window.Notification && Notification.permission !== 'denied') D.push(u.uid).then(function () { toast('🔔 يوصلك إشعار كي حد يبعثلك'); }).catch(function () {});
         inbox(ad);
       });
     }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش، عاود', false); });
