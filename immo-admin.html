@@ -116,6 +116,12 @@ textarea.in{min-height:110px;resize:vertical}
 <script type="module">
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
+// تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
+const ADMIN_VER = '7';
+fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
+  const m = /const ADMIN_VER = '(\d+)'/.exec(t);
+  if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
+}).catch(() => {});
 const ADMIN = 'bajioussema@gmail.com';
 const FIREBASE = {
   apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
@@ -147,6 +153,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     logout: () => A.signOut(auth),
     token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
     edits: async () => rows(await F.getDocs(F.query(F.collection(db, 'edits'), F.orderBy('created', 'desc'), F.limit(100)))),
+    setKey: (id, d) => F.setDoc(F.doc(db, 'adKeys', id), d),
     adKey: async (id) => { const s = await F.getDoc(F.doc(db, 'adKeys', id)); return s.exists() ? s.data() : null; },
     dropEdit: (id) => F.deleteDoc(F.doc(db, 'edits', id)),
     getMail: async () => { const s = await F.getDoc(F.doc(db, 'config', 'mail')); return s.exists() ? s.data().url || '' : ''; },
@@ -162,7 +169,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
       const { id, email, key, ...data } = { ...it, ...edits };
       if (key || email) b.set(F.doc(db, 'adKeys', it.id), { key: key || '', email: email || '' });
       Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
-      b.set(F.doc(db, 'ads', it.id), { ...data, nPhotos: ph.length || data.nPhotos, approvedAt: F.serverTimestamp(), featured: false, sold: false });
+      b.set(F.doc(db, 'ads', it.id), { ...data, nPhotos: ph.length || data.nPhotos, approvedAt: F.serverTimestamp(), featured: false, sold: false, chat: !!email });
       ph.forEach((p) => { b.set(F.doc(db, 'ads', it.id, 'photos', p.n), { d: p.d }); b.delete(F.doc(db, 'submissions', it.id, 'photos', p.n)); });
       b.delete(F.doc(db, 'submissions', it.id));
       await b.commit();
@@ -177,7 +184,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     },
     remove: async (id) => {
       const r = await F.getDocs(F.collection(db, 'ads', id, 'photos'));
-      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); b.delete(F.doc(db, 'adKeys', id)); await b.commit();
+      const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); b.delete(F.doc(db, 'adKeys', id)); b.delete(F.doc(db, 'fixes', id)); await b.commit();
     }
   };
 })();
@@ -270,6 +277,18 @@ $('adset').onclick = async () => {
   };
 };
 const REASONS = ['التصاور موش واضحة', 'المعلومات ناقصة', 'إعلان مكرّر', 'موش في رفراف', 'السوم موش معقول'];
+function newKey() { const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = crypto.getRandomValues(new Uint8Array(24)); return Array.from(a, (x) => c[x % 62]).join(''); }
+function fixShare(it, key, why, email) {
+  const link = PAGE_URL + '#edit-' + it.id + '-' + key;
+  const msg = 'سلام ' + (it.name || '') + '، إعلانك «' + it.title + '» في رفراف بلاج يستحق تصليح صغير قبل ما يتنشر:\n' + why + '\n\nصلّحو من هنا و يرجع يظهر طول:\n' + link;
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">🛠 طلب التصليح</h3><p style="color:var(--mut);margin:0 0 10px;font-size:14px">' +
+    (email ? '📧 تبعث إيميل لـ ' + esc(email) + '. ' : 'المعلن ما عندوش إيميل. ') + 'تنجم زادة تبعثلو الرابط في واتساب. كي يصلّح، الإعلان يرجع يظهر وحدو.</p>' +
+    '<textarea class="in" readonly style="min-height:120px;font-size:13px">' + esc(msg) + '</textarea></div>' +
+    '<div class="mfoot"><a class="btn wa" style="flex:1" target="_blank" href="https://wa.me/' + waNum(it.phone) + '?text=' + encodeURIComponent(msg) + '">واتساب</a><button class="btn gray" id="fx-copy">نسخ</button><button class="btn gray" id="fx-x">سكّر</button></div>';
+  $('modal').classList.add('on');
+  $('fx-copy').onclick = () => navigator.clipboard.writeText(msg).then(() => toast('تنسخ ✓'));
+  $('fx-x').onclick = closeModal;
+}
 function askReason(what) {
   return new Promise((ok) => {
     $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">' + what + '</h3><p style="color:var(--mut);margin:0 0 10px;font-size:14px">السبب يوصل للمعلن في الإيميل (اختياري)</p>' +
@@ -331,6 +350,8 @@ function draw() {
       '<div class="ph" data-view>' + (a.thumb ? '<img src="' + esc(a.thumb) + '" alt="">' : '') + (a.nPhotos > 1 ? '<span>📷 ' + a.nPhotos + '</span>' : '') + '</div>' +
       '<div><span class="tag" style="background:' + T[1] + '">' + T[0] + '</span>' +
         (a.featured ? '<span class="badge f">⭐ مميّز</span>' : '') + (a.sold ? '<span class="badge s">تكرا/تباع</span>' : '') +
+        (a.fix ? '<span class="badge s" style="background:#ffedd5;color:#9a3412">🛠 يستنّى تصليح</span>' : a.hidden ? '<span class="badge s">🙈 مخبّي</span>' : '') +
+        (!a.fix && a.fixedAt && Date.now() - (a.fixedAt.toMillis ? a.fixedAt.toMillis() : 0) < 3 * 864e5 ? '<span class="badge s" style="background:#dcfce7;color:#166534">✅ تصلّح ' + when(a.fixedAt) + '</span>' : '') +
         '<h3>' + esc(a.title) + '</h3>' +
         '<div class="price">' + price(a) + '</div>' +
         '<div class="meta"><span>📍 <b>' + esc(a.place || 'رفراف') + '</b></span>' + (a.rooms ? '<span>🛏 S+' + a.rooms + '</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
@@ -342,10 +363,13 @@ function draw() {
         ? '<button class="btn star' + (a.featured ? ' on' : '') + '" data-act="feat">⭐ مميّز</button>' +
           '<button class="btn gray sold' + (a.sold ? ' on' : '') + '" data-act="sold">' + (a.sold ? '↩︎ رجّعو' : '🔒 تكرا/تباع') + '</button>' +
           '<button class="btn gray" data-act="edit">✏️ بدّل</button>' +
+          '<button class="btn gray" data-act="fix">🛠 اطلب تصليح</button>' +
+          '<button class="btn gray" data-act="hide">' + (a.hidden ? '👁 ورّي' : '🙈 خبّي') + '</button>' +
           '<a class="btn gray" target="_blank" href="' + PAGE_URL + '#ad-' + esc(a.id) + '">↗︎</a>' +
           '<button class="btn no" data-act="del">🗑</button>'
         : '<button class="btn ok" data-act="ok">✓ انشر</button>' +
           '<button class="btn gray" data-act="edit">✏️ راجع و بدّل</button>' +
+          '<button class="btn gray" data-act="fix">🛠 اطلب تصليح</button>' +
           '<a class="btn wa" target="_blank" href="https://wa.me/' + waNum(a.phone) + '">واتساب</a>' +
           '<button class="btn no" data-act="no">✕ ارفض</button>') +
       '</div></div>';
@@ -366,6 +390,25 @@ async function act(k, it, b) {
     if (k === 'feat') { await api.update(it.id, { featured: !it.featured }); it.featured = !it.featured; toast(it.featured ? 'ولّى مميّز ⭐ (يطلع الأول)' : 'تنحّى من المميّز'); }
     if (k === 'sold') { await api.update(it.id, { sold: !it.sold }); it.sold = !it.sold; toast(it.sold ? 'تعلّم «تكرا/تباع»' : 'رجع متاح'); }
     if (k === 'edit') { b.disabled = false; return openEdit(it); }
+    if (k === 'hide') { const h = !it.hidden; const p = h ? { hidden: true } : { hidden: false, fix: false, fixWhy: undefined }; await api.update(it.id, p); Object.assign(it, p); toast(h ? 'تخبّى من الموقع 🙈' : 'رجع ظاهر 👁'); }
+    if (k === 'fix') {
+      const r = await askReason('اطلب تصليح'); if (!r) { b.disabled = false; return; }
+      const why = r.reason || 'راجع معلومات الإعلان';
+      let key, email = it.email || '';
+      if (S.tab === 'pending') {
+        key = it.key || newKey();
+        await api.approve(it, { key, hidden: true, fix: true, fixWhy: why });
+        S.pending = S.pending.filter((x) => x !== it); refreshLiveSoon();
+      } else {
+        const ak = await api.adKey(it.id).catch(() => null);
+        key = ak && ak.key; email = (ak && ak.email) || '';
+        if (!key) { key = newKey(); await api.setKey(it.id, { key, email }); }
+        await api.update(it.id, { hidden: true, fix: true, fixWhy: why }); Object.assign(it, { hidden: true, fix: true, fixWhy: why });
+      }
+      toast('تخبّى و تبعث طلب التصليح 🛠');
+      if (email) mailTo('fix', email, it, { key, reason: why });
+      fixShare(it, key, why, email);
+    }
     draw();
   } catch (e) { console.error(e); toast('خطأ: ' + (e.code || e.message), true); b.disabled = false; }
 }
