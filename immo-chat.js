@@ -85,6 +85,7 @@
       },
       notify: function (cid) { return post('/notify', { chat: cid }).catch(function () {}); },
       claim: function (ad, key) { return post('/claim', { ad: ad, key: key }); },
+      pushtest: function () { return post('/pushtest', {}); },
       ownerMail: function (ad, email) { return post('/ownermail', { ad: ad, email: email }); }
     };
   })();
@@ -318,7 +319,21 @@
   // زر واضح باش الإشعارات توصل حتى و الموقع مسكّر
   function pbar(box, u) {
     if (!box || !('Notification' in window) || !('serviceWorker' in navigator)) return;
-    if (Notification.permission === 'granted' && store('rfc_push') === u.uid) return;
+    if (Notification.permission === 'granted' && store('rfc_push') === u.uid) {
+      box.innerHTML = '<div class="rfc-bell" style="background:#f0f9ff;border-color:#bae6fd;color:#075985">🔔 الإشعارات مفعّلة<button style="background:#0284c7">🧪 جرّب</button></div>';
+      $('button', box).onclick = function () {
+        var bt = this; bt.disabled = true;
+        D.push(u.uid).then(function () { return navigator.serviceWorker.getRegistration('/'); }).then(function (reg) {
+          var sw = reg && (reg.active || reg.waiting || reg.installing), name = sw ? sw.scriptURL.split('/').pop() : 'none';
+          if (!/firebase-messaging-sw/.test(name)) toast('⚠️ service worker: ' + name, false);
+          return D.pushtest();
+        }).then(function (r) {
+          if (r && r.ok) toast('سكّر الموقع توّا 👋 بعد 20 ثانية يجيك إشعار تجربة (' + r.tokens + ')');
+          else toast(r && r.error === 'wait' ? 'استنى دقيقة و عاود' : 'ما نجمناش: ' + ((r && r.error) || ''), false);
+        }).catch(function (e) { toast('ما نجمناش: ' + ((e && (e.code || e.message)) || ''), false); }).then(function () { bt.disabled = false; });
+      };
+      return;
+    }
     box.innerHTML = '<div class="rfc-bell">🔔 باش توصلك الرسائل حتى و الموقع مسكّر<button>فعّل الإشعارات</button></div>';
     $('button', box).onclick = function () {
       if (Notification.permission === 'denied') return toast('الإشعارات مسكّرة للموقع: حلّها من إعدادات المتصفح (🔒 جنب العنوان)', false);
