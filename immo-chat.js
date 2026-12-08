@@ -343,7 +343,8 @@
     if (mk) return owner(ad.id, mk.k);
     return login(why).then(function (u) { return u.email ? u : login(why, true); }).then(function (u) {
       // نفس الإيميل متاع الإعلان؟ نبعثولو رابط رسائلو على الإيميل
-      return (D.ownerMail ? D.ownerMail(ad.id, u.email) : Promise.resolve(null)).catch(function () { return null; }).then(function (r) {
+      return (D.ownerMail ? D.ownerMail(ad.id, u.email) : Promise.resolve(null)).catch(function (e) { return { ok: false, error: 'net ' + ((e && e.message) || '') }; }).then(function (r) {
+        if (r && r.ok === false) toast('⚠️ ownermail: ' + (r.error || '?'), false);
         if (!r || !r.owner) return u;
         var sh = U.sheet('<div class="rfc-login"><div class="big">🔑</div><h3>هذا إعلانك!</h3><p>' + (r.sent ? 'بعثنالك رابط على <b dir="ltr">' + esc(u.email) + '</b>. حلّو من الإيميل باش تدخل لرسائل إعلانك و تجاوب.' : 'بعثنالك الرابط قبل شوية على الإيميل متاعك. شوف في Inbox ولا Spam.') + '</p><button class="rfi-btn pri" style="width:100%;margin-top:14px" data-x>باهي</button></div>', { grab: true });
         $('[data-x]', sh.el).onclick = function () { sh.close(); };
