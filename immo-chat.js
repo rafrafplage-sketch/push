@@ -85,7 +85,8 @@
 
   /* ---------------- CSS ---------------- */
   var css = document.createElement('style');
-  css.textContent = '.rfc-login{padding:26px 22px 30px;text-align:center}.rfc-login .big{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:36px}.rfc-login h3{margin:0 0 6px;font-size:22px;font-weight:800}.rfc-login p{margin:0 0 20px;color:var(--mut);font-size:15px}' +
+  css.textContent = '.rfc-pop{position:fixed;top:10px;left:50%;z-index:2147483600;transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);width:min(94vw,420px);display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:18px;background:#fff;color:#0b2239;box-shadow:0 14px 36px -10px rgba(2,30,60,.45);font-family:Tajawal,system-ui,sans-serif;text-align:right;direction:rtl;cursor:pointer}.rfc-pop.on{transform:translate(-50%,0)}.rfc-pop .av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-weight:800;font-size:19px;position:relative}.rfc-pop .av:after{content:"💬";position:absolute;bottom:-4px;left:-4px;font-size:14px}.rfc-pop .tx{flex:1;min-width:0}.rfc-pop b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-pop small{display:block;font-size:13.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-pop i{font-style:normal;color:#94a3b8;padding:4px 6px}' +
+    '.rfc-login{padding:26px 22px 30px;text-align:center}.rfc-login .big{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:36px}.rfc-login h3{margin:0 0 6px;font-size:22px;font-weight:800}.rfc-login p{margin:0 0 20px;color:var(--mut);font-size:15px}' +
     '.rfc-lb{width:100%;display:flex!important;align-items:center;justify-content:center;gap:10px;padding:14px!important;border-radius:16px!important;font-weight:800!important;font-size:16px;margin-top:10px;border:1.5px solid var(--line)!important;background:#fff!important;color:var(--ink)!important}.rfc-lb.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfc-lb:disabled{opacity:.6}' +
     '.rfc-note{margin-top:16px;font-size:13px;color:var(--mut)}.rfc-warn{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;text-align:right}' +
     '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}' +
@@ -163,7 +164,8 @@
       '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.<br><small style="display:block;margin-top:10px;font-size:12px">🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</small>' : '…') + '</div></div>' +
       '<div data-bell></div>' +
       '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
-      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); } });
+      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); if (curCid === o.cid) curCid = ''; } });
+    curCid = o.cid;
     var el = sh.el; el.classList.add('rfc');
     var scroll = $('.rfi-scroll', el); scroll.style.cssText = 'display:flex;flex-direction:column;overflow:hidden';
     var list = $('[data-list]', el), inp = $('[data-in]', el), snd = $('[data-snd]', el), file = $('[data-file]', el), pending = [];
@@ -181,7 +183,10 @@
     if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
     inp.addEventListener('focus', function () { setTimeout(fit, 120); setTimeout(fit, 450); });
 
+    var nSeen = -1;
     function draw(msgs) {
+      if (nSeen >= 0 && msgs.length > nSeen && msgs[msgs.length - 1].from !== me.uid) ding(true);
+      nSeen = msgs.length;
       if (!msgs.length && !pending.length) return;
       var html = '', last = '';
       msgs.forEach(function (m) {
@@ -260,12 +265,48 @@
 
   /* ---------------- صندوق الرسائل ---------------- */
   var unWatch = null;
+  /* ---------------- تنبيه كيما مسنجر: صوت + هزّة + بانر الفوق ---------------- */
+  var AC = null, curCid = '', seen = null, baseTitle = document.title;
+  function unlock() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+  ['touchstart', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+  function ding(soft) {
+    try {
+      if (!AC) return; var t = AC.currentTime;
+      (soft ? [[990, 0]] : [[880, 0], [1320, 0.13]]).forEach(function (n) {
+        var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t + n[1]); g.gain.exponentialRampToValueAtTime(soft ? 0.12 : 0.3, t + n[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.35);
+        o.connect(g); g.connect(AC.destination); o.start(t + n[1]); o.stop(t + n[1] + 0.4);
+      });
+    } catch (e) {}
+    if (!soft && navigator.vibrate) try { navigator.vibrate([70, 50, 70]); } catch (e) {}
+  }
+  function pop(c, u) {
+    var old = document.querySelector('.rfc-pop'); if (old) old.remove();
+    var who = c.vuid === u.uid ? 'مولى الإعلان' : (c.vname || 'زائر');
+    var el = U.h('<button type="button" class="rfc-pop"><span class="av">' + esc(who.charAt(0)) + '</span><span class="tx"><b>' + esc(who) + ' · ' + esc((c.title || '').slice(0, 40)) + '</b><small>' + esc(c.lastText || '📷 تصويرة') + '</small></span><i>✕</i></button>');
+    document.body.appendChild(el);
+    el.onclick = function (e) { el.remove(); if (e.target.tagName !== 'I') chatView({ cid: c.id, chat: c, me: u, role: c.ouid === u.uid ? 'o' : 'v' }); };
+    setTimeout(function () { el.classList.add('on'); }, 20);
+    setTimeout(function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 400); }, 7000);
+  }
+  function onChats(all, u) {
+    var n = all.filter(function (c) { return unread(c, u.uid); }).length;
+    U.onInbox(n);
+    document.title = (n ? '(' + n + ') ' : '') + baseTitle.replace(/^\(\d+\) /, '');
+    var first = !seen; seen = seen || {};
+    all.forEach(function (c) {
+      var t = ms(c.lastAt), was = seen[c.id]; seen[c.id] = t;
+      if (first || !t || (was && t <= was) || c.lastFrom === u.uid) return;
+      if (c.id === curCid && !document.hidden) return;   // المحادثة محلولة: الصوت الخفيف يجي من داخلها
+      ding(); pop(c, u);
+    });
+  }
   function unread(c, uid) { var mine = c.vuid === uid ? c.vRead : c.oRead; return c.lastFrom && c.lastFrom !== uid && (!mine || ms(mine) < ms(c.lastAt)); }
   function watch() {
     if (unWatch) return;
     D.user().then(function (u) {
       if (!u) return;
-      unWatch = D.mine(u.uid, function (all) { U.onInbox(all.filter(function (c) { return unread(c, u.uid); }).length); });
+      unWatch = D.mine(u.uid, function (all) { onChats(all, u); });
     });
   }
   function inbox(onlyAd) {
@@ -299,7 +340,7 @@
     return D.user().then(function (u) { return u || D.signIn({ name: 'مولى الإعلان', email: '', owner: true }); }).then(function (u) {
       return D.claim(ad, key).then(function (r) {
         if (!r || !r.ok) return toast(r && r.error === 'key' ? 'الرابط هذا موش صالح للإعلان' : 'ما نجمناش نثبتو الإعلان، عاود', false);
-        store('rfc_on', 1);
+        store('rfc_on', 1); watch();
         if (window.Notification && Notification.permission !== 'denied') D.push(u.uid).then(function () { toast('🔔 يوصلك إشعار كي حد يبعثلك'); }).catch(function () {});
         inbox(ad);
       });
