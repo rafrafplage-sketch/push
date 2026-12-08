@@ -310,7 +310,15 @@
     });
   }
   function inbox(onlyAd) {
-    return login('باش تشوف رسائلك').then(function (u) {
+    // مولى إعلان (عندو مفاتيح في «إعلاناتي») يدخل طول بلاش إسم و إيميل
+    var keys = (store('rfi_mine') || []).filter(function (m) { return m.k; }).slice(0, 10);
+    var pre = D.user().then(function (u) {
+      if (u || !keys.length) return u;
+      return D.signIn({ name: 'مولى الإعلان', email: '', owner: true }).then(function (u2) {
+        return Promise.all(keys.map(function (m) { return D.claim(m.id, m.k).catch(function () { return null; }); })).then(function () { store('rfc_on', 1); watch(); return u2; });
+      });
+    });
+    return pre.then(function () { return login('باش تشوف رسائلك'); }).then(function (u) {
       var sh = U.sheet('<div class="rfc-inbox"><h3>💬 رسائلي</h3><div class="rfc-me">👤 ' + esc(u.name) + ' · <span dir="ltr">' + esc(u.email) + '</span><button data-out>بدّل</button></div><div data-rows><div class="rfc-empty">…</div></div></div>', { grab: true, onClose: function () { un(); } });
       var rows = $('[data-rows]', sh.el), cur = [];
       var un = D.mine(u.uid, function (all) {
