@@ -254,14 +254,14 @@
     };
     function bell() {
       if (store('rfc_bell') || !('Notification' in window) || !('serviceWorker' in navigator)) return;
-      if (Notification.permission === 'granted') { store('rfc_bell', 1); D.push(me.uid).catch(function () {}); return; }
+      if (Notification.permission === 'granted') { store('rfc_bell', 1); D.push(me.uid).then(function () { store('rfc_push', me.uid); }).catch(function () {}); return; }
       if (Notification.permission === 'denied') return;
       var b = $('[data-bell]', el); if (b.innerHTML) return;
       b.innerHTML = '<div class="rfc-bell">🔔 تحب يوصلك إشعار كي يجاوبك؟<button>إيه</button></div>';
       $('button', b).onclick = function () {
         Notification.requestPermission().then(function (r) {
           b.innerHTML = '';
-          if (r === 'granted') { store('rfc_bell', 1); D.push(me.uid).then(function () { toast('باهي! يوصلك إشعار كي يجاوبك 🔔'); }).catch(function () {}); }
+          if (r === 'granted') { store('rfc_bell', 1); D.push(me.uid).then(function () { store('rfc_push', me.uid); toast('باهي! يوصلك إشعار كي يجاوبك 🔔'); }).catch(function () {}); }
         });
       };
     }
@@ -315,6 +315,19 @@
       unWatch = D.mine(u.uid, function (all) { onChats(all, u); });
     });
   }
+  // زر واضح باش الإشعارات توصل حتى و الموقع مسكّر
+  function pbar(box, u) {
+    if (!box || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+    if (Notification.permission === 'granted' && store('rfc_push') === u.uid) return;
+    box.innerHTML = '<div class="rfc-bell">🔔 باش توصلك الرسائل حتى و الموقع مسكّر<button>فعّل الإشعارات</button></div>';
+    $('button', box).onclick = function () {
+      if (Notification.permission === 'denied') return toast('الإشعارات مسكّرة للموقع: حلّها من إعدادات المتصفح (🔒 جنب العنوان)', false);
+      Notification.requestPermission().then(function (r) {
+        if (r !== 'granted') return toast('ما قبلتش الإشعارات', false);
+        return D.push(u.uid).then(function () { store('rfc_push', u.uid); box.innerHTML = ''; toast('✅ توّا توصلك الرسائل حتى و الموقع مسكّر'); });
+      }).catch(function (e) { toast('ما نجمناش نفعّلو الإشعارات: ' + ((e && (e.code || e.message)) || ''), false); });
+    };
+  }
   function inbox(onlyAd) {
     // مولى إعلان (عندو مفاتيح في «إعلاناتي») يدخل طول بلاش إسم و إيميل
     var keys = (store('rfi_mine') || []).filter(function (m) { return m.k; }).slice(0, 10);
@@ -325,7 +338,7 @@
       });
     });
     return pre.then(function () { return login('باش تشوف رسائلك'); }).then(function (u) {
-      var sh = U.sheet('<div class="rfc-inbox"><h3>💬 رسائلي</h3><div class="rfc-me">👤 ' + esc(u.name) + ' · <span dir="ltr">' + esc(u.email) + '</span><button data-out>بدّل</button></div><div data-rows><div class="rfc-empty">…</div></div></div>', { grab: true, onClose: function () { un(); } });
+      var sh = U.sheet('<div class="rfc-inbox"><h3>💬 رسائلي</h3><div class="rfc-me">👤 ' + esc(u.name) + ' · <span dir="ltr">' + esc(u.email) + '</span><button data-out>بدّل</button></div><div data-pbar></div><div data-rows><div class="rfc-empty">…</div></div></div>', { grab: true, onClose: function () { un(); } });
       var rows = $('[data-rows]', sh.el), cur = [];
       var un = D.mine(u.uid, function (all) {
         cur = all.filter(function (c) { return !onlyAd || c.ad === onlyAd; }).sort(function (a, b) { return ms(b.lastAt) - ms(a.lastAt); });
@@ -336,6 +349,7 @@
         }).join('') : '<div class="rfc-empty"><b>📭</b>' + (onlyAd ? 'ما جاتك حتى رسالة على الإعلان هذا مازال.<br>كي يبعثلك حد يوصلك إيميل و إشعار.' : 'ما عندك حتى محادثة مازال.') + '</div>';
         $$('[data-i]', rows).forEach(function (b) { b.onclick = function () { var c = cur[+b.getAttribute('data-i')]; chatView({ cid: c.id, chat: c, me: u, role: c.ouid === u.uid ? 'o' : 'v' }); }; });
       });
+      pbar($('[data-pbar]', sh.el), u);
       $('[data-out]', sh.el).onclick = function () { login('الرسائل الجديدة توصلك على الإيميل هذا', true).then(function (n) { $('.rfc-me', sh.el).firstChild.textContent = '👤 ' + n.name + ' · '; $('.rfc-me span', sh.el).textContent = n.email; D.saveMe && D.saveMe(n); }).catch(function () {}); };
     }).catch(function () {});
   }
@@ -367,7 +381,7 @@
       return D.claim(ad, key).then(function (r) {
         if (!r || !r.ok) return toast(r && r.error === 'key' ? 'الرابط هذا موش صالح للإعلان' : 'ما نجمناش نثبتو الإعلان، عاود', false);
         store('rfc_on', 1); watch();
-        if (window.Notification && Notification.permission !== 'denied') D.push(u.uid).then(function () { toast('🔔 يوصلك إشعار كي حد يبعثلك'); }).catch(function () {});
+        if (window.Notification && Notification.permission !== 'denied') D.push(u.uid).then(function () { store('rfc_push', u.uid); toast('🔔 يوصلك إشعار كي حد يبعثلك'); }).catch(function () {});
         inbox(ad);
       });
     }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش، عاود', false); });
