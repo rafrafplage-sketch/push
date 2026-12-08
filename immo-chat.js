@@ -79,7 +79,8 @@
         });
       },
       notify: function (cid) { return post('/notify', { chat: cid }).catch(function () {}); },
-      claim: function (ad, key) { return post('/claim', { ad: ad, key: key }); }
+      claim: function (ad, key) { return post('/claim', { ad: ad, key: key }); },
+      ownerMail: function (ad, email) { return post('/ownermail', { ad: ad, email: email }); }
     };
   })();
 
@@ -337,7 +338,18 @@
   /* ---------------- مداخل ---------------- */
   function open(ad) {
     var why = 'اكتب إسمك و إيميلك باش تحكي مع مولى الإعلان. كي يجاوبك يوصلك إيميل.';
+    // هذا إعلانو (عندو المفتاح في «إعلاناتي»): يحل رسائلو مش دردشة مع روحو
+    var mk = (store('rfi_mine') || []).filter(function (m) { return m.id === ad.id && m.k; })[0];
+    if (mk) return owner(ad.id, mk.k);
     return login(why).then(function (u) { return u.email ? u : login(why, true); }).then(function (u) {
+      // نفس الإيميل متاع الإعلان؟ نبعثولو رابط رسائلو على الإيميل
+      return (D.ownerMail ? D.ownerMail(ad.id, u.email) : Promise.resolve(null)).catch(function () { return null; }).then(function (r) {
+        if (!r || !r.owner) return u;
+        var sh = U.sheet('<div class="rfc-login"><div class="big">🔑</div><h3>هذا إعلانك!</h3><p>' + (r.sent ? 'بعثنالك رابط على <b dir="ltr">' + esc(u.email) + '</b>. حلّو من الإيميل باش تدخل لرسائل إعلانك و تجاوب.' : 'بعثنالك الرابط قبل شوية على الإيميل متاعك. شوف في Inbox ولا Spam.') + '</p><button class="rfi-btn pri" style="width:100%;margin-top:14px" data-x>باهي</button></div>', { grab: true });
+        $('[data-x]', sh.el).onclick = function () { sh.close(); };
+        throw new Error('cancel');
+      });
+    }).then(function (u) {
       var cid = ad.id + '_' + u.uid;
       return D.getChat(cid).then(function (c) { chatView({ cid: cid, chat: c, ad: ad, me: u, role: 'v', ouid: ad.ouid || '' }); });
     }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش نحلّو الدردشة', false); });
