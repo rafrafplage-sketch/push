@@ -21,6 +21,27 @@ function pnTrack(nid, kind) {
   }).catch(function () {});
 }
 
+// رسائل الدردشة: نوريو الإشعار ديما، حتى و الموقع محلول (Firebase يخبّيه كي تكون صفحة من الموقع قدّامك)
+self.addEventListener('push', function (event) {
+  var j = null;
+  try { j = event.data && event.data.json(); } catch (e) {}
+  var d = (j && j.data) || {};
+  if (d.kind !== 'chat') return;
+  event.stopImmediatePropagation();
+  var n = (j && j.notification) || {};
+  var link = d.url || (j.fcmOptions && j.fcmOptions.link) || PN_CONFIG.siteUrl;
+  event.waitUntil(self.registration.showNotification(n.title || d.title || '💬 رسالة جديدة', {
+    body: n.body || d.body || '',
+    icon: n.icon || d.icon || undefined,
+    badge: n.badge || undefined,
+    dir: 'rtl', lang: 'ar',
+    tag: n.tag || d.tag || 'chat',
+    renotify: true,
+    vibrate: [120, 60, 120],
+    data: { FCM_MSG: { data: d, fcmOptions: { link: link } } }
+  }));
+});
+
 // وصول الإشعار (لا يمنع Firebase من عرضه)
 self.addEventListener('push', function (event) {
   var nid = '';
