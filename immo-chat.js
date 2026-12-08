@@ -64,6 +64,11 @@
           return import(U.FB + 'firebase-messaging.js').then(function (M) { return M.getToken(M.getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg }); });
         }).then(function (t) {
           if (!t) throw new Error('token');
+          // نفس الاشتراك: إشعارات الرسائل + أخبار الموقع (قائمة المشتركين في لوحة push)
+          var ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          var ls = function (v) { try { if (v) localStorage.setItem('pn_fs', v); return localStorage.getItem('pn_fs'); } catch (e) { return ''; } };
+          if (ls() !== t) F.setDoc(F.doc(db, 'subscribers', t), { created: F.serverTimestamp(), platform: ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop'), lang: (navigator.language || '').slice(0, 10), src: 'immo-chat' })
+            .then(function () { ls(t); }, function (e) { if (e && e.code === 'permission-denied') ls(t); });
           return F.setDoc(F.doc(db, 'pushTokens', uid), { t: F.arrayUnion(t), at: F.serverTimestamp() }, { merge: true });
         });
       },
