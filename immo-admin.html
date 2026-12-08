@@ -120,7 +120,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '11';
+const ADMIN_VER = '12';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -236,9 +236,18 @@ $('mailset').onclick = async () => {
   const cur = await mailUrl();
   $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">📧 الإيميلات</h3><p style="color:var(--mut);margin:0;font-size:14px">الصق هنا رابط السكريبت (Web app URL) اللي يبدا بـ https://script.google.com/</p>' +
     '<label>رابط السكريبت</label><input class="in" id="ms-url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(cur) + '"><div id="ms-msg" style="margin-top:10px;font-size:14px;font-weight:700"></div></div>' +
-    '<div class="mfoot"><button class="btn ok" id="ms-save">💾 سجّل و جرّب</button><button class="btn gray" id="ms-chat">💬 جرّب إيميل الدردشة</button><button class="btn gray" id="ms-x">رجوع</button></div>';
+    '<div class="mfoot"><button class="btn ok" id="ms-save">💾 سجّل و جرّب</button><button class="btn gray" id="ms-chat">💬 جرّب إيميل الدردشة</button><button class="btn gray" id="ms-log">📜 آخر الإشعارات</button><button class="btn gray" id="ms-x">رجوع</button></div>';
   $('modal').classList.add('on');
   $('ms-x').onclick = closeModal;
+  $('ms-log').onclick = async () => {
+    const m = $('ms-msg'); m.style.color = ''; m.textContent = '…';
+    const ERR = { 'no-email': 'ما عندوش إيميل', wait: 'تبعثلو إيميل قبل أقل من 10 دقايق', auth: 'كلمة السر موش نفسها (MAIL_SECRET / CHAT_SECRET)', 'no-MAIL_SECRET': 'ما فماش MAIL_SECRET', 'no-script-url': 'رابط السكريبت ناقص' };
+    try {
+      const r = await fetch(CHAT_API + '/maillog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: await api.token() }) });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error || r.status);
+      m.innerHTML = j.log.length ? '<div style="max-height:45vh;overflow:auto;text-align:right">' + j.log.map((x) => '<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13px"><b>' + esc(x.dir) + '</b> · ' + esc(x.title) + '<br>' + new Date(x.at).toLocaleString('fr-TN') + ' · 📧 ' + esc(x.to || '—') + ' ' + (x.mail ? '<span style="color:var(--ok)">✅ تبعث</span>' : '<span style="color:var(--bad)">❌ ' + esc(ERR[x.err] || x.err || 'ما تبعثش') + '</span>') + ' · 🔔 ' + (x.push || 0) + '</div>').join('') + '</div>' : 'مازال ما فماش رسائل من بعد ما تحط الـ Worker الجديد.';
+    } catch (e) { m.style.color = 'var(--bad)'; m.textContent = '⚠️ ' + e.message; }
+  };
   $('ms-chat').onclick = async () => {
     const m = $('ms-msg'); $('ms-chat').disabled = true; m.style.color = ''; m.textContent = 'قاعد نجرّب إيميل الدردشة…';
     const WHY = { auth: 'كلمة السر موش نفسها: MAIL_SECRET في Cloudflare لازم تكون نفس CHAT_SECRET في Apps Script (حرف بحرف، بلاش مسافات).', 'no-MAIL_SECRET': 'ما فماش MAIL_SECRET في الـ Worker rafraf-chat.', 'no-script-url': 'رابط السكريبت موش مسجّل.', admin: 'لازم تدخل بحساب الأدمين.', 'script-200-html': 'السكريبت القديم: في Apps Script اعمل Deploy ← Manage deployments ← ✏️ ← New version.' };
