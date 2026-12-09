@@ -120,7 +120,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '12';
+const ADMIN_VER = '13';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -199,6 +199,16 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     remove: async (id) => {
       const r = await F.getDocs(F.collection(db, 'ads', id, 'photos'));
       const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); b.delete(F.doc(db, 'adKeys', id)); b.delete(F.doc(db, 'fixes', id)); await b.commit();
+      // الدردشات متاع الإعلان تتفسخ معاه
+      const cs = await F.getDocs(F.query(F.collection(db, 'chats'), F.where('ad', '==', id)));
+      for (const c of cs.docs) { try { await api.delChat(c.id); } catch (e) { console.warn('delChat', e); } }
+    },
+    // دردشات إعلانات تفسخت قبل: نفسخوهم
+    cleanChats: async (list) => {
+      const ads = {}, gone = [];
+      for (const c of list) { if (!(c.ad in ads)) ads[c.ad] = (await F.getDoc(F.doc(db, 'ads', c.ad))).exists(); if (!ads[c.ad]) gone.push(c); }
+      for (const c of gone) { try { await api.delChat(c.id); } catch (e) {} }
+      return gone.length;
     }
   };
 })();
@@ -366,7 +376,7 @@ async function refresh() {
     const [p, l, e] = await Promise.all([api.pending(), api.live(), api.edits()]);
     S.pending = p; S.live = l; S.edits = e; draw();
     if (api.bans) api.bans().then((b) => { S.banned = new Set(b.map((x) => x.id)); draw(); }).catch(() => {});
-    if (api.chats) api.chats().then((c) => { S.chats = c; draw(); }).catch((e) => { console.warn('chats', e); S.chatsErr = e.code || e.message; });
+    if (api.chats) api.chats().then(async (c) => { S.chats = c; draw(); const n = api.cleanChats ? await api.cleanChats(c).catch(() => 0) : 0; if (n) { S.chats = await api.chats(); draw(); toast('🧹 تفسخو ' + n + ' دردشات متاع إعلانات مفسوخة'); } }).catch((e) => { console.warn('chats', e); S.chatsErr = e.code || e.message; });
   } catch (e) {
     console.error(e);
     $('list').innerHTML = '<div class="empty"><div>⚠️</div><b>خطأ: ' + esc(e.code || e.message) + '</b>' +
@@ -576,6 +586,7 @@ async function openChat(c) {
   try {
     const ms = await api.msgs(c.id), box = $('cmsgs');
     box.innerHTML = ms.length ? ms.map((m) => {
+      if (m.media && m.media.url) m.media.url = m.media.url.replace('.bajioussema.workers.dev', '.rafraf.workers.dev');
       const v = m.from === c.vuid, md = m.media ? (m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank"><img src="' + esc(m.media.url) + '" alt=""></a>') : '';
       return '<div class="cm ' + (v ? 'v' : 'o') + '">' + md + esc(m.t || '') + '<small>' + (v ? '👤 ' + esc(c.vname || 'زائر') : '🏠 مولى الإعلان') + ' · ' + cwhen(m.at) + '</small></div>';
     }).join('') : '<div class="empty" style="padding:20px">ما فماش رسائل</div>';
