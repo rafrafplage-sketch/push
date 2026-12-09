@@ -8,7 +8,7 @@
   var U = window.RFIMMO_UI, $ = U.$, $$ = U.$$, h = U.h, esc = U.esc, ic = U.ic, toast = U.toast, store = U.store;
   var WORKER = window.RFIMMO_CHAT_API || 'https://rafraf-chat.rafraf.workers.dev';
   var VAPID = 'BHkSCkbMYUqgVV-SsIeDsP9OZLicPRaaG-hNkrcpQxnxVgvVpSCuiu5B6T0-x5gaz24U6CJZD6TvyvCI2IdN8Vw';
-  var MAX_VID = 24 * 1024 * 1024;
+  var MAX_VID = 100 * 1024 * 1024;
   var SEND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
   var CLIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
 
@@ -43,6 +43,13 @@
       getChat: function (cid) { return ready().then(function () { return F.getDoc(F.doc(db, 'chats', cid)); }).then(function (s) { return s.exists() ? row(s) : null; }).catch(function (e) { if (e.code === 'permission-denied') return null; throw e; }); },
       createChat: function (cid, d) { return ready().then(function () { d.created = d.lastAt = F.serverTimestamp(); return F.setDoc(F.doc(db, 'chats', cid), d); }); },
       touch: function (cid, p) { return ready().then(function () { if (p.lastAt) p.lastAt = F.serverTimestamp(); ['vRead', 'oRead'].forEach(function (k) { if (p[k]) p[k] = F.serverTimestamp(); }); return F.updateDoc(F.doc(db, 'chats', cid), p); }); },
+      // متصل / يكتب: presence/{uid} {at, off, typ}
+      pres: function (off, typ) { return ready().then(function () { var u = auth.currentUser; if (!u) return; return F.setDoc(F.doc(db, 'presence', u.uid), { at: F.serverTimestamp(), off: !!off, typ: typ || '' }); }); },
+      watchPres: function (uid, cb) {
+        var un = function () {}, dead = false;
+        ready().then(function () { if (!dead) un = F.onSnapshot(F.doc(db, 'presence', uid), function (d) { var x = d.data(); cb(x ? { at: x.at && x.at.toMillis ? x.at.toMillis() : 0, off: !!x.off, typ: x.typ || '' } : null); }, function () {}); });
+        return function () { dead = true; un(); };
+      },
       msgs: function (cid, cb, err) {
         var un = function () {};
         ready().then(function () { un = F.onSnapshot(F.query(F.collection(db, 'chats', cid, 'msgs'), F.orderBy('at'), F.limitToLast(200)), function (r) { cb(r.docs.map(row)); }, err); });
@@ -73,14 +80,29 @@
         });
       },
       upload: function (blob, prog) {
-        return auth.currentUser.getIdToken().then(function (t) {
+        // فيديو كبير: نقسموه أجزاء ≤ 20MB (كل جزء يتعاود وحدو كان الإنترنت قصّت)
+        var of = Math.max(1, Math.ceil(blob.size / (20 * 1024 * 1024))), PS = Math.ceil(blob.size / of);
+        function one(t, body, q, base) {
           return new Promise(function (ok, no) {
-            var x = new XMLHttpRequest(); x.open('POST', WORKER + '/up');
+            var x = new XMLHttpRequest(); x.open('POST', WORKER + '/up' + q);
             x.setRequestHeader('Authorization', 'Bearer ' + t); x.setRequestHeader('Content-Type', blob.type);
-            x.upload.onprogress = function (e) { if (e.lengthComputable) prog(e.loaded / e.total); };
-            x.onload = function () { try { var j = JSON.parse(x.responseText); j.ok ? ok(j) : no(new Error(j.error)); } catch (e) { no(e); } };
-            x.onerror = function () { no(new Error('net')); }; x.send(blob);
+            x.upload.onprogress = function (e) { if (e.lengthComputable) prog((base + e.loaded) / blob.size); };
+            x.onload = function () { try { var j = JSON.parse(x.responseText); j.ok ? ok(j) : no(new Error(j.error)); } catch (e) { no(new Error('net')); } };
+            x.onerror = function () { no(new Error('net')); }; x.send(body);
           });
+        }
+        function tryN(f, n) { return f().catch(function (e) { if (n > 0 && e.message !== 'size' && e.message !== 'limit') return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return tryN(f, n - 1); }); throw e; }); }
+        return auth.currentUser.getIdToken().then(function (t) {
+          if (of === 1) return tryN(function () { return one(t, blob, '', 0); }, 1);
+          var id = '', k = 0;
+          function next() {
+            var a = k * PS, part = blob.slice(a, Math.min(blob.size, a + PS), blob.type), q = '?of=' + of + '&part=' + k + (id ? '&id=' + id : '');
+            return tryN(function () { return one(t, part, q, a); }, 2).then(function (j) {
+              if (k === 0) id = j.url ? '' : j.id;
+              k++; return k < of ? next() : j;
+            });
+          }
+          return next();
         });
       },
       notify: function (cid) { return post('/notify', { chat: cid }).catch(function () {}); },
@@ -96,7 +118,7 @@
     '.rfc-login{padding:26px 22px 30px;text-align:center}.rfc-login .big{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:36px}.rfc-login h3{margin:0 0 6px;font-size:22px;font-weight:800}.rfc-login p{margin:0 0 20px;color:var(--mut);font-size:15px}' +
     '.rfc-lb{width:100%;display:flex!important;align-items:center;justify-content:center;gap:10px;padding:14px!important;border-radius:16px!important;font-weight:800!important;font-size:16px;margin-top:10px;border:1.5px solid var(--line)!important;background:#fff!important;color:var(--ink)!important}.rfc-lb.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfc-lb:disabled{opacity:.6}' +
     '.rfc-note{margin-top:16px;font-size:13px;color:var(--mut)}.rfc-warn{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;text-align:right}' +
-    '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}' +
+    '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}.rfc-st{display:block;font-style:normal;font-size:12.5px;line-height:1.3;min-height:0}.rfc-on{color:#16a34a;font-weight:800}.rfc-off{color:#94a3b8}.rfc-typ{color:#16a34a;font-weight:800}.rfc-typ i{font-style:normal;animation:rfcdot 1.2s infinite}.rfc-typ i:nth-child(2){animation-delay:.2s}.rfc-typ i:nth-child(3){animation-delay:.4s}@keyframes rfcdot{0%,60%,100%{opacity:.2}30%{opacity:1}}' +
     '.rfc-list{flex:1;overflow-y:auto;padding:14px 12px;background:#eef3f7 linear-gradient(180deg,#f3f7fa,#e9f1f6);display:flex;flex-direction:column;gap:6px;min-height:0}' +
     '.rfc-m{max-width:80%;padding:8px 12px 6px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word!important;overflow-wrap:break-word!important;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.06)}' +
     '.rfc-m.me{align-self:flex-end;background:#0077b6;color:#fff;border-bottom-left-radius:6px}.rfc-m.them{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-right-radius:6px}' +
@@ -162,18 +184,49 @@
   }
 
   /* ---------------- شاشة المحادثة ---------------- */
+  var hbT = 0, hbOn = false, curTyp = '';
+  function beat() {
+    if (hbOn) return; hbOn = true;
+    var go = function () { if (document.visibilityState === 'visible') D.pres(false, curTyp).catch(function () {}); };
+    go(); hbT = setInterval(go, 45000);
+    document.addEventListener('visibilitychange', function () { D.pres(document.visibilityState !== 'visible', '').catch(function () {}); });
+    window.addEventListener('pagehide', function () { D.pres(true, '').catch(function () {}); });
+  }
+  function stTxt(p, cid) {
+    if (!p) return '';
+    var age = Date.now() - p.at;
+    if (!p.off && p.typ === cid && age < 7000) return '<span class="rfc-typ">يكتب<i>.</i><i>.</i><i>.</i></span>';
+    if (!p.off && age < 100000) return '<span class="rfc-on">● متصل</span>';
+    if (!p.at) return '';
+    var d = new Date(p.at), today = new Date().toDateString() === d.toDateString();
+    return '<span class="rfc-off">آخر ظهور ' + (today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hm(p.at) + '</span>';
+  }
   function chatView(o) {
     // o: { cid, role: 'v'|'o', chat, ad, me }
     var me = o.me, c = o.chat, other = o.role === 'v' ? 'مولى الإعلان' : (c && c.vname) || 'زائر';
     var title = (c && c.title) || (o.ad && o.ad.title) || '', thumb = (c && c.thumb) || (o.ad && o.ad.thumb) || '';
     var price = o.ad ? U.priceTxt(o.ad, true) : '';
-    var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small></div></div>' +
+    var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small><em class="rfc-st" data-st></em></div></div>' +
       '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.<br><small style="display:block;margin-top:10px;font-size:12px">🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</small>' : '…') + '</div></div>' +
       '<div data-bell></div>' +
       '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
-      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); if (curCid === o.cid) curCid = ''; } });
+      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); unP(); clearInterval(stI); stopTyp(); if (curCid === o.cid) curCid = ''; } });
     curCid = o.cid;
     var el = sh.el; el.classList.add('rfc');
+    beat();
+    var otherUid = o.role === 'v' ? ((c && c.ouid) || o.ouid || (o.ad && o.ad.ouid) || '') : (c && c.vuid) || '';
+    var stEl = $('[data-st]', el), lastP = null, stT = 0;
+    function paint() { stEl.innerHTML = stTxt(lastP, o.cid); clearTimeout(stT); if (lastP && lastP.typ === o.cid) stT = setTimeout(paint, 7200); }
+    var unP = otherUid ? D.watchPres(otherUid, function (p) { lastP = p; paint(); }) : function () {};
+    var stI = setInterval(paint, 30000);
+    // أنا نكتب: نعلمو الطرف الآخر (مرة كل 3 ثواني على الأكثر)
+    var typAt = 0, typOff = 0;
+    function typing() {
+      clearTimeout(typOff);
+      if (Date.now() - typAt > 3000) { typAt = Date.now(); curTyp = o.cid; D.pres(false, o.cid).catch(function () {}); }
+      typOff = setTimeout(stopTyp, 4000);
+    }
+    function stopTyp() { clearTimeout(typOff); if (curTyp) { curTyp = ''; typAt = 0; D.pres(false, '').catch(function () {}); } }
     var scroll = $('.rfi-scroll', el); scroll.style.cssText = 'display:flex;flex-direction:column;overflow:hidden';
     var list = $('[data-list]', el), inp = $('[data-in]', el), snd = $('[data-snd]', el), file = $('[data-file]', el), pending = [];
     var exists = !!c, un = function () {};
@@ -198,10 +251,11 @@
       var html = '', last = '';
       msgs.forEach(function (m) {
         var d = dayOf(m.at); if (d !== last) { html += '<div class="rfc-day">' + d + '</div>'; last = d; }
+        if (m.media && m.media.url) m.media.url = m.media.url.replace('.bajioussema.workers.dev', '.rafraf.workers.dev');   // الرابط القديم تبدّل
         var md = m.media ? (m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls playsinline preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank" rel="noopener"><img alt="" loading="lazy" src="' + esc(m.media.url) + '"></a>') : '';
         html += '<div class="rfc-m ' + (m.from === me.uid ? 'me' : 'them') + '">' + md + (m.t ? esc(m.t) : '') + '<time>' + hm(m.at) + '</time></div>';
       });
-      pending.forEach(function (p) { html += '<div class="rfc-m me up" style="--p:' + Math.round(p.p * 100) + '%">' + (p.kind === 'video' ? '🎬 فيديو' : '📷 تصويرة') + ' قاعد يتبعث…<i></i></div>'; });
+      pending.forEach(function (p) { html += '<div class="rfc-m me up" style="--p:' + Math.round(p.p * 100) + '%">' + (p.kind === 'video' ? '🎬 فيديو' : '📷 تصويرة') + ' قاعد يتبعث… <b data-pc>' + Math.round(p.p * 100) + '%</b><i></i></div>'; });
       var atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       list.innerHTML = html;
       if (atEnd || draw.first !== false) { list.scrollTop = list.scrollHeight; draw.first = false; }
@@ -232,10 +286,11 @@
       console.error('[rf-chat]', e);
       toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا: الإعلان تنحّى، ولا تحظرت من الدردشة.' : 'ما تنجمش تبعث هنا (ممكن تحظرت من الدردشة).') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
     }
+    inp.addEventListener('input', function () { if (inp.value.trim()) typing(); else stopTyp(); });
     inp.oninput = function () { snd.disabled = !inp.value.trim(); inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
     snd.onclick = function () {
       var t = inp.value.trim(); if (!t) return;
-      inp.value = ''; inp.oninput(); inp.focus();
+      inp.value = ''; inp.oninput(); inp.focus(); stopTyp();
       sendMsg({ from: me.uid, t: t.slice(0, 2000) }, t).catch(function (e) { inp.value = t; inp.oninput(); err(e); });
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); snd.onclick(); } };
@@ -243,11 +298,11 @@
     file.onchange = function () {
       var f = file.files[0]; file.value = ''; if (!f) return;
       var vid = /^video\//.test(f.type);
-      if (vid && f.size > MAX_VID) return toast('الفيديو كبير برشا (أقصى حاجة ' + Math.round(MAX_VID / 1048576) + ' MB، يعني تقريباً 20-30 ثانية). صوّر فيديو أقصر.', false);
+      if (vid && f.size > MAX_VID) return toast('الفيديو كبير برشا (أقصى حاجة 100 MB، يعني تقريباً دقيقة و نص). صوّر فيديو أقصر.', false);
       if (!vid && !/^image\//.test(f.type)) return toast('ابعث تصويرة ولا فيديو برك', false);
       var p = { kind: vid ? 'video' : 'image', p: 0.03 }; pending.push(p); draw(cache);
       (vid ? Promise.resolve({ blob: f }) : shrinkImg(f)).then(function (x) {
-        return D.upload(x.blob, function (v) { p.p = v; var b = $('.rfc-m.up', list); if (b) b.style.setProperty('--p', Math.round(v * 100) + '%'); }).then(function (r) {
+        return D.upload(x.blob, function (v) { p.p = v; var b = $('.rfc-m.up', list); if (b) { b.style.setProperty('--p', Math.round(v * 100) + '%'); var pc = $('[data-pc]', b); if (pc) pc.textContent = Math.round(v * 100) + '%'; } }).then(function (r) {
           var media = { url: r.url, type: r.type }; if (x.w) { media.w = x.w; media.h = x.h; }
           return sendMsg({ from: me.uid, t: '', media: media }, vid ? '🎬 فيديو' : '📷 تصويرة');
         });
@@ -313,6 +368,7 @@
     if (unWatch) return;
     D.user().then(function (u) {
       if (!u) return;
+      beat();
       unWatch = D.mine(u.uid, function (all) { onChats(all, u); });
     });
   }
