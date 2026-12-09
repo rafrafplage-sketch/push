@@ -312,6 +312,40 @@
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.className = 'on'; }); });
   }
 
+  /* 🔔 صغير بجنب «النشرة · météo» في الشريط الفوقاني. يطلع كان الإشعارات موش مفعّلة، ويختفي نهائياً كي يقبل */
+  var SHOW_BELL = true;
+  var bellEl = null;
+  function hideBell(){ if (!bellEl) return; var b = bellEl; bellEl = null; b.style.transform = 'scale(0)'; b.style.opacity = '0'; setTimeout(function(){ b.remove(); }, 250); }
+  function showBell(onClick){
+    if (!SHOW_BELL || bellEl) return;
+    var put = function(){
+      if (bellEl || Notification.permission !== 'default') return;
+      var wx = document.getElementById('rf-wx');
+      var right = wx && wx.parentNode;
+      if (!right) return;
+      if (!document.getElementById('rp-bell-css')) {
+        var c = document.createElement('style'); c.id = 'rp-bell-css';
+        c.textContent = '#rp-bell{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-inline-start:6px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.22);font-size:14px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s,opacity .25s}' +
+          '#rp-bell i{font-style:normal;display:inline-block;transform-origin:50% 10%;animation:rpBell 3s ease-in-out infinite}' +
+          '#rp-bell:after{content:"";position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:#e11d48;border:1.5px solid #fff}' +
+          '#rp-bell:active{transform:scale(.9)}' +
+          'html.is-dark #rp-bell,html.tfm-dark #rp-bell{background:#1e293b}html.is-dark #rp-bell:after,html.tfm-dark #rp-bell:after{border-color:#1e293b}' +
+          '@media (max-width:360px){#rp-bell{width:23px;height:23px;font-size:12px;margin-inline-start:4px}}' +
+          '@keyframes rpBell{0%,70%,100%{transform:rotate(0)}74%{transform:rotate(16deg)}78%{transform:rotate(-14deg)}82%{transform:rotate(10deg)}86%{transform:rotate(-6deg)}90%{transform:rotate(3deg)}}';
+        document.head.appendChild(c);
+      }
+      var b = document.createElement('button'); b.id = 'rp-bell'; b.type = 'button';
+      b.setAttribute('aria-label', 'فعّل الإشعارات'); b.title = 'فعّل الإشعارات';
+      b.innerHTML = '<i aria-hidden="true">🔔</i>';
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(); }); /* stopPropagation: ما يحلّش النشرة */
+      b.addEventListener('keydown', function(e){ e.stopPropagation(); });
+      if (wx.nextSibling) right.insertBefore(b, wx.nextSibling); else right.appendChild(b);
+      bellEl = b;
+    };
+    put();
+    if (!bellEl) document.addEventListener('DOMContentLoaded', put);
+  }
+
   function start(){
     /* الآيفون في Safari العادي: Apple لا تسمح بالإشعارات إلا بعد تثبيت الموقع على الشاشة الرئيسية */
     if (!supported()) { if (isIOS() && !NATIVE_ONLY) iosSheet(); return; }
@@ -331,7 +365,8 @@
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
     var asked = false, tries = 0;
     function ask(e){
-      if (e && e.target && e.target.closest && e.target.closest('#rp-btn')) return; /* الزر عندو خدمتو وحدو */
+      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell')) return; /* الزر عندو خدمتو وحدو */
+      var fromBell = !!(e && e.bell);
       if (asked || Notification.permission !== 'default') return;
       asked = true; tries++;
       off();
@@ -342,11 +377,11 @@
       function result(perm){
         if (finished) return;
         if (perm === 'granted') {
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
           subscribe().then(function(){ if (!NATIVE_ONLY) toast('تم تفعيل الإشعارات ✅'); })
                      .catch(function(e){ console.log('[push]', e); });
         } else if (perm === 'denied') {
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
         }
         /* 'default' = الشريط ما زال في الأعلى أو صغُر بجانب العنوان → شاشة الإرشاد تبقى */
       }
@@ -354,6 +389,7 @@
       /* شاشة الإرشاد: في Google Chrome فقط؛ باقي المتصفحات تكتفي بنافذتها العادية */
       var hT = null;
       var SHOW_HINT = true; /* true = شريط أكحل + فلاش صفراء تورّي «Autoriser». false = بلاش */
+      if (fromBell) SHOW_HINT = false; /* من الجرس: نافذة المتصفح برك (ساعات تطلع في وسط الشاشة موش الفوق) */
       var gT = NATIVE_ONLY ? (!SHOW_HINT ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showHint(); hT = setTimeout(hideHint, 60000); /* احتياط برك */
@@ -390,6 +426,7 @@
        ولمسة التمرير لا تكفي → بطاقة صغيرة فيها زر «تفعيل» تظهر بعد ثانية */
     /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
     showBtn(function(){ asked = false; ask(); });
+    showBell(function(){ asked = false; ask({ bell: true }); });
     if (quiet) return;
     if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
