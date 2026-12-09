@@ -5,7 +5,7 @@
 //   POST /claim     مولى الإعلان يثبت المفتاح (من رابط الإيميل) → يولّي يشوف الرسائل
 // Bindings:  KV  → MEDIA
 // Secrets:   FIREBASE_SA (نفس JSON متاع rafraf-matches) ، MAIL_SECRET (نفس الكلمة اللي في Apps Script)
-// اختياري للمكالمات: TURN_KEY_ID + TURN_KEY_TOKEN (Cloudflare Realtime → TURN)
+// اختياري للمكالمات: METERED_APP + METERED_KEY (metered.ca، ببلاش بلاش كارت) ولا TURN_KEY_ID + TURN_KEY_TOKEN (Cloudflare)
 
 const API_KEY = 'AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ';
 const PROJECT = 'rafrafplage-push';
@@ -187,9 +187,23 @@ async function pushTo(tok, uid, all, m, ctx) {
 async function ice(env, b) {
   await who(b.idToken);
   const stun = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
-  if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return { ok: true, iceServers: stun, turn: false };
   const c = await env.MEDIA.get('ice', 'json');
   if (c && c.exp > Date.now()) return { ok: true, iceServers: c.s, turn: true };
+  // Metered.ca (ببلاش، بلاش كارت): METERED_APP = اسم التطبيق (xxx.metered.live) + METERED_KEY
+  if (env.METERED_APP && env.METERED_KEY) {
+    try {
+      const host = String(env.METERED_APP).replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, '');
+      const r = await fetch(`https://${host}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(env.METERED_KEY)}`);
+      const list = r.ok ? await r.json() : null;
+      if (Array.isArray(list) && list.length) {
+        const all = stun.concat(list.filter((x) => /^turns?:/.test([].concat(x.urls)[0] || '')));
+        await env.MEDIA.put('ice', JSON.stringify({ s: all, exp: Date.now() + 6 * 3600e3 }), { expirationTtl: 7 * 3600 });
+        return { ok: true, iceServers: all, turn: true };
+      }
+    } catch (e) {}
+    if (!env.TURN_KEY_ID) return { ok: true, iceServers: stun, turn: false, error: 'metered' };
+  }
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return { ok: true, iceServers: stun, turn: false };
   const base = `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/`;
   const h = { Authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'Content-Type': 'application/json' };
   let list = null;
