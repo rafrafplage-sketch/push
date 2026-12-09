@@ -224,7 +224,41 @@
     document.body.appendChild(hintEl);
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (hintEl) hintEl.className = 'on'; }); });
   }
+  /* SHOW_FLASH: رسالة صغيرة فوق «اضغط Autoriser» تقعد FLASH_SECONDS ثواني، بلاش فلاش يورّي بلاصة
+     (النافذة تطلع في الوسط ولا اللوطة حسب التليفون، والرسالة فوق باش ما تغطّيهاش). تختفي كي تتسكّر النافذة */
+  var SHOW_FLASH = true;
+  var FLASH_SECONDS = 6;
+  var flashEl = null;
+  function showFlash(){
+    if (flashEl) return;
+    var lang = navigator.language || '';
+    var label = /^fr/i.test(lang) ? 'Autoriser' : (/^(ar|fa|he|ur)/i.test(lang) ? 'السماح' : 'Allow');
+    if (!document.getElementById('rpFlashCss')) {
+      var c = document.createElement('style'); c.id = 'rpFlashCss';
+      c.textContent = '#rpFlash{position:fixed;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;top:12px;z-index:2147483646;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}' +
+        '#rpFlash.on{opacity:1;transform:none}#rpFlash b{color:#facc15;white-space:nowrap}#rpFlash i{font-style:normal;font-size:18px;display:inline-block;animation:rpFl 1s ease-in-out infinite}' +
+        '@keyframes rpFl{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}';
+      document.head.appendChild(c);
+    }
+    flashEl = document.createElement('div'); flashEl.id = 'rpFlash';
+    flashEl.innerHTML = '<i>🔔</i><span></span>';
+    var t = flashEl.children[1];
+    t.appendChild(document.createTextNode('اضغط '));
+    var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; t.appendChild(bb);
+    t.appendChild(document.createTextNode(' باش توصلك الإشعارات'));
+    /* تهبط تحت الهيدر متاع الموقع باش ما تغطّيش اللوغو */
+    var top = 90;
+    try {
+      var hs = ['.site-header', '#rf-top'];
+      for (var i = 0; i < hs.length; i++) { var h = document.querySelector(hs[i]); if (h) { var r = h.getBoundingClientRect(); if (r.height) { top = Math.max(12, Math.min(r.bottom + 12, 220)); break; } } }
+    } catch(e){}
+    flashEl.style.top = top + 'px';
+    document.body.appendChild(flashEl);
+    var f = flashEl; requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.className = 'on'; }); });
+  }
+  function hideFlash(){ if (!flashEl) return; var f = flashEl; flashEl = null; f.className = ''; setTimeout(function(){ f.remove(); }, 300); }
   function hideHint(){
+    hideFlash();
     if (hintEl) { var h = hintEl; hintEl = null; h.className = ''; setTimeout(function(){ h.remove(); if (!hintEl) { var c = document.getElementById('rpHintCss'); if (c) c.remove(); } }, 300); }
   }
 
@@ -392,13 +426,62 @@
       var b = document.createElement('button'); b.id = 'rp-bell'; b.type = 'button';
       b.setAttribute('aria-label', 'فعّل الإشعارات'); b.title = 'فعّل الإشعارات';
       b.innerHTML = '<i aria-hidden="true">🔔</i>';
-      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(); }); /* stopPropagation: ما يحلّش النشرة */
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); hideBellHint(); onClick(); }); /* stopPropagation: ما يحلّش النشرة */
       b.addEventListener('keydown', function(e){ e.stopPropagation(); });
       if (wx.nextSibling) right.insertBefore(b, wx.nextSibling); else right.appendChild(b);
       bellEl = b;
     };
     put();
     if (!bellEl) document.addEventListener('DOMContentLoaded', put);
+  }
+
+  /* تلميح الجرس: كي النافذة تتسكّر بلاش اختيار (ولا ما طلعتش)، رسالة تحت الهيدر + فلاش نقاط يطلع للجرس، 6 ثواني */
+  var SHOW_BELL_HINT = true;
+  var bhEl = null, bhT = null;
+  function hideBellHint(){ clearTimeout(bhT); if (!bhEl) return; var h = bhEl; bhEl = null; h.style.opacity = '0'; if (bellEl) bellEl.classList.remove('rp-pulse'); setTimeout(function(){ h.remove(); }, 300); }
+  function showBellHint(){
+    if (!SHOW_BELL_HINT || bhEl || !bellEl || Notification.permission !== 'default') return;
+    try { if (sessionStorage.getItem('rp_bh')) return; } catch(e){}
+    var r = bellEl.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top > window.innerHeight) return; /* الجرس موش باين (الزائر نزل لوطة) */
+    try { sessionStorage.setItem('rp_bh', '1'); } catch(e){} /* مرة وحدة في الزيارة */
+    var lang = navigator.language || '';
+    var label = /^fr/i.test(lang) ? 'Autoriser' : (/^(ar|fa|he|ur)/i.test(lang) ? 'السماح' : 'Allow');
+    var top = r.bottom + 70;
+    try { var h = document.querySelector('.site-header'); if (h) { var hr = h.getBoundingClientRect(); if (hr.height && hr.bottom > top - 20) top = Math.min(hr.bottom + 12, 240); } } catch(e){}
+    top = Math.max(top, r.bottom + 50);
+    if (!document.getElementById('rpBhCss')) {
+      var c = document.createElement('style'); c.id = 'rpBhCss';
+      c.textContent = '#rpBh{position:fixed;inset:0;z-index:2147483646;pointer-events:none;transition:opacity .3s;opacity:0}#rpBh.on{opacity:1}' +
+        '#rpBh .m{position:absolute;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
+        '#rpBh .m b{color:#facc15;white-space:nowrap}#rpBh svg{position:absolute;left:0;overflow:visible}' +
+        '#rpBh .dt{stroke-dasharray:0 11;stroke-linecap:round;animation:rpBhD 1s linear infinite}#rpBh .ch{animation:rpBhC 1s ease-in-out infinite}' +
+        '@keyframes rpBhD{to{stroke-dashoffset:-22}}@keyframes rpBhC{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
+        '#rp-bell.rp-pulse{box-shadow:0 0 0 0 rgba(225,29,72,.6);animation:rpBhP 1.2s ease-out infinite}@keyframes rpBhP{0%{box-shadow:0 0 0 0 rgba(225,29,72,.6)}100%{box-shadow:0 0 0 12px rgba(225,29,72,0)}}';
+      document.head.appendChild(c);
+    }
+    var d = document.createElement('div'); d.id = 'rpBh';
+    var m = document.createElement('div'); m.className = 'm'; m.style.top = top + 'px';
+    m.appendChild(document.createTextNode('اضغط على الجرس 🔔 وبعدها '));
+    var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; m.appendChild(bb);
+    d.appendChild(m); document.body.appendChild(d); bhEl = d;
+    /* الفلاش: من فوق الرسالة لين تحت الجرس */
+    var mr = m.getBoundingClientRect();
+    var ex = r.left + r.width / 2, ey = r.bottom + 4;
+    var sx = Math.max(mr.left + 30, Math.min(mr.right - 30, ex + (ex > window.innerWidth / 2 ? -60 : 60))), sy = top - 4;
+    var hgt = sy - ey;
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', window.innerWidth); svg.setAttribute('height', Math.max(hgt, 1)); svg.style.top = ey + 'px';
+    var path = document.createElementNS(NS, 'path'); path.setAttribute('class', 'dt'); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#e11d48'); path.setAttribute('stroke-width', '4');
+    path.setAttribute('d', 'M' + sx + ' ' + hgt + ' C ' + sx + ' ' + (hgt * 0.35) + ', ' + ex + ' ' + (hgt * 0.6) + ', ' + ex + ' 10');
+    var g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'ch');
+    var ch = document.createElementNS(NS, 'path'); ch.setAttribute('fill', 'none'); ch.setAttribute('stroke', '#e11d48'); ch.setAttribute('stroke-width', '5'); ch.setAttribute('stroke-linecap', 'round'); ch.setAttribute('stroke-linejoin', 'round');
+    ch.setAttribute('d', 'M' + (ex - 10) + ' 14 L' + ex + ' 3 L' + (ex + 10) + ' 14');
+    g.appendChild(ch); svg.appendChild(path); svg.appendChild(g); d.appendChild(svg);
+    bellEl.classList.add('rp-pulse');
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (bhEl === d) d.className = 'on'; }); });
+    bhT = setTimeout(hideBellHint, FLASH_SECONDS * 1000);
+    window.addEventListener('scroll', hideBellHint, { once: true, passive: true });
   }
 
   function start(){
@@ -445,9 +528,10 @@
       /* شاشة الإرشاد: في Google Chrome فقط؛ باقي المتصفحات تكتفي بنافذتها العادية */
       var hT = null;
       var SHOW_HINT = false; /* true = شريط أكحل + فلاش صفراء تورّي «Autoriser». false = بلاش */
-      var gT = NATIVE_ONLY ? (!SHOW_HINT ? null : setTimeout(function(){
+      var gT = NATIVE_ONLY ? (!SHOW_HINT && !SHOW_FLASH ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
-        showHint(); hT = setTimeout(hideHint, 60000); /* احتياط برك */
+        if (SHOW_HINT) { showHint(); hT = setTimeout(hideHint, 60000); } /* احتياط برك */
+        else { showFlash(); hT = setTimeout(hideFlash, FLASH_SECONDS * 1000); }
       }, 250)) : !isChrome() ? null : setTimeout(function(){
         if (finished || Notification.permission !== 'default') return;
         showGuide(function(){ clearTimeout(hT); });
@@ -467,6 +551,8 @@
         result(perm);
         /* الطلب الأوتوماتيكي تسكّر ولا تخبّى (🔕) → نعاودو مرة وحدة مع أول ضغطة */
         if (!finished && Notification.permission === 'default' && tries < 2 && !isSafari()) { finished = true; stop(); hideHint(); asked = false; listen(); }
+        /* سكّرها بلاش ما يختار → نورّيه الجرس */
+        if (Notification.permission === 'default') setTimeout(showBellHint, 500);
       });
     }
     function listen(){
@@ -482,7 +568,7 @@
     /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
     showBtn(function(){ asked = false; ask(); });
     showBell(function(){ asked = false; ask({ bell: true }); });
-    if (quiet) return;
+    if (quiet) { setTimeout(showBellHint, 1200); return; } /* ما نطلبوش وحدنا اليوم → نورّيوه الجرس */
     if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
     listen();
