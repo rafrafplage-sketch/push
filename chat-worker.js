@@ -59,8 +59,8 @@ const bearer = (req) => (req.headers.get('Authorization') || '').replace(/^Beare
 async function upload(env, req, url) {
   const u = await who(bearer(req));
   const type = req.headers.get('Content-Type') || '';
-  const isVid = /^video\//.test(type), isImg = /^image\/(jpeg|png|webp|gif)$/.test(type);
-  if (!isVid && !isImg) return { ok: false, error: 'type' };
+  const isVid = /^video\//.test(type), isImg = /^image\/(jpeg|png|webp|gif)$/.test(type), isAud = /^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a)$/.test(type);
+  if (!isVid && !isImg && !isAud) return { ok: false, error: 'type' };
   // فيديو كبير يجي أجزاء: ?of=N&part=n&id=… (كل جزء ≤ 20MB، حتى 100MB)
   const of = +url.searchParams.get('of') || 1, part = +url.searchParams.get('part') || 0;
   if (of > 1 && (!isVid || of > MAX_PARTS || part < 0 || part >= of)) return { ok: false, error: 'size' };
@@ -76,10 +76,10 @@ async function upload(env, req, url) {
     if (!/^[A-Za-z0-9]{24}$/.test(id) || (await env.MEDIA.get('up:' + id)) !== u.uid) return { ok: false, error: 'part' };
   }
   const buf = await req.arrayBuffer();
-  if (!buf.byteLength || buf.byteLength > (of > 1 ? PART : isVid ? MAX_VID : MAX_IMG)) return { ok: false, error: 'size' };
+  if (!buf.byteLength || buf.byteLength > (of > 1 ? PART : isVid ? MAX_VID : isAud ? 10 * 1024 * 1024 : MAX_IMG)) return { ok: false, error: 'size' };
   if (of === 1) {
     await env.MEDIA.put('m:' + id, buf, { expirationTtl: TTL, metadata: { t: type, u: u.uid } });
-    return { ok: true, url: url.origin + '/m/' + id, type: isVid ? 'video' : 'image' };
+    return { ok: true, url: url.origin + '/m/' + id, type: isVid ? 'video' : isAud ? 'audio' : 'image' };
   }
   await env.MEDIA.put('p:' + id + ':' + part, buf, { expirationTtl: TTL });
   await env.MEDIA.put('s:' + id + ':' + part, String(buf.byteLength), { expirationTtl: TTL });
