@@ -135,7 +135,7 @@
     '.rfc-day{align-self:center;font-size:12px;color:var(--mut);background:#fff;padding:3px 10px;border-radius:99px;margin:6px 0}.rfc-list>:first-child{margin-top:auto}.rfc-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 20px;font-size:15px}.rfc-empty b{display:block;font-size:40px;margin-bottom:8px}' +
     '.rfc-bell{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;font-size:13.5px;font-weight:700;color:#9a3412}.rfc-bell button{margin-inline-start:auto;padding:7px 12px!important;border-radius:10px!important;background:#f97316!important;color:#fff!important;font-weight:800;white-space:nowrap}' +
     '.rfc-bar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.rfc-bar textarea{flex:1;resize:none;min-height:46px;max-height:130px;padding:11px 14px!important;border-radius:22px!important;border:1.5px solid var(--line)!important;font:inherit;font-size:16px!important;background:#f8fafc!important;color:var(--ink)!important;outline:none;box-shadow:none!important;margin:0!important}' +
-    '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}.rfc-bar{position:relative}.rfc-bar button[hidden]{display:none!important}.rfc-rec{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff}.rfc-rec[hidden]{display:none}.rfc-rec span{flex:1;display:flex;align-items:center;gap:8px;color:#ef4444;font-weight:800}.rfc-rec span i{width:12px;height:12px;border-radius:50%;background:#ef4444;animation:rfcblink 1s infinite}.rfc-rec b{font-variant-numeric:tabular-nums;color:var(--ink)}.rfc-rec .del{background:#fee2e2!important;font-size:20px}@keyframes rfcblink{50%{opacity:.2}}.rfc-m audio{display:block;width:240px;max-width:100%;height:42px;margin:2px 0 4px}' +
+    '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}.rfc-bar{position:relative}.rfc-bar button[hidden]{display:none!important}#rfmg{position:fixed;inset:0;z-index:2147483646;direction:rtl;font-family:Tajawal,system-ui,sans-serif;opacity:0;transition:opacity .3s}#rfmg.on{opacity:1}#rfmg .dm{position:absolute;inset:0;background:rgba(15,23,42,.66)}#rfmg .gl{position:absolute;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(250,204,21,.55),rgba(250,204,21,0) 65%);animation:rfmgP 1.6s ease-in-out infinite}#rfmg .ar{position:absolute;top:60px;width:150px;height:250px;pointer-events:none}#rfmg .ar .d{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:.1 16;animation:rfmgD 1.2s linear infinite}#rfmg .ar .h{fill:none;stroke:#facc15;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}#rfmg .ms{position:absolute;top:320px;left:16px;right:16px;max-width:440px;margin:0 auto;text-align:center;color:#0b2239;background:#fff;border-radius:20px;padding:16px 18px;font-size:18px;line-height:1.8;box-shadow:0 12px 40px rgba(0,0,0,.35);pointer-events:none}#rfmg .ms b{color:#0077b6}#rfmg.ask .ms{top:calc(18px + env(safe-area-inset-top))}#rfmg.ask .dm{background:rgba(15,23,42,.35)}#rfmg .ms small{font-size:14px;opacity:.85}#rfmg .ok{position:absolute;left:24px;right:24px;bottom:calc(30px + env(safe-area-inset-bottom));padding:15px;border:0;border-radius:16px;background:#fff;color:#0b2239;font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}@keyframes rfmgP{50%{transform:scale(1.12);opacity:.75}}@keyframes rfmgD{to{stroke-dashoffset:-16.1}}.rfc-rec{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff}.rfc-rec[hidden]{display:none}.rfc-rec span{flex:1;display:flex;align-items:center;gap:8px;color:#ef4444;font-weight:800}.rfc-rec span i{width:12px;height:12px;border-radius:50%;background:#ef4444;animation:rfcblink 1s infinite}.rfc-rec b{font-variant-numeric:tabular-nums;color:var(--ink)}.rfc-rec .del{background:#fee2e2!important;font-size:20px}@keyframes rfcblink{50%{opacity:.2}}.rfc-m audio{display:block;width:240px;max-width:100%;height:42px;margin:2px 0 4px}' +
     '.rfc-inbox{padding:8px 0 20px}.rfc-inbox h3{margin:16px 20px 8px;font-size:22px;font-weight:800}.rfc-row{display:flex!important;align-items:center;gap:12px;width:100%;padding:12px 20px!important;text-align:right;border-bottom:1px solid var(--line)!important}.rfc-row img{width:54px;height:54px;border-radius:14px!important;object-fit:cover;flex:none}.rfc-row div{flex:1;min-width:0}.rfc-row b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row em{font-style:normal;font-size:12px;color:var(--mut);flex:none}.rfc-row.new b,.rfc-row.new small{color:var(--ink);font-weight:800}.rfc-row.new em{color:#fff;background:var(--b);border-radius:99px;padding:2px 8px}' +
     '.rfc-who{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:99px;margin-inline-start:6px;background:#e0f2fe;color:#075985;vertical-align:middle}.rfc-who.o{background:#dcfce7;color:#166534}.rfc-me{display:flex;align-items:center;gap:10px;margin:0 20px 6px;font-size:13px;color:var(--mut)}.rfc-me img{width:28px;height:28px;border-radius:50%!important}.rfc-me button{margin-inline-start:auto;color:var(--b)!important;font-weight:800;font-size:13px}';
   document.head.appendChild(css);
@@ -209,6 +209,22 @@
     var d = new Date(p.at), today = new Date().toDateString() === d.toDateString();
     return '<span class="rfc-off">آخر ظهور ' + (today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hm(p.at) + '</span>';
   }
+  // دليل بالسهم كيما متاع الإشعارات: وين ندزّو باش نحلّو الميكرو
+  function micGuide(kind) {
+    micGuideOff();
+    var mob = /Android|Mobi|iPhone|iPad|iPod/i.test(navigator.userAgent), rtlUI = /^(ar|fa|he|ur)/i.test(navigator.language || '');
+    var left = mob ? !rtlUI : !rtlUI;   // أيقونة 🔒/⚙ متاع الموقع: يسار العنوان (يمين كان واجهة Chrome بالعربي)
+    var g = document.createElement('div'); g.id = 'rfmg';
+    var ask = kind === 'ask'; if (ask && mob) g.className = 'ask';
+    var arrow = (!ask || !mob) ? '<div class="gl" style="' + (left ? 'left' : 'right') + ':-60px"></div><svg class="ar" style="' + (left ? 'left:26px;transform:scaleX(-1)' : 'right:26px') + '" viewBox="0 0 180 300"><path class="d" d="M40 290 C 60 200, 150 170, 150 40"/><path class="h" d="M122 52 L150 22 L178 52"/></svg>' : '';
+    var msg = ask ? (mob ? '🎙️ توّا تطلع نافذة (في الوسط ولا اللوطة)<br>دزّ فيها على <b>«Autoriser»</b>' : 'دزّ <b>«Autoriser»</b> الفوق 👆') :
+      'دزّ على <b>🔒 / ⚙</b> جنب عنوان الموقع الفوق<br>ثمّ <b>Autorisations</b> ثمّ <b>Micro</b> ثمّ <b>Autoriser</b><br><small>و من بعد عاود حلّ الصفحة</small>';
+    g.innerHTML = '<div class="dm"></div>' + arrow + '<div class="ms">' + msg + '</div>' + (ask ? '' : '<button class="ok">فهمت</button>');
+    document.body.appendChild(g);
+    requestAnimationFrame(function () { g.classList.add('on'); });
+    var ok = $('.ok', g); if (ok) ok.onclick = micGuideOff; $('.dm', g).onclick = micGuideOff;
+  }
+  function micGuideOff() { var g = document.getElementById('rfmg'); if (g) g.remove(); }
   // نشرحو بالضبط شنوة يعمل باش يحل الميكرو
   function micErr(e) {
     var n = (e && (e.name || e.message)) || '', ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|wv\)/.test(ua);
@@ -219,6 +235,8 @@
     } else if (n === 'NotAllowedError' && !ios && window.matchMedia && matchMedia('(display-mode: standalone)').matches) {
       t = 'الميكرو مسكّر للتطبيق';
       steps = ['حل Paramètres متاع التليفون ← Applications', 'إختار تطبيق «رفراف» (ولا Chrome)', 'Autorisations ← Micro ← «Autoriser seulement si l\'appli est utilisée»', 'سكّر التطبيق و حلّو من جديد'];
+    } else if (n === 'NotAllowedError' && !ios) {
+      return micGuide('blocked');
     } else if (n === 'NotAllowedError') {
       t = 'الميكرو مسكّر للموقع';
       steps = ios ? ['حل Réglages ← Safari ← Microphone ← «Autoriser»', 'ولا دزّ على «aA» جنب العنوان ← Réglages du site ← Micro ← Autoriser', 'عاود حل الصفحة و سجّل'] :
@@ -315,7 +333,7 @@
     }
     function err(e) {
       console.error('[rf-chat]', e);
-      toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا: الإعلان تنحّى، ولا تحظرت من الدردشة.' : 'ما تنجمش تبعث هنا (ممكن تحظرت من الدردشة).') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
+      toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا: الإعلان تنحّى، ولا تحظرت من الدردشة.' : 'ما تنجمش تبعث هنا (ممكن تحظرت من الدردشة).') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : e && e.message === 'type' ? 'النوع هذا ما يتقبلش (السيرفر يلزمو تحديث)' : 'ما تبعثتش، ثبّت في الإنترنت و عاود' + (e && e.message ? ' (' + String(e.message).slice(0, 30) + ')' : ''), false);
     }
     inp.addEventListener('input', function () { if (inp.value.trim()) typing(); else stopTyp(); });
     var micB = $('[data-mic]', el);
@@ -341,7 +359,13 @@
       var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/aac'];
       var mime = types.filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
       if (!navigator.mediaDevices) return micErr(new Error('nortc'));
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var perm = navigator.permissions && navigator.permissions.query ? navigator.permissions.query({ name: 'microphone' }).then(function (x) { return x.state; }, function () { return ''; }) : Promise.resolve('');
+      perm.then(function (state) {
+        if (state === 'denied') throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+        if (state === 'prompt') micGuide('ask');
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      }).then(function (st) {
+        micGuideOff();
         var chunks = [], mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
         var r = rec = { mr: mr, t0: Date.now() };
         r.done = function () {
@@ -363,7 +387,7 @@
         r.tick = setInterval(function () { var s2 = Math.floor((Date.now() - r.t0) / 1000); rt.textContent = Math.floor(s2 / 60) + ':' + ('0' + s2 % 60).slice(-2); }, 500);
         r.max = setTimeout(function () { recStop(true); }, 120000);
         if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
-      }).catch(micErr);
+      }).catch(function (e) { micGuideOff(); micErr(e); });
     };
     $('[data-rdel]', el).onclick = function () { recStop(false); };
     $('[data-rsnd]', el).onclick = function () { recStop(true); };
