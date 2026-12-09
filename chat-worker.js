@@ -5,6 +5,7 @@
 //   POST /claim     مولى الإعلان يثبت المفتاح (من رابط الإيميل) → يولّي يشوف الرسائل
 // Bindings:  KV  → MEDIA
 // Secrets:   FIREBASE_SA (نفس JSON متاع rafraf-matches) ، MAIL_SECRET (نفس الكلمة اللي في Apps Script)
+// اختياري للمكالمات: TURN_KEY_ID + TURN_KEY_TOKEN (Cloudflare Realtime → TURN)
 
 const API_KEY = 'AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ';
 const PROJECT = 'rafrafplage-push';
@@ -29,6 +30,8 @@ export default {
       if (url.pathname === '/notify') return json(await notify(env, b, ctx), cors);
       if (url.pathname === '/claim') return json(await claim(env, b), cors);
       if (url.pathname === '/ownermail') return json(await ownerMail(env, b), cors);
+      if (url.pathname === '/ice') return json(await ice(env, b), cors);
+      if (url.pathname === '/callpush') return json(await callpush(env, b, ctx), cors);
       if (url.pathname === '/pushtest') return json(await pushtest(env, b, ctx), cors);
       if (url.pathname === '/mailtest') return json(await mailtest(env, b), cors);
       if (url.pathname === '/maillog') { const u = await who(b.idToken); if (u.email !== ADMIN) return json({ ok: false, error: 'admin' }, cors); return json({ ok: true, log: JSON.parse((await env.MEDIA.get('mlog')) || '[]') }, cors); }
@@ -38,6 +41,7 @@ export default {
     }
   }
 };
+const SENT = new Set();   // نفس السيرفر: ما نعاودوش الإيميل حتى قبل ما KV يتحدّث
 const json = (o, h, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { ...h, 'Content-Type': 'application/json' } });
 const rid = (n) => { const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = crypto.getRandomValues(new Uint8Array(n)); return Array.from(a, (x) => c[x % 62]).join(''); };
 
@@ -179,6 +183,41 @@ async function pushTo(tok, uid, all, m, ctx) {
   }
   return res.filter(Boolean).length;
 }
+// مكالمات: سيرفرات ICE (Cloudflare TURN ببلاش كان TURN_KEY_ID + TURN_KEY_TOKEN موجودين، وإلا STUN برك)
+async function ice(env, b) {
+  await who(b.idToken);
+  const stun = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return { ok: true, iceServers: stun, turn: false };
+  const c = await env.MEDIA.get('ice', 'json');
+  if (c && c.exp > Date.now()) return { ok: true, iceServers: c.s, turn: true };
+  const base = `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/`;
+  const h = { Authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'Content-Type': 'application/json' };
+  let list = null;
+  try {
+    let r = await fetch(base + 'generate-ice-servers', { method: 'POST', headers: h, body: JSON.stringify({ ttl: 86400 }) });
+    if (r.ok) list = (await r.json()).iceServers;
+    else { r = await fetch(base + 'generate', { method: 'POST', headers: h, body: JSON.stringify({ ttl: 86400 }) }); if (r.ok) { const j = await r.json(); list = j.iceServers ? [].concat(j.iceServers) : null; } }
+  } catch (e) {}
+  if (!list || !list.length) return { ok: true, iceServers: stun, turn: false, error: 'turn' };
+  // نحيو بورت 53 (برشا متصفحات تحبسو)
+  list = list.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !/:53(\?|$)/.test(u)) })).filter((x) => x.urls.length);
+  await env.MEDIA.put('ice', JSON.stringify({ s: list, exp: Date.now() + 12 * 3600e3 }), { expirationTtl: 13 * 3600 });
+  return { ok: true, iceServers: list, turn: true };
+}
+// إشعار «📞 يعيّط عليك» للطرف الآخر
+async function callpush(env, b, ctx) {
+  if (!/^[A-Za-z0-9]{20}_[A-Za-z0-9]{10,40}$/.test(b.chat || '')) return { ok: false, error: 'bad' };
+  const [u, tok] = await Promise.all([who(b.idToken), saTok(env)]);
+  const [c, call] = await Promise.all([get(tok, 'chats/' + b.chat), get(tok, 'calls/' + b.chat)]);
+  if (!c || !call || call.from !== u.uid || call.st !== 'ring') return { ok: false, error: 'stale' };
+  const toUid = call.to;
+  if (toUid !== c.vuid && toUid !== c.ouid) return { ok: false, error: 'who' };
+  let link = PAGE + '#inbox';
+  if (toUid === c.ouid) { const k = await get(tok, 'adKeys/' + c.ad); if (k && k.key) link = PAGE + '#chat-' + c.ad + '-' + k.key; }
+  const pt = await get(tok, 'pushTokens/' + toUid);
+  const n = await pushTo(tok, toUid, (pt && pt.t) || [], { title: '📞 ' + (call.name || 'حد') + ' يعيّط عليك', body: (c.title || 'عقارات رفراف') + ' — حلّ الموقع باش تجاوب', tag: 'call-' + b.chat, link }, ctx);
+  return { ok: true, push: n };
+}
 // تجربة: الشخص يسكّر الموقع، و بعد 20 ثانية يجيه إشعار
 async function pushtest(env, b, ctx) {
   const [u, tok] = await Promise.all([who(b.idToken), saTok(env)]);
@@ -269,11 +308,12 @@ async function notify(env, b, ctx) {
     // إيميل في أول رسالة برك (لكل طرف في المحادثة)، البقية push
     const ek = 'e1:' + b.chat + ':' + (fromVisitor ? 'o' : 'v');
     if (!email) out.mailErr = 'no-email';
-    else if (await env.MEDIA.get(ek)) out.mailErr = 'first-only';
+    else if (SENT.has(ek) || await env.MEDIA.get(ek)) out.mailErr = 'first-only';
     else {
-      const j = await sendMail(env, tok, { to: email, from: sender, title: c.title || '', text, link, owner: fromVisitor });
-      out.mail = j.ok === true; if (!out.mail) out.mailErr = j.error || 'fail';
-      if (out.mail) await env.MEDIA.put(ek, '1', { expirationTtl: TTL });
+      // نحجزو قبل ما نبعثو: الرسائل اللي تجي ورا بعضها ما يبعثوش إيميل ثاني
+      SENT.add(ek); await env.MEDIA.put(ek, '1', { expirationTtl: TTL });
+      const j = await sendMail(env, tok, { to: email, from: sender, title: c.title || '', text: 'جاتك رسالة جديدة 💬 حلّ الموقع باش تقراها و تجاوب.', link, owner: fromVisitor });
+      out.mail = j.ok === true; if (!out.mail) { out.mailErr = j.error || 'fail'; SENT.delete(ek); await env.MEDIA.delete(ek).catch(() => {}); }
     }
     try {
       const mask = (e) => e ? e.replace(/^(.).*?(.)?@/, (m, a, b) => a + '***' + (b || '') + '@') : '';
