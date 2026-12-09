@@ -6,7 +6,7 @@
   'use strict';
   if (window.RFIMMO_CHAT) return;
   var U = window.RFIMMO_UI, $ = U.$, $$ = U.$$, h = U.h, esc = U.esc, ic = U.ic, toast = U.toast, store = U.store;
-  var WORKER = window.RFIMMO_CHAT_API || 'https://rafraf-chat.bajioussema.workers.dev';
+  var WORKER = window.RFIMMO_CHAT_API || 'https://rafraf-chat.rafraf.workers.dev';
   var VAPID = 'BHkSCkbMYUqgVV-SsIeDsP9OZLicPRaaG-hNkrcpQxnxVgvVpSCuiu5B6T0-x5gaz24U6CJZD6TvyvCI2IdN8Vw';
   var MAX_VID = 24 * 1024 * 1024;
   var SEND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
