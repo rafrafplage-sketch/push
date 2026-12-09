@@ -556,9 +556,31 @@
   }
   function mic() {
     if (!navigator.mediaDevices || !window.RTCPeerConnection) return Promise.reject(new Error('nortc'));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false })
+      .catch(function (e) { if (e && e.name !== 'NotAllowedError' && e.name !== 'SecurityError') return navigator.mediaDevices.getUserMedia({ audio: true }); throw e; });
   }
-  function micErr(e) { toast(e && e.message === 'nortc' ? 'المتصفح هذا ما يدعمش المكالمات' : 'لازم تقبل الميكرو باش تعيّط 🎙️', false); }
+  // نشرحو بالضبط شنوة يعمل باش يحل الميكرو
+  function micErr(e) {
+    var n = (e && (e.name || e.message)) || '', ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|wv\)/.test(ua);
+    var t, steps;
+    if (inApp || n === 'nortc' || n === 'SecurityError') {
+      t = 'المتصفح هذا ما يخلّيش المكالمات';
+      steps = ['دزّ على ⋮ الفوق', 'إختار «فتح في Chrome» (ولا Safari في الآيفون)', 'عاود عيّط من غادي'];
+    } else if (n === 'NotAllowedError' && !ios && window.matchMedia && matchMedia('(display-mode: standalone)').matches) {
+      t = 'الميكرو مسكّر للتطبيق';
+      steps = ['حل Paramètres متاع التليفون ← Applications', 'إختار تطبيق «رفراف» (ولا Chrome)', 'Autorisations ← Micro ← «Autoriser seulement si l\'appli est utilisée»', 'سكّر التطبيق و حلّو من جديد'];
+    } else if (n === 'NotAllowedError') {
+      t = 'الميكرو مسكّر للموقع';
+      steps = ios ? ['حل Réglages ← Safari ← Microphone ← «Autoriser»', 'ولا دزّ على «aA» جنب العنوان ← Réglages du site ← Micro ← Autoriser', 'عاود حل الصفحة و عيّط'] :
+        ['دزّ على 🔒 (ولا ⚙) جنب العنوان الفوق', 'Autorisations ← Micro ← «Autoriser»', 'عاود حل الصفحة و عيّط'];
+    } else {
+      t = 'التليفون ما عطاش الميكرو';
+      steps = ios ? ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Réglages ← Safari ← Microphone ← Autoriser', 'عاود حل الصفحة'] :
+        ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Paramètres ← Confidentialité ← «Accès au micro» خليه مشعول', 'Paramètres ← Applications ← Chrome ← Autorisations ← Micro ← Autoriser', 'عاود حل الصفحة'];
+    }
+    var sh = U.sheet('<div class="rfc-login" style="text-align:right"><div class="big" style="background:linear-gradient(135deg,#f97316,#ef4444)">🎙️</div><h3 style="text-align:center">' + t + '</h3><ol style="margin:6px 0 14px;padding-inline-start:22px;line-height:1.9;font-size:15.5px">' + steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><small style="display:block;color:#94a3b8;direction:ltr;text-align:center">' + esc(n) + '</small><button class="rfi-btn pri" style="width:100%;margin-top:12px" data-x>فهمت</button></div>', { grab: true });
+    $('[data-x]', sh.el).onclick = function () { sh.close(); };
+  }
   // نعيّط
   function call(o) {
     if (CALL) return;
@@ -583,7 +605,7 @@
           else if (d.st === 'end') endCall('', 'تسكّرت المكالمة');
         });
       });
-    }).catch(function (e) { if (CALL === c) { endCall('', ''); micErr(e); } });
+    }).catch(function (e) { if (CALL === c) { endCall('', ''); document.querySelectorAll('.rfc-call').forEach(function (x) { x.remove(); }); micErr(e); } });
   }
   // تجينا مكالمة
   function incoming(d, u) {
@@ -602,7 +624,7 @@
         if (!pc || CALL !== c) return;
         return pc.setRemoteDescription(JSON.parse(d.offer)).then(function () { return pc.createAnswer(); }).then(function (an) { return pc.setLocalDescription(an); })
           .then(function () { return D.callUpd(c.cid, { answer: JSON.stringify(pc.localDescription), st: 'ok' }); });
-      }).catch(function (e) { if (CALL === c) { endCall('no', ''); micErr(e); } });
+      }).catch(function (e) { if (CALL === c) { endCall('no', ''); document.querySelectorAll('.rfc-call').forEach(function (x) { x.remove(); }); micErr(e); } });
     };
   }
   function listenCalls(u) {
