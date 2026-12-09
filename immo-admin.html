@@ -126,7 +126,7 @@ fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) =>
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
 }).catch(() => {});
 const ADMIN = 'bajioussema@gmail.com';
-const CHAT_API = 'https://rafraf-chat.bajioussema.workers.dev';
+const CHAT_API = 'https://rafraf-chat.rafraf.workers.dev';
 const FIREBASE = {
   apiKey: "AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ",
   authDomain: "rafrafplage-push.firebaseapp.com",
