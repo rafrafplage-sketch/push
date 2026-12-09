@@ -2,6 +2,61 @@
    يحتاج Cloudflare Worker الذي يقدّم /firebase-messaging-sw.js و /config.js على www.rafrafplage.tn
    يعرض نافذة Chrome الأصلية + شاشة إرشاد عربية (سهم نحو «السماح» + لوحة في الأسفل) مثل
    للتجربة: أضف ?rptest في آخر الرابط */
+/* ===== الهروب من متصفح فيسبوك/ماسنجر/إنستغرام =====
+   Android: يحلّ نفس الصفحة في Chrome وحدو (intent://). كان فيسبوك منعها → زر كبير «حلّ في Chrome».
+   iPhone: شريط صغير «اضغط ⋯ ثم Ouvrir dans Safari» + زر يجرّب يحلّ Safari.
+   للتجربة من أي متصفح: زيد ?rpfbtest في آخر الرابط */
+(function(){
+  var ua = navigator.userAgent || '';
+  var test = location.search.indexOf('rpfbtest') !== -1;
+  var inApp = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger/i.test(ua);
+  if (!inApp && !test) return;
+  window.rpInApp = true;
+  var android = /Android/i.test(ua);
+  var ios = /iPhone|iPad|iPod/i.test(ua);
+  if (!android && !ios && !test) return;
+  if (test && !android && !ios) android = true;
+
+  /* الرابط النظيف (بلاش fbclid وبلاش علامتنا) */
+  var u = location.href.replace(/([?&])(fbclid|rpfb|rpfbtest)=?[^&#]*&?/g, '$1').replace(/[?&](#|$)/, '$1');
+  var back = u + (u.indexOf('?') === -1 ? '?' : '&') + 'rpfb=1'; /* كان Chrome موش موجود: نرجعو هنا بعلامة → بلاش تكرار */
+  var tried = location.search.indexOf('rpfb=1') !== -1;
+  try { if (sessionStorage.getItem('rpfb')) tried = true; sessionStorage.setItem('rpfb', '1'); } catch(e){}
+
+  function chromeUrl(){
+    var noScheme = u.replace(/^https?:\/\//, '');
+    return 'intent://' + noScheme + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+  }
+  function go(){
+    if (android) location.href = chromeUrl();
+    else location.href = 'x-safari-' + u; /* iOS 17+: يحلّ Safari في برشا تطبيقات، كان ما خدمش ما يصير شي */
+  }
+
+  /* Android: نجرّبو وحدنا مرة وحدة */
+  if (android && !tried && !test) { try { location.href = chromeUrl(); } catch(e){} }
+
+  function bar(){
+    if (document.getElementById('rpfb')) return;
+    var css = document.createElement('style');
+    css.textContent = '#rpfb{position:fixed;left:10px;right:10px;bottom:12px;z-index:2147483647;background:#0b2545;color:#fff;border-radius:16px;padding:14px 14px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;direction:rtl;text-align:center}'
+      + '#rpfb b{display:block;font-size:16px;margin-bottom:8px}'
+      + '#rpfb .g{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:700 17px system-ui,sans-serif;background:#0077b6;color:#fff;cursor:pointer}'
+      + '#rpfb .t{margin-top:8px;font-size:13px;opacity:.85}'
+      + '#rpfb .x{position:absolute;top:4px;left:8px;background:none;border:0;color:#fff;font-size:22px;opacity:.7;cursor:pointer}';
+    document.head.appendChild(css);
+    var d = document.createElement('div'); d.id = 'rpfb';
+    d.innerHTML = android
+      ? '<button class="x" aria-label="سكّر">×</button><b>الموقع يخدم خير في Chrome</b><button class="g">حلّ في Chrome</button>'
+      : '<button class="x" aria-label="سكّر">×</button><b>الموقع يخدم خير في Safari</b><button class="g">حلّ في Safari</button><div class="t">كان ما تحلّش: اضغط <b style="display:inline;font-size:15px">⋯</b> الفوق ثم «Ouvrir dans Safari»</div>';
+    d.querySelector('.g').onclick = go;
+    d.querySelector('.x').onclick = function(){ d.remove(); css.remove(); };
+    document.body.appendChild(d);
+  }
+  /* كان ما خرجناش بعد شوية (فيسبوك منع) → الزر */
+  function later(){ setTimeout(bar, android && !tried && !test ? 1200 : 300); }
+  if (document.body) later(); else document.addEventListener('DOMContentLoaded', later);
+})();
+
 (function(){
   var KEY = 'rp_push_state';
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -347,6 +402,7 @@
   }
 
   function start(){
+    if (window.rpInApp) return; /* متصفح فيسبوك: الإشعارات ما تخدمش فيه */
     /* الآيفون في Safari العادي: Apple لا تسمح بالإشعارات إلا بعد تثبيت الموقع على الشاشة الرئيسية */
     if (!supported()) { if (isIOS() && !NATIVE_ONLY) iosSheet(); return; }
 
