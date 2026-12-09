@@ -257,7 +257,7 @@
     var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small><em class="rfc-st" data-st></em></div></div>' +
       '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.<br><small style="display:block;margin-top:10px;font-size:12px">🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</small>' : '…') + '</div></div>' +
       '<div data-bell></div>' +
-      '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd hidden aria-label="ابعث">' + SEND + '</button><button class="snd mic" data-mic aria-label="رسالة صوتية">' + MIC + '</button>' +
+      '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button><button class="snd mic" data-mic hidden aria-label="رسالة صوتية">' + MIC + '</button>' +
       '<div class="rfc-rec" data-rec hidden><button class="del" data-rdel aria-label="فسّخ">🗑</button><span><i></i><b data-rt>0:00</b> قاعد يسجّل…</span><button class="snd" data-rsnd aria-label="ابعث">' + SEND + '</button></div>' +
       '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); unP(); clearInterval(stI); stopTyp(); try { recStop(false); } catch (e) {} if (curCid === o.cid) curCid = ''; } });
     curCid = o.cid;
@@ -337,7 +337,7 @@
     }
     inp.addEventListener('input', function () { if (inp.value.trim()) typing(); else stopTyp(); });
     var micB = $('[data-mic]', el);
-    inp.oninput = function () { var has = !!inp.value.trim(); snd.hidden = !has; micB.hidden = has || !window.MediaRecorder; inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
+    inp.oninput = function () { var has = !!inp.value.trim(); snd.hidden = false; snd.disabled = !has; micB.hidden = true; inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
     snd.onclick = function () {
       var t = inp.value.trim(); if (!t) return;
       inp.value = ''; inp.oninput(); inp.focus(); stopTyp();
@@ -346,7 +346,7 @@
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); snd.onclick(); } };
     $('[data-att]', el).onclick = function () { file.click(); };
     // 🎤 رسالة صوتية: دزّة تبدا، دزّة تبعث (حتى 2 دقايق)
-    if (!window.MediaRecorder) micB.hidden = true;
+    micB.hidden = true;
     var rec = null, recBox = $('[data-rec]', el);
     function recStop(send) {
       var r = rec; if (!r) return; rec = null;
