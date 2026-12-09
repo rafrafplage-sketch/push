@@ -9,6 +9,7 @@
   var WORKER = window.RFIMMO_CHAT_API || 'https://rafraf-chat.rafraf.workers.dev';
   var VAPID = 'BHkSCkbMYUqgVV-SsIeDsP9OZLicPRaaG-hNkrcpQxnxVgvVpSCuiu5B6T0-x5gaz24U6CJZD6TvyvCI2IdN8Vw';
   var MAX_VID = 100 * 1024 * 1024;
+  var MIC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>';
   var SEND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="transform:scaleX(-1)"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
   var CLIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
 
@@ -43,32 +44,6 @@
       getChat: function (cid) { return ready().then(function () { return F.getDoc(F.doc(db, 'chats', cid)); }).then(function (s) { return s.exists() ? row(s) : null; }).catch(function (e) { if (e.code === 'permission-denied') return null; throw e; }); },
       createChat: function (cid, d) { return ready().then(function () { d.created = d.lastAt = F.serverTimestamp(); return F.setDoc(F.doc(db, 'chats', cid), d); }); },
       touch: function (cid, p) { return ready().then(function () { if (p.lastAt) p.lastAt = F.serverTimestamp(); ['vRead', 'oRead'].forEach(function (k) { if (p[k]) p[k] = F.serverTimestamp(); }); return F.updateDoc(F.doc(db, 'chats', cid), p); }); },
-      // مكالمات صوتية: calls/{cid} + calls/{cid}/c (ICE)
-      callSet: function (cid, d) { return ready().then(function () { d.at = F.serverTimestamp(); return F.setDoc(F.doc(db, 'calls', cid), d); }); },
-      callUpd: function (cid, d) { return ready().then(function () { return F.updateDoc(F.doc(db, 'calls', cid), d); }); },
-      callWatch: function (cid, cb) {
-        var un = function () {}, dead = false;
-        ready().then(function () { if (!dead) un = F.onSnapshot(F.doc(db, 'calls', cid), function (d) { var x = d.data(); if (x) { x.id = d.id; x.atMs = x.at && x.at.toMillis ? x.at.toMillis() : Date.now(); } cb(x || null); }, function () {}); });
-        return function () { dead = true; un(); };
-      },
-      callIn: function (uid, cb) {
-        var un = function () {}, dead = false;
-        ready().then(function () { if (!dead) un = F.onSnapshot(F.query(F.collection(db, 'calls'), F.where('to', '==', uid), F.limit(20)), function (r) { cb(r.docs.map(function (d) { var x = d.data(); x.id = d.id; x.atMs = x.at && x.at.toMillis ? x.at.toMillis() : Date.now(); return x; })); }, function () {}); });
-        return function () { dead = true; un(); };
-      },
-      candAdd: function (cid, sid, c) { return ready().then(function () { return F.addDoc(F.collection(db, 'calls', cid, 'c'), { from: auth.currentUser.uid, sid: sid, c: JSON.stringify(c).slice(0, 2000) }); }); },
-      candWatch: function (cid, sid, cb) {
-        var un = function () {}, dead = false;
-        ready().then(function () {
-          if (dead) return;
-          un = F.onSnapshot(F.query(F.collection(db, 'calls', cid, 'c'), F.where('sid', '==', sid)), function (r) {
-            r.docChanges().forEach(function (ch) { var x = ch.doc.data(); if (ch.type === 'added' && x.from !== auth.currentUser.uid) { try { cb(JSON.parse(x.c)); } catch (e) {} } });
-          }, function () {});
-        });
-        return function () { dead = true; un(); };
-      },
-      ice: function () { return post('/ice', {}).then(function (r) { return r && r.iceServers && r.iceServers.length ? r.iceServers : null; }).catch(function () { return null; }); },
-      callPush: function (cid) { return post('/callpush', { chat: cid }).catch(function () {}); },
       // متصل / يكتب: presence/{uid} {at, off, typ}
       pres: function (off, typ) { return ready().then(function () { var u = auth.currentUser; if (!u) return; return F.setDoc(F.doc(db, 'presence', u.uid), { at: F.serverTimestamp(), off: !!off, typ: typ || '' }); }); },
       watchPres: function (uid, cb) {
@@ -151,7 +126,7 @@
     '.rfc-login{padding:26px 22px 30px;text-align:center}.rfc-login .big{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:36px}.rfc-login h3{margin:0 0 6px;font-size:22px;font-weight:800}.rfc-login p{margin:0 0 20px;color:var(--mut);font-size:15px}' +
     '.rfc-lb{width:100%;display:flex!important;align-items:center;justify-content:center;gap:10px;padding:14px!important;border-radius:16px!important;font-weight:800!important;font-size:16px;margin-top:10px;border:1.5px solid var(--line)!important;background:#fff!important;color:var(--ink)!important}.rfc-lb.fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}.rfc-lb:disabled{opacity:.6}' +
     '.rfc-note{margin-top:16px;font-size:13px;color:var(--mut)}.rfc-warn{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;text-align:right}' +
-    '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}.rfc-cb{flex:none;width:44px;height:44px;margin-left:50px;border-radius:50%;border:0;display:grid;place-items:center;background:#dcfce7;color:#16a34a;cursor:pointer}.rfc-call{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:30px 20px;background:linear-gradient(160deg,#0b2239,#0077b6);color:#fff;font-family:Tajawal,system-ui,sans-serif;direction:rtl;text-align:center;opacity:0;transition:opacity .25s}.rfc-call.on{opacity:1}.rfc-call .av{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:48px;font-weight:800;background:rgba(255,255,255,.16);box-shadow:0 0 0 14px rgba(255,255,255,.06),0 0 0 30px rgba(255,255,255,.03);margin-bottom:18px}.rfc-call b{font-size:26px}.rfc-call small{font-size:15px;opacity:.8;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-call p{margin:12px 0 0;font-size:17px;min-height:24px;font-variant-numeric:tabular-nums}.rfc-call .btns{position:absolute;bottom:60px;left:0;right:0;display:flex;justify-content:center;gap:44px}.rfc-call .btns button{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;font-size:28px}.rfc-call .btns button[hidden]{display:none}.rfc-call .no{background:#ef4444}.rfc-call .no svg{transform:rotate(135deg)}.rfc-call .ok{background:#22c55e;animation:rfcpulse 1.2s infinite}.rfc-call .mute{background:rgba(255,255,255,.18)}.rfc-call .mute.off{background:#fff;color:#0b2239}.rfc-call button:disabled{opacity:.5}@keyframes rfcpulse{50%{transform:scale(1.1)}}.rfc-st{display:block;font-style:normal;font-size:12.5px;line-height:1.3;min-height:0}.rfc-on{color:#16a34a;font-weight:800}.rfc-off{color:#94a3b8}.rfc-typ{color:#16a34a;font-weight:800}.rfc-typ i{font-style:normal;animation:rfcdot 1.2s infinite}.rfc-typ i:nth-child(2){animation-delay:.2s}.rfc-typ i:nth-child(3){animation-delay:.4s}@keyframes rfcdot{0%,60%,100%{opacity:.2}30%{opacity:1}}' +
+    '.rfi-ov.rfc .rfi-sheet{display:flex;flex-direction:column}.rfc-head{display:flex;align-items:center;gap:10px;padding:14px 62px 12px 16px;border-bottom:1px solid var(--line);background:#fff}.rfc-head img{width:46px;height:46px;border-radius:12px!important;object-fit:cover;flex:none}.rfc-head div{min-width:0;flex:1}.rfc-head b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-head small{color:var(--b);font-weight:800;font-size:13px}.rfc-st{display:block;font-style:normal;font-size:12.5px;line-height:1.3;min-height:0}.rfc-on{color:#16a34a;font-weight:800}.rfc-off{color:#94a3b8}.rfc-typ{color:#16a34a;font-weight:800}.rfc-typ i{font-style:normal;animation:rfcdot 1.2s infinite}.rfc-typ i:nth-child(2){animation-delay:.2s}.rfc-typ i:nth-child(3){animation-delay:.4s}@keyframes rfcdot{0%,60%,100%{opacity:.2}30%{opacity:1}}' +
     '.rfc-list{flex:1;overflow-y:auto;padding:14px 12px;background:#eef3f7 linear-gradient(180deg,#f3f7fa,#e9f1f6);display:flex;flex-direction:column;gap:6px;min-height:0}' +
     '.rfc-m{max-width:80%;padding:8px 12px 6px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word!important;overflow-wrap:break-word!important;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.06)}' +
     '.rfc-m.me{align-self:flex-end;background:#0077b6;color:#fff;border-bottom-left-radius:6px}.rfc-m.them{align-self:flex-start;background:#fff;color:var(--ink);border-bottom-right-radius:6px}' +
@@ -160,7 +135,7 @@
     '.rfc-day{align-self:center;font-size:12px;color:var(--mut);background:#fff;padding:3px 10px;border-radius:99px;margin:6px 0}.rfc-list>:first-child{margin-top:auto}.rfc-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 20px;font-size:15px}.rfc-empty b{display:block;font-size:40px;margin-bottom:8px}' +
     '.rfc-bell{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;font-size:13.5px;font-weight:700;color:#9a3412}.rfc-bell button{margin-inline-start:auto;padding:7px 12px!important;border-radius:10px!important;background:#f97316!important;color:#fff!important;font-weight:800;white-space:nowrap}' +
     '.rfc-bar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.rfc-bar textarea{flex:1;resize:none;min-height:46px;max-height:130px;padding:11px 14px!important;border-radius:22px!important;border:1.5px solid var(--line)!important;font:inherit;font-size:16px!important;background:#f8fafc!important;color:var(--ink)!important;outline:none;box-shadow:none!important;margin:0!important}' +
-    '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}' +
+    '.rfc-bar button{width:46px;height:46px;flex:none;border-radius:50%!important;display:grid!important;place-items:center}.rfc-bar .att{background:#eef6ff!important;color:var(--b)!important}.rfc-bar .snd{background:var(--b)!important;color:#fff!important}.rfc-bar .snd:disabled{opacity:.45}.rfc-bar{position:relative}.rfc-bar button[hidden]{display:none!important}.rfc-rec{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff}.rfc-rec[hidden]{display:none}.rfc-rec span{flex:1;display:flex;align-items:center;gap:8px;color:#ef4444;font-weight:800}.rfc-rec span i{width:12px;height:12px;border-radius:50%;background:#ef4444;animation:rfcblink 1s infinite}.rfc-rec b{font-variant-numeric:tabular-nums;color:var(--ink)}.rfc-rec .del{background:#fee2e2!important;font-size:20px}@keyframes rfcblink{50%{opacity:.2}}.rfc-m audio{display:block;width:240px;max-width:100%;height:42px;margin:2px 0 4px}' +
     '.rfc-inbox{padding:8px 0 20px}.rfc-inbox h3{margin:16px 20px 8px;font-size:22px;font-weight:800}.rfc-row{display:flex!important;align-items:center;gap:12px;width:100%;padding:12px 20px!important;text-align:right;border-bottom:1px solid var(--line)!important}.rfc-row img{width:54px;height:54px;border-radius:14px!important;object-fit:cover;flex:none}.rfc-row div{flex:1;min-width:0}.rfc-row b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rfc-row em{font-style:normal;font-size:12px;color:var(--mut);flex:none}.rfc-row.new b,.rfc-row.new small{color:var(--ink);font-weight:800}.rfc-row.new em{color:#fff;background:var(--b);border-radius:99px;padding:2px 8px}' +
     '.rfc-who{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:99px;margin-inline-start:6px;background:#e0f2fe;color:#075985;vertical-align:middle}.rfc-who.o{background:#dcfce7;color:#166534}.rfc-me{display:flex;align-items:center;gap:10px;margin:0 20px 6px;font-size:13px;color:var(--mut)}.rfc-me img{width:28px;height:28px;border-radius:50%!important}.rfc-me button{margin-inline-start:auto;color:var(--b)!important;font-weight:800;font-size:13px}';
   document.head.appendChild(css);
@@ -234,16 +209,39 @@
     var d = new Date(p.at), today = new Date().toDateString() === d.toDateString();
     return '<span class="rfc-off">آخر ظهور ' + (today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hm(p.at) + '</span>';
   }
+  // نشرحو بالضبط شنوة يعمل باش يحل الميكرو
+  function micErr(e) {
+    var n = (e && (e.name || e.message)) || '', ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|wv\)/.test(ua);
+    var t, steps;
+    if (inApp || n === 'nortc' || n === 'SecurityError') {
+      t = 'المتصفح هذا ما يخلّيش المكالمات';
+      steps = ['دزّ على ⋮ الفوق', 'إختار «فتح في Chrome» (ولا Safari في الآيفون)', 'عاود سجّل من غادي'];
+    } else if (n === 'NotAllowedError' && !ios && window.matchMedia && matchMedia('(display-mode: standalone)').matches) {
+      t = 'الميكرو مسكّر للتطبيق';
+      steps = ['حل Paramètres متاع التليفون ← Applications', 'إختار تطبيق «رفراف» (ولا Chrome)', 'Autorisations ← Micro ← «Autoriser seulement si l\'appli est utilisée»', 'سكّر التطبيق و حلّو من جديد'];
+    } else if (n === 'NotAllowedError') {
+      t = 'الميكرو مسكّر للموقع';
+      steps = ios ? ['حل Réglages ← Safari ← Microphone ← «Autoriser»', 'ولا دزّ على «aA» جنب العنوان ← Réglages du site ← Micro ← Autoriser', 'عاود حل الصفحة و سجّل'] :
+        ['دزّ على 🔒 (ولا ⚙) جنب العنوان الفوق', 'Autorisations ← Micro ← «Autoriser»', 'عاود حل الصفحة و سجّل'];
+    } else {
+      t = 'التليفون ما عطاش الميكرو';
+      steps = ios ? ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Réglages ← Safari ← Microphone ← Autoriser', 'عاود حل الصفحة'] :
+        ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Paramètres ← Confidentialité ← «Accès au micro» خليه مشعول', 'Paramètres ← Applications ← Chrome ← Autorisations ← Micro ← Autoriser', 'عاود حل الصفحة'];
+    }
+    var sh = U.sheet('<div class="rfc-login" style="text-align:right"><div class="big" style="background:linear-gradient(135deg,#f97316,#ef4444)">🎙️</div><h3 style="text-align:center">' + t + '</h3><ol style="margin:6px 0 14px;padding-inline-start:22px;line-height:1.9;font-size:15.5px">' + steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><small style="display:block;color:#94a3b8;direction:ltr;text-align:center">' + esc(n) + '</small><button class="rfi-btn pri" style="width:100%;margin-top:12px" data-x>فهمت</button></div>', { grab: true });
+    $('[data-x]', sh.el).onclick = function () { sh.close(); };
+  }
   function chatView(o) {
     // o: { cid, role: 'v'|'o', chat, ad, me }
     var me = o.me, c = o.chat, other = o.role === 'v' ? 'مولى الإعلان' : (c && c.vname) || 'زائر';
     var title = (c && c.title) || (o.ad && o.ad.title) || '', thumb = (c && c.thumb) || (o.ad && o.ad.thumb) || '';
     var price = o.ad ? U.priceTxt(o.ad, true) : '';
-    var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small><em class="rfc-st" data-st></em></div><button class="rfc-cb" data-call aria-label="عيّط" hidden>' + PH.replace(/30/g, '22') + '</button></div>' +
+    var sh = U.sheet('<div class="rfc-head">' + (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '') + '<div><b>' + esc(title) + '</b><small>' + (price || esc(other)) + '</small><em class="rfc-st" data-st></em></div></div>' +
       '<div class="rfc-list" data-list><div class="rfc-empty"><b>👋</b>' + (o.role === 'v' ? 'إبدا المحادثة مع مولى الإعلان.<br>تنجم تبعث تصاور و فيديوهات.<br><small style="display:block;margin-top:10px;font-size:12px">🛡 إدارة الموقع تنجم تراجع الرسائل ضد السبام و التحيّل.</small>' : '…') + '</div></div>' +
       '<div data-bell></div>' +
-      '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd disabled aria-label="ابعث">' + SEND + '</button>' +
-      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); unP(); clearInterval(stI); stopTyp(); if (curCid === o.cid) curCid = ''; } });
+      '<div class="rfc-bar"><button class="att" data-att aria-label="تصويرة ولا فيديو">' + CLIP + '</button><textarea rows="1" maxlength="2000" placeholder="اكتب رسالة…" data-in></textarea><button class="snd" data-snd hidden aria-label="ابعث">' + SEND + '</button><button class="snd mic" data-mic aria-label="رسالة صوتية">' + MIC + '</button>' +
+      '<div class="rfc-rec" data-rec hidden><button class="del" data-rdel aria-label="فسّخ">🗑</button><span><i></i><b data-rt>0:00</b> قاعد يسجّل…</span><button class="snd" data-rsnd aria-label="ابعث">' + SEND + '</button></div>' +
+      '<input type="file" accept="image/*,video/*" hidden data-file></div>', { full: true, onClose: function () { un(); kbOff(); unP(); clearInterval(stI); stopTyp(); try { recStop(false); } catch (e) {} if (curCid === o.cid) curCid = ''; } });
     curCid = o.cid;
     var el = sh.el; el.classList.add('rfc');
     beat();
@@ -251,11 +249,6 @@
     var stEl = $('[data-st]', el), lastP = null, stT = 0;
     function paint() { stEl.innerHTML = stTxt(lastP, o.cid); clearTimeout(stT); if (lastP && lastP.typ === o.cid) stT = setTimeout(paint, 7200); }
     var unP = otherUid ? D.watchPres(otherUid, function (p) { lastP = p; paint(); }) : function () {};
-    var cb = $('[data-call]', el);
-    if (otherUid && window.RTCPeerConnection) {
-      cb.hidden = false;
-      cb.onclick = function () { listenCalls(me); call({ cid: o.cid, to: otherUid, me: me, otherName: other, title: title }); };
-    }
     var stI = setInterval(paint, 30000);
     // أنا نكتب: نعلمو الطرف الآخر (مرة كل 3 ثواني على الأكثر)
     var typAt = 0, typOff = 0;
@@ -290,10 +283,10 @@
       msgs.forEach(function (m) {
         var d = dayOf(m.at); if (d !== last) { html += '<div class="rfc-day">' + d + '</div>'; last = d; }
         if (m.media && m.media.url) m.media.url = m.media.url.replace('.bajioussema.workers.dev', '.rafraf.workers.dev');   // الرابط القديم تبدّل
-        var md = m.media ? (m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls playsinline preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank" rel="noopener"><img alt="" loading="lazy" src="' + esc(m.media.url) + '"></a>') : '';
+        var md = m.media ? (m.media.type === 'audio' ? '<audio src="' + esc(m.media.url) + '" controls preload="metadata"></audio>' : m.media.type === 'video' ? '<video src="' + esc(m.media.url) + '" controls playsinline preload="metadata"></video>' : '<a href="' + esc(m.media.url) + '" target="_blank" rel="noopener"><img alt="" loading="lazy" src="' + esc(m.media.url) + '"></a>') : '';
         html += '<div class="rfc-m ' + (m.from === me.uid ? 'me' : 'them') + '">' + md + (m.t ? esc(m.t) : '') + '<time>' + hm(m.at) + '</time></div>';
       });
-      pending.forEach(function (p) { html += '<div class="rfc-m me up" style="--p:' + Math.round(p.p * 100) + '%">' + (p.kind === 'video' ? '🎬 فيديو' : '📷 تصويرة') + ' قاعد يتبعث… <b data-pc>' + Math.round(p.p * 100) + '%</b><i></i></div>'; });
+      pending.forEach(function (p) { html += '<div class="rfc-m me up" style="--p:' + Math.round(p.p * 100) + '%">' + (p.kind === 'video' ? '🎬 فيديو' : p.kind === 'audio' ? '🎤 رسالة صوتية' : '📷 تصويرة') + ' قاعد يتبعث… <b data-pc>' + Math.round(p.p * 100) + '%</b><i></i></div>'; });
       var atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       list.innerHTML = html;
       if (atEnd || draw.first !== false) { list.scrollTop = list.scrollHeight; draw.first = false; }
@@ -325,7 +318,8 @@
       toast(e && e.code === 'permission-denied' ? (o.role === 'v' ? 'ما تنجمش تبعث هنا: الإعلان تنحّى، ولا تحظرت من الدردشة.' : 'ما تنجمش تبعث هنا (ممكن تحظرت من الدردشة).') : e && e.message === 'size' ? 'الملف كبير برشا' : e && e.message === 'limit' ? 'وصلت للحد متاع اليوم' : 'ما تبعثتش، ثبّت في الإنترنت و عاود', false);
     }
     inp.addEventListener('input', function () { if (inp.value.trim()) typing(); else stopTyp(); });
-    inp.oninput = function () { snd.disabled = !inp.value.trim(); inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
+    var micB = $('[data-mic]', el);
+    inp.oninput = function () { var has = !!inp.value.trim(); snd.hidden = !has; micB.hidden = has || !window.MediaRecorder; inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
     snd.onclick = function () {
       var t = inp.value.trim(); if (!t) return;
       inp.value = ''; inp.oninput(); inp.focus(); stopTyp();
@@ -333,6 +327,47 @@
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); snd.onclick(); } };
     $('[data-att]', el).onclick = function () { file.click(); };
+    // 🎤 رسالة صوتية: دزّة تبدا، دزّة تبعث (حتى 2 دقايق)
+    if (!window.MediaRecorder) micB.hidden = true;
+    var rec = null, recBox = $('[data-rec]', el);
+    function recStop(send) {
+      var r = rec; if (!r) return; rec = null;
+      clearInterval(r.tick); clearTimeout(r.max); recBox.hidden = true;
+      r.send = send;
+      try { if (r.mr.state !== 'inactive') r.mr.stop(); else r.done(); } catch (e) { r.done(); }
+    }
+    micB.onclick = function () {
+      if (rec) return;
+      var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/aac'];
+      var mime = types.filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
+      if (!navigator.mediaDevices) return micErr(new Error('nortc'));
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        var chunks = [], mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+        var r = rec = { mr: mr, t0: Date.now() };
+        r.done = function () {
+          st.getTracks().forEach(function (t) { t.stop(); });
+          var sec = Math.round((Date.now() - r.t0) / 1000);
+          if (!r.send || sec < 1 || !chunks.length) return;
+          var type = (mr.mimeType || mime || 'audio/webm').split(';')[0];
+          var blob = new Blob(chunks, { type: type });
+          var p = { kind: 'audio', p: 0.03 }; pending.push(p); draw(cache);
+          D.upload(blob, function (v) { p.p = v; var b = $('.rfc-m.up', list); if (b) b.style.setProperty('--p', Math.round(v * 100) + '%'); })
+            .then(function (x) { return sendMsg({ from: me.uid, t: '', media: { url: x.url, type: 'audio', d: Math.min(sec, 600) } }, '🎤 رسالة صوتية'); })
+            .catch(err).then(function () { pending.splice(pending.indexOf(p), 1); draw(cache); });
+        };
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = function () { r.done(); };
+        mr.start(1000);
+        recBox.hidden = false;
+        var rt = $('[data-rt]', recBox);
+        r.tick = setInterval(function () { var s2 = Math.floor((Date.now() - r.t0) / 1000); rt.textContent = Math.floor(s2 / 60) + ':' + ('0' + s2 % 60).slice(-2); }, 500);
+        r.max = setTimeout(function () { recStop(true); }, 120000);
+        if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+      }).catch(micErr);
+    };
+    $('[data-rdel]', el).onclick = function () { recStop(false); };
+    $('[data-rsnd]', el).onclick = function () { recStop(true); };
+
     file.onchange = function () {
       var f = file.files[0]; file.value = ''; if (!f) return;
       var vid = /^video\//.test(f.type);
@@ -406,7 +441,7 @@
     if (unWatch) return;
     D.user().then(function (u) {
       if (!u) return;
-      beat(); listenCalls(u);
+      beat();
       unWatch = D.mine(u.uid, function (all) { onChats(all, u); });
     });
   }
@@ -495,148 +530,5 @@
       });
     }).catch(function (e) { if (e && e.message !== 'cancel') toast('ما نجمناش، عاود', false); });
   }
-  /* ---------------- مكالمة صوتية ببلاش (WebRTC) ---------------- */
-  var STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
-  var CALL = null, unIn = null, ringT = 0, ringN = 0;
-  function tone(kind) {
-    try {
-      unlock(); if (!AC) return; var t = AC.currentTime;
-      (kind === 'ring' ? [[660, 0], [880, 0.18], [660, 0.36], [880, 0.54]] : kind === 'back' ? [[425, 0], [425, 0.5]] : [[480, 0], [380, 0.2]]).forEach(function (n) {
-        var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = n[0];
-        g.gain.setValueAtTime(0.0001, t + n[1]); g.gain.exponentialRampToValueAtTime(kind === 'ring' ? 0.32 : 0.12, t + n[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + (kind === 'back' ? 0.45 : 0.17));
-        o.connect(g); g.connect(AC.destination); o.start(t + n[1]); o.stop(t + n[1] + 0.5);
-      });
-    } catch (e) {}
-  }
-  function ringStart(kind) { ringStop(); tone(kind); ringT = setInterval(function () { tone(kind); }, kind === 'ring' ? 2000 : 3000); if (kind === 'ring' && navigator.vibrate) try { navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {} }
-  function ringStop() { clearInterval(ringT); ringT = 0; if (navigator.vibrate) try { navigator.vibrate(0); } catch (e) {} }
-  var PH = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
-  function callUI(name, sub) {
-    var el = document.createElement('div'); el.className = 'rfc-call';
-    el.innerHTML = '<div class="av">' + esc((name || '؟').trim().charAt(0)) + '</div><b>' + esc(name || '') + '</b><small>' + esc(sub || '') + '</small><p data-cs></p>' +
-      '<div class="btns"><button class="mute" data-mute hidden>🎙️</button><button class="no" data-no>' + PH + '</button><button class="ok" data-ok hidden>' + PH + '</button></div><audio autoplay playsinline data-au></audio>';
-    document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('on'); });
-    return el;
-  }
-  function setCs(t) { if (CALL && CALL.el) $('[data-cs]', CALL.el).textContent = t; }
-  function endCall(st, msg) {
-    var c = CALL; if (!c) return; CALL = null; ringStop();
-    clearInterval(c.tick); clearTimeout(c.to); clearTimeout(c.dc);
-    if (st && c.cid) D.callUpd(c.cid, { st: st }).catch(function () {});
-    try { c.unDoc && c.unDoc(); c.unCand && c.unCand(); } catch (e) {}
-    try { c.pc && c.pc.close(); } catch (e) {}
-    try { c.stream && c.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-    tone('end');
-    if (c.el) { setCs(msg || 'تسكّرت المكالمة'); var el = c.el; el.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); setTimeout(function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 300); }, 1300); }
-  }
-  function mkPc(c) {
-    return D.ice().then(function (ice) {
-      var pc = new RTCPeerConnection({ iceServers: ice || STUN });
-      c.pc = pc;
-      c.stream.getTracks().forEach(function (t) { pc.addTrack(t, c.stream); });
-      pc.onicecandidate = function (e) { if (e.candidate) D.candAdd(c.cid, c.sid, e.candidate.toJSON()).catch(function () {}); };
-      pc.ontrack = function (e) { var au = $('[data-au]', c.el); au.srcObject = e.streams[0]; au.play && au.play().catch(function () {}); };
-      pc.onconnectionstatechange = function () {
-        if (CALL !== c) return;
-        if (pc.connectionState === 'connected') live(c);
-        else if (pc.connectionState === 'failed') endCall('end', 'الاتصال ما تعدّاش (الإنترنت ضعيفة؟)');
-        else if (pc.connectionState === 'disconnected') { setCs('الإنترنت ضعيفة…'); clearTimeout(c.dc); c.dc = setTimeout(function () { if (CALL === c && pc.connectionState !== 'connected') endCall('end', 'تقصّت المكالمة'); }, 8000); }
-        else if (pc.connectionState === 'closed') endCall('', 'تسكّرت المكالمة');
-      };
-      c.unCand = D.candWatch(c.cid, c.sid, function (cand) { pc.addIceCandidate(cand).catch(function () {}); });
-      return pc;
-    });
-  }
-  function live(c) {
-    if (c.t0) return; c.t0 = Date.now(); ringStop(); clearTimeout(c.to);
-    var m = $('[data-mute]', c.el); m.hidden = false;
-    m.onclick = function () { var tr = c.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); m.textContent = tr.enabled ? '🎙️' : '🔇'; };
-    var f = function () { var s = Math.floor((Date.now() - c.t0) / 1000); setCs(('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2)); };
-    f(); c.tick = setInterval(f, 1000);
-  }
-  function mic() {
-    if (!navigator.mediaDevices || !window.RTCPeerConnection) return Promise.reject(new Error('nortc'));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false })
-      .catch(function (e) { if (e && e.name !== 'NotAllowedError' && e.name !== 'SecurityError') return navigator.mediaDevices.getUserMedia({ audio: true }); throw e; });
-  }
-  // نشرحو بالضبط شنوة يعمل باش يحل الميكرو
-  function micErr(e) {
-    var n = (e && (e.name || e.message)) || '', ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|wv\)/.test(ua);
-    var t, steps;
-    if (inApp || n === 'nortc' || n === 'SecurityError') {
-      t = 'المتصفح هذا ما يخلّيش المكالمات';
-      steps = ['دزّ على ⋮ الفوق', 'إختار «فتح في Chrome» (ولا Safari في الآيفون)', 'عاود عيّط من غادي'];
-    } else if (n === 'NotAllowedError' && !ios && window.matchMedia && matchMedia('(display-mode: standalone)').matches) {
-      t = 'الميكرو مسكّر للتطبيق';
-      steps = ['حل Paramètres متاع التليفون ← Applications', 'إختار تطبيق «رفراف» (ولا Chrome)', 'Autorisations ← Micro ← «Autoriser seulement si l\'appli est utilisée»', 'سكّر التطبيق و حلّو من جديد'];
-    } else if (n === 'NotAllowedError') {
-      t = 'الميكرو مسكّر للموقع';
-      steps = ios ? ['حل Réglages ← Safari ← Microphone ← «Autoriser»', 'ولا دزّ على «aA» جنب العنوان ← Réglages du site ← Micro ← Autoriser', 'عاود حل الصفحة و عيّط'] :
-        ['دزّ على 🔒 (ولا ⚙) جنب العنوان الفوق', 'Autorisations ← Micro ← «Autoriser»', 'عاود حل الصفحة و عيّط'];
-    } else {
-      t = 'التليفون ما عطاش الميكرو';
-      steps = ios ? ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Réglages ← Safari ← Microphone ← Autoriser', 'عاود حل الصفحة'] :
-        ['سكّر أي مكالمة ولا تطبيق يستعمل الميكرو (واتساب، تسجيل…)', 'Paramètres ← Confidentialité ← «Accès au micro» خليه مشعول', 'Paramètres ← Applications ← Chrome ← Autorisations ← Micro ← Autoriser', 'عاود حل الصفحة'];
-    }
-    var sh = U.sheet('<div class="rfc-login" style="text-align:right"><div class="big" style="background:linear-gradient(135deg,#f97316,#ef4444)">🎙️</div><h3 style="text-align:center">' + t + '</h3><ol style="margin:6px 0 14px;padding-inline-start:22px;line-height:1.9;font-size:15.5px">' + steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><small style="display:block;color:#94a3b8;direction:ltr;text-align:center">' + esc(n) + '</small><button class="rfi-btn pri" style="width:100%;margin-top:12px" data-x>فهمت</button></div>', { grab: true });
-    $('[data-x]', sh.el).onclick = function () { sh.close(); };
-  }
-  // نعيّط
-  function call(o) {
-    if (CALL) return;
-    var sid = Math.random().toString(36).slice(2, 12);
-    var c = CALL = { cid: o.cid, sid: sid, out: true };
-    c.el = callUI(o.otherName, o.title); setCs('قاعد يعيّط…');
-    $('[data-no]', c.el).onclick = function () { endCall(c.pc ? 'end' : '', 'تسكّرت'); };
-    mic().then(function (st) {
-      if (CALL !== c) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
-      c.stream = st; return mkPc(c);
-    }).then(function (pc) {
-      if (!pc || CALL !== c) return;
-      return pc.createOffer().then(function (of) { return pc.setLocalDescription(of); }).then(function () {
-        return D.callSet(c.cid, { from: o.me.uid, to: o.to, st: 'ring', sid: sid, offer: JSON.stringify(pc.localDescription), answer: '', name: (o.me.name || '').slice(0, 60), title: (o.title || '').slice(0, 80) });
-      }).then(function () {
-        D.callPush(c.cid); ringStart('back');
-        c.to = setTimeout(function () { endCall('no', 'ما جاوبش'); }, 45000);
-        c.unDoc = D.callWatch(c.cid, function (d) {
-          if (CALL !== c || !d || d.sid !== sid) return;
-          if (d.st === 'ok' && d.answer && !c.ans) { c.ans = 1; setCs('قاعد يتّصل…'); ringStop(); c.pc.setRemoteDescription(JSON.parse(d.answer)).catch(function () {}); }
-          else if (d.st === 'no') endCall('', 'رفض المكالمة');
-          else if (d.st === 'end') endCall('', 'تسكّرت المكالمة');
-        });
-      });
-    }).catch(function (e) { if (CALL === c) { endCall('', ''); document.querySelectorAll('.rfc-call').forEach(function (x) { x.remove(); }); micErr(e); } });
-  }
-  // تجينا مكالمة
-  function incoming(d, u) {
-    if (CALL) { if (CALL.cid !== d.id) D.callUpd(d.id, { st: 'no' }).catch(function () {}); return; }
-    var c = CALL = { cid: d.id, sid: d.sid, out: false };
-    c.el = callUI(d.name || 'زائر', d.title); setCs('📞 يعيّط عليك…');
-    var ok = $('[data-ok]', c.el); ok.hidden = false;
-    ringStart('ring');
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') try { new Notification('📞 ' + (d.name || '') + ' يعيّط عليك', { body: d.title || '', tag: 'call-' + d.id }); } catch (e) {}
-    c.to = setTimeout(function () { endCall('', 'فاتتك مكالمة'); }, 45000);
-    c.unDoc = D.callWatch(d.id, function (x) { if (CALL === c && x && x.sid === c.sid && (x.st === 'end' || x.st === 'no')) endCall('', 'تسكّرت المكالمة'); });
-    $('[data-no]', c.el).onclick = function () { endCall(c.pc ? 'end' : 'no', c.pc ? 'تسكّرت' : 'رفضت المكالمة'); };
-    ok.onclick = function () {
-      ok.hidden = true; ringStop(); clearTimeout(c.to); setCs('قاعد يتّصل…');
-      mic().then(function (st) { if (CALL !== c) { st.getTracks().forEach(function (t) { t.stop(); }); return; } c.stream = st; return mkPc(c); }).then(function (pc) {
-        if (!pc || CALL !== c) return;
-        return pc.setRemoteDescription(JSON.parse(d.offer)).then(function () { return pc.createAnswer(); }).then(function (an) { return pc.setLocalDescription(an); })
-          .then(function () { return D.callUpd(c.cid, { answer: JSON.stringify(pc.localDescription), st: 'ok' }); });
-      }).catch(function (e) { if (CALL === c) { endCall('no', ''); document.querySelectorAll('.rfc-call').forEach(function (x) { x.remove(); }); micErr(e); } });
-    };
-  }
-  function listenCalls(u) {
-    if (unIn) return;
-    unIn = D.callIn(u.uid, function (list) {
-      list.forEach(function (d) {
-        if (d.st !== 'ring' || Date.now() - d.atMs > 40000 || d.from === u.uid) return;
-        if (CALL && CALL.sid === d.sid) return;
-        incoming(d, u);
-      });
-    });
-  }
-
   window.RFIMMO_CHAT = { open: open, inbox: function () { return inbox(); }, owner: owner, watch: watch };
 })();
