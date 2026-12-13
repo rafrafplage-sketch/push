@@ -3,6 +3,8 @@
    يعرض نافذة Chrome الأصلية + شاشة إرشاد عربية (سهم نحو «السماح» + لوحة في الأسفل) مثل
    للتجربة: أضف ?rptest في آخر الرابط */
 (function(){
+  /* حماية: كان الملف تحمّل مرتين (زوز gadgets) ما يخدمش كان مرة → جرس واحد */
+  if (window.__rpWidgetDirect) return; window.__rpWidgetDirect = 1;
   var KEY = 'rp_push_state';
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
   var force = location.search.indexOf('rptest') !== -1;
@@ -355,7 +357,7 @@
   var bellEl = null;
   function hideBell(){ if (!bellEl) return; var b = bellEl; bellEl = null; b.style.transform = 'scale(0)'; b.style.opacity = '0'; setTimeout(function(){ b.remove(); }, 250); }
   function showBell(onClick){
-    if (!SHOW_BELL || bellEl) return;
+    if (!SHOW_BELL || bellEl || document.getElementById('rp-bell')) return;
     var put = function(){
       if (bellEl || Notification.permission !== 'default') return;
       var wx = document.getElementById('rf-wx');
