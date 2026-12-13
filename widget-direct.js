@@ -171,8 +171,8 @@
   }
   /* SHOW_FLASH: رسالة صغيرة فوق «اضغط Autoriser» تقعد FLASH_SECONDS ثواني، بلاش فلاش يورّي بلاصة
      (النافذة تطلع في الوسط ولا اللوطة حسب التليفون، والرسالة فوق باش ما تغطّيهاش). تختفي كي تتسكّر النافذة */
-  var SHOW_FLASH = true;
-  var FLASH_SECONDS = 6;
+  var SHOW_FLASH = false;   /* وقّفناها: رسالة وحدة برك (رسالة الجرس) */
+  var FLASH_SECONDS = 20;   /* كم ثانية تقعد الرسالة (فيها ✕ للتسكير) */
   var flashEl = null;
   function showFlash(){
     if (flashEl) return;
@@ -180,8 +180,9 @@
     var label = /^fr/i.test(lang) ? 'Autoriser' : (/^(ar|fa|he|ur)/i.test(lang) ? 'السماح' : 'Allow');
     if (!document.getElementById('rpFlashCss')) {
       var c = document.createElement('style'); c.id = 'rpFlashCss';
-      c.textContent = '#rpFlash{position:fixed;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;top:12px;z-index:2147483646;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}' +
+      c.textContent = '#rpFlash{position:fixed;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;top:12px;z-index:2147483646;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:auto;opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}' +
         '#rpFlash.on{opacity:1;transform:none}#rpFlash b{color:#facc15;white-space:nowrap}#rpFlash i{font-style:normal;font-size:18px;display:inline-block;animation:rpFl 1s ease-in-out infinite}' +
+        '#rpFlash .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:50%;font:700 14px/26px Tahoma,Arial,sans-serif;cursor:pointer;padding:0;margin-inline-start:4px;flex:none}' +
         '@keyframes rpFl{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}';
       document.head.appendChild(c);
     }
@@ -191,6 +192,9 @@
     t.appendChild(document.createTextNode('اضغط '));
     var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; t.appendChild(bb);
     t.appendChild(document.createTextNode(' باش توصلك الإشعارات'));
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'سكّر'); x.textContent = '✕';
+    x.onclick = function(e){ e.stopPropagation(); hideFlash(); };
+    flashEl.appendChild(x);
     /* تهبط تحت الهيدر متاع الموقع باش ما تغطّيش اللوغو */
     var top = 90;
     try {
@@ -382,6 +386,7 @@
 
   /* تلميح الجرس: كي النافذة تتسكّر بلاش اختيار (ولا ما طلعتش)، رسالة تحت الهيدر + فلاش نقاط يطلع للجرس، 6 ثواني */
   var SHOW_BELL_HINT = true;
+  var BELL_HINT_SECONDS = 40;   /* كم ثانية تقعد رسالة الجرس (فيها ✕ للتسكير) */
   var bhEl = null, bhT = null;
   function hideBellHint(){ clearTimeout(bhT); if (!bhEl) return; var h = bhEl; bhEl = null; h.style.opacity = '0'; if (bellEl) bellEl.classList.remove('rp-pulse'); setTimeout(function(){ h.remove(); }, 300); }
   function showBellHint(){
@@ -399,6 +404,7 @@
       var c = document.createElement('style'); c.id = 'rpBhCss';
       c.textContent = '#rpBh{position:fixed;inset:0;z-index:2147483646;pointer-events:none;transition:opacity .3s;opacity:0}#rpBh.on{opacity:1}' +
         '#rpBh .m{position:absolute;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
+        '#rpBh .m{pointer-events:auto}#rpBh .m .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:50%;font:700 14px/26px Tahoma,Arial,sans-serif;cursor:pointer;padding:0;margin-inline-start:4px;flex:none}' +
         '#rpBh .m b{color:#facc15;white-space:nowrap}#rpBh svg{position:absolute;left:0;overflow:visible}' +
         '#rpBh .dt{stroke-dasharray:0 11;stroke-linecap:round;animation:rpBhD 1s linear infinite}#rpBh .ch{animation:rpBhC 1s ease-in-out infinite}' +
         '@keyframes rpBhD{to{stroke-dashoffset:-22}}@keyframes rpBhC{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
@@ -409,6 +415,9 @@
     var m = document.createElement('div'); m.className = 'm'; m.style.top = top + 'px';
     m.appendChild(document.createTextNode('اضغط على الجرس 🔔 وبعدها '));
     var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; m.appendChild(bb);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'سكّر'); x.textContent = '✕';
+    x.onclick = function(e){ e.stopPropagation(); hideBellHint(); };
+    m.appendChild(x);
     d.appendChild(m); document.body.appendChild(d); bhEl = d;
     /* الفلاش: من فوق الرسالة لين تحت الجرس */
     var mr = m.getBoundingClientRect();
@@ -425,8 +434,14 @@
     g.appendChild(ch); svg.appendChild(path); svg.appendChild(g); d.appendChild(svg);
     bellEl.classList.add('rp-pulse');
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (bhEl === d) d.className = 'on'; }); });
-    bhT = setTimeout(hideBellHint, FLASH_SECONDS * 1000);
-    window.addEventListener('scroll', hideBellHint, { once: true, passive: true });
+    bhT = setTimeout(hideBellHint, BELL_HINT_SECONDS * 1000);
+    /* قبل كانت تتسكّر مع أول scroll (حتى صغير) → كانت تغيب في ثانية. توّا: الرسالة تقعد، والفلاش يتخبّى كان الجرس خرج من الشاشة */
+    var onScroll = function(){
+      if (bhEl !== d) { window.removeEventListener('scroll', onScroll); return; }
+      var rr = bellEl ? bellEl.getBoundingClientRect() : null;
+      svg.style.display = rr && Math.abs(rr.top - r.top) < 4 ? '' : 'none';
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
 
   function start(){
