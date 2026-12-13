@@ -343,7 +343,7 @@ textarea{min-height:76px;resize:vertical}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp(PN_CONFIG.firebase);
 const auth = getAuth(app);
@@ -953,7 +953,18 @@ $('test-me').onclick = async () => {
       data: { url: PN_CONFIG.siteUrl, kind: 'match' },
       webpush: { headers: { Urgency: 'high', TTL: '300' }, notification: { icon: ICON, dir: 'rtl', lang: 'ar' } }
     });
-    if (res === 'ok') status('✅ Google قبلت الإشعار. لازم يظهرلك في ثواني.', true);
+    if (res === 'ok') {
+      // نثبّتو إذا هذا الاشتراك في القائمة، وكان لا نزيدوه
+      const ref = doc(db, 'subscribers', token);
+      let msg = '✅ الإشعار تبعث · تليفونك موجود في القائمة من قبل';
+      if (!(await getDoc(ref)).exists()) {
+        const info = await pnDeviceInfo();
+        await setDoc(ref, Object.assign({ created: serverTimestamp(), platform: /Android/i.test(navigator.userAgent) ? 'android' : (/iPad|iPhone|iPod/.test(navigator.userAgent) ? 'ios' : 'desktop'), lang: (navigator.language || '').slice(0, 10) }, info));
+        msg = '✅ الإشعار تبعث · تليفونك ما كانش في القائمة، وتوّا تزاد';
+        load();
+      }
+      status(msg, true);
+    }
     else status(res === 'dead' ? '❌ Google رفضت: الاشتراك ميّت' : '❌ فشل الإرسال', false);
   } catch (e) {
     status('❌ ' + (e.msg || e.message || e.code), false);
