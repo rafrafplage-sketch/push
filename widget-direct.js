@@ -3,7 +3,7 @@
    يعرض نافذة Chrome الأصلية + شاشة إرشاد عربية (سهم نحو «السماح» + لوحة في الأسفل) مثل
    للتجربة: أضف ?rptest في آخر الرابط */
 (function(){
-  /* حماية: كان الملف تحمّل مرتين (زوز gadgets) ما يخدمش كان مرة → جرس واحد */
+  /* حماية: كان الملف تحمّل مرتين ما يخدمش كان مرة → جرس واحد */
   if (window.__rpWidgetDirect) return; window.__rpWidgetDirect = 1;
   var KEY = 'rp_push_state';
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -181,8 +181,8 @@
   }
   /* SHOW_FLASH: رسالة صغيرة فوق «اضغط Autoriser» تقعد FLASH_SECONDS ثواني، بلاش فلاش يورّي بلاصة
      (النافذة تطلع في الوسط ولا اللوطة حسب التليفون، والرسالة فوق باش ما تغطّيهاش). تختفي كي تتسكّر النافذة */
-  var SHOW_FLASH = false;   /* وقّفناها: رسالة وحدة برك (رسالة الجرس) */
-  var FLASH_SECONDS = 20;   /* كم ثانية تقعد الرسالة (فيها ✕ للتسكير) */
+  var SHOW_FLASH = true;
+  var FLASH_SECONDS = 6;
   var flashEl = null;
   function showFlash(){
     if (flashEl) return;
@@ -190,9 +190,8 @@
     var label = /^fr/i.test(lang) ? 'Autoriser' : (/^(ar|fa|he|ur)/i.test(lang) ? 'السماح' : 'Allow');
     if (!document.getElementById('rpFlashCss')) {
       var c = document.createElement('style'); c.id = 'rpFlashCss';
-      c.textContent = '#rpFlash{position:fixed;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;top:12px;z-index:2147483646;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:auto;opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}' +
+      c.textContent = '#rpFlash{position:fixed;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;top:12px;z-index:2147483646;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(-20px);transition:opacity .3s,transform .3s}' +
         '#rpFlash.on{opacity:1;transform:none}#rpFlash b{color:#facc15;white-space:nowrap}#rpFlash i{font-style:normal;font-size:18px;display:inline-block;animation:rpFl 1s ease-in-out infinite}' +
-        '#rpFlash .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:50%;font:700 14px/26px Tahoma,Arial,sans-serif;cursor:pointer;padding:0;margin-inline-start:4px;flex:none}' +
         '@keyframes rpFl{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}';
       document.head.appendChild(c);
     }
@@ -202,9 +201,6 @@
     t.appendChild(document.createTextNode('اضغط '));
     var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; t.appendChild(bb);
     t.appendChild(document.createTextNode(' باش توصلك الإشعارات'));
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'سكّر'); x.textContent = '✕';
-    x.onclick = function(e){ e.stopPropagation(); hideFlash(); };
-    flashEl.appendChild(x);
     /* تهبط تحت الهيدر متاع الموقع باش ما تغطّيش اللوغو */
     var top = 90;
     try {
@@ -365,9 +361,9 @@
   var bellEl = null;
   function hideBell(){ if (!bellEl) return; var b = bellEl; bellEl = null; b.style.transform = 'scale(0)'; b.style.opacity = '0'; setTimeout(function(){ b.remove(); }, 250); }
   function showBell(onClick){
-    if (!SHOW_BELL || bellEl || document.getElementById('rp-bell')) return;
+    if (!SHOW_BELL || bellEl) return;
     var put = function(){
-      if (bellEl || Notification.permission === 'granted') return; /* حتى كي يكون مسكّر (denied) يقعد الجرس باش يوري كيفاش يحلّو */
+      if (bellEl || Notification.permission !== 'default') return;
       var wx = document.getElementById('rf-wx');
       var right = wx && wx.parentNode;
       if (!right) return;
@@ -385,7 +381,7 @@
       var b = document.createElement('button'); b.id = 'rp-bell'; b.type = 'button';
       b.setAttribute('aria-label', 'فعّل الإشعارات'); b.title = 'فعّل الإشعارات';
       b.innerHTML = '<i aria-hidden="true">🔔</i>';
-      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(); }); /* الرسالة تقعد لين يقبل */ /* stopPropagation: ما يحلّش النشرة */
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); hideBellHint(); onClick(); }); /* stopPropagation: ما يحلّش النشرة */
       b.addEventListener('keydown', function(e){ e.stopPropagation(); });
       if (wx.nextSibling) right.insertBefore(b, wx.nextSibling); else right.appendChild(b);
       bellEl = b;
@@ -394,31 +390,13 @@
     if (!bellEl) document.addEventListener('DOMContentLoaded', put);
   }
 
-  /* Chrome مسكّر الطلب (🔕 في خانة العنوان): نقولو للزائر كيفاش يحلّو */
-  function blockedHint(){
-    if (document.getElementById('rpBlk') || Notification.permission !== 'denied') return;
-    hideBellHint();
-    var d = document.createElement('div'); d.id = 'rpBlk';
-    d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92vw,420px);box-sizing:border-box;background:#0f172a;color:#fff;border-radius:14px;padding:12px 40px 12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 8px 24px rgba(0,0,0,.35)';
-    var Y = function(t){ return '<b style="color:#facc15">' + t + '</b>'; };
-    var steps = /SamsungBrowser/i.test(navigator.userAgent || '')
-      ? 'Samsung Internet: ☰ (لوطة) ← Paramètres ← Sites et téléchargements ← Notifications ← ' + Y('Autoriser') + '<br>وزادة في التليفون: Paramètres ← Applications ← Samsung Internet ← Notifications ← ' + Y('Activer')
-      : 'اضغط على الأيقونة اللي على يسار العنوان الفوق (🔕 ولا ☰) ← Notifications ← ' + Y('Autoriser') + '<br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications';
-    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕 <small style="opacity:.5;font-weight:400">(' + Notification.permission + ')</small><br><span style="font-weight:400;font-size:13px">' + steps + '</span>' +
-      '<button type="button" aria-label="سكّر" style="position:absolute;top:8px;left:8px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:15px;line-height:26px;cursor:pointer;padding:0">✕</button>';
-    d.querySelector('button').onclick = function(e){ e.stopPropagation(); if (Notification.permission === 'denied') { try{ localStorage.setItem('rp_hint_x', String(Date.now())); }catch(z){} } d.remove(); };
-    document.body.appendChild(d);
-    setTimeout(function(){ if (d.parentNode) d.remove(); }, 20000);
-  }
-
   /* تلميح الجرس: كي النافذة تتسكّر بلاش اختيار (ولا ما طلعتش)، رسالة تحت الهيدر + فلاش نقاط يطلع للجرس، 6 ثواني */
   var SHOW_BELL_HINT = true;
-  var BELL_HINT_SECONDS = 0;   /* 0 = تقعد لين يقبل (ولا يضغط ✕) */   /* كم ثانية تقعد رسالة الجرس (فيها ✕ للتسكير) */
   var bhEl = null, bhT = null;
   function hideBellHint(){ clearTimeout(bhT); if (!bhEl) return; var h = bhEl; bhEl = null; h.style.opacity = '0'; if (bellEl) bellEl.classList.remove('rp-pulse'); setTimeout(function(){ h.remove(); }, 300); }
   function showBellHint(){
     if (!SHOW_BELL_HINT || bhEl || !bellEl || Notification.permission !== 'default') return;
-    try { if (sessionStorage.getItem('rp_bh')) return; if (Date.now() - (+localStorage.getItem('rp_hint_x') || 0) < 3 * 86400000) return; } catch(e){}
+    try { if (sessionStorage.getItem('rp_bh')) return; } catch(e){}
     var r = bellEl.getBoundingClientRect();
     if (r.bottom <= 0 || r.top > window.innerHeight) return; /* الجرس موش باين (الزائر نزل لوطة) */
     try { sessionStorage.setItem('rp_bh', '1'); } catch(e){} /* مرة وحدة في الزيارة */
@@ -430,8 +408,7 @@
     if (!document.getElementById('rpBhCss')) {
       var c = document.createElement('style'); c.id = 'rpBhCss';
       c.textContent = '#rpBh{position:fixed;inset:0;z-index:2147483646;pointer-events:none;transition:opacity .3s;opacity:0}#rpBh.on{opacity:1}' +
-        '#rpBh .m{position:absolute;transition:top .25s;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
-        '#rpBh .m{pointer-events:auto}#rpBh .m .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:50%;font:700 14px/26px Tahoma,Arial,sans-serif;cursor:pointer;padding:0;margin-inline-start:4px;flex:none}' +
+        '#rpBh .m{position:absolute;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
         '#rpBh .m b{color:#facc15;white-space:nowrap}#rpBh svg{position:absolute;left:0;overflow:visible}' +
         '#rpBh .dt{stroke-dasharray:0 11;stroke-linecap:round;animation:rpBhD 1s linear infinite}#rpBh .ch{animation:rpBhC 1s ease-in-out infinite}' +
         '@keyframes rpBhD{to{stroke-dashoffset:-22}}@keyframes rpBhC{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
@@ -442,9 +419,6 @@
     var m = document.createElement('div'); m.className = 'm'; m.style.top = top + 'px';
     m.appendChild(document.createTextNode('اضغط على الجرس 🔔 وبعدها '));
     var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; m.appendChild(bb);
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'سكّر'); x.textContent = '✕';
-    x.onclick = function(e){ e.stopPropagation(); try{ localStorage.setItem('rp_hint_x', String(Date.now())); }catch(z){} hideBellHint(); }; /* ✕ = خليني: ما يرجعش 3 أيام */
-    m.appendChild(x);
     d.appendChild(m); document.body.appendChild(d); bhEl = d;
     /* الفلاش: من فوق الرسالة لين تحت الجرس */
     var mr = m.getBoundingClientRect();
@@ -461,17 +435,8 @@
     g.appendChild(ch); svg.appendChild(path); svg.appendChild(g); d.appendChild(svg);
     bellEl.classList.add('rp-pulse');
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (bhEl === d) d.className = 'on'; }); });
-    if (BELL_HINT_SECONDS > 0) bhT = setTimeout(hideBellHint, BELL_HINT_SECONDS * 1000);
-    /* قبل كانت تتسكّر مع أول scroll (حتى صغير) → كانت تغيب في ثانية. توّا: الرسالة تقعد، والفلاش يتخبّى كان الجرس خرج من الشاشة */
-    var onScroll = function(){
-      if (bhEl !== d) { window.removeEventListener('scroll', onScroll); return; }
-      var rr = bellEl ? bellEl.getBoundingClientRect() : null;
-      var atBell = rr && Math.abs(rr.top - r.top) < 4;
-      svg.style.display = atBell ? '' : 'none';
-      /* الزائر نزل: الرسالة تطلع تلصق في أعلى الشاشة (موش في وسط الصفحة) */
-      m.style.top = atBell ? top + 'px' : 'calc(10px + env(safe-area-inset-top, 0px))';
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    bhT = setTimeout(hideBellHint, FLASH_SECONDS * 1000);
+    window.addEventListener('scroll', hideBellHint, { once: true, passive: true });
   }
 
   function start(){
@@ -485,20 +450,15 @@
       else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
       return;
     }
-    if (Notification.permission === 'denied') { showBell(blockedHint);
-      /* تذكير في كل زيارة (مرة في الزيارة)، إلا كان ضغط ✕ في آخر 3 أيام */
-      var bx = 0, seen = null; try{ bx = +localStorage.getItem('rp_hint_x') || 0; seen = sessionStorage.getItem('rp_blk'); }catch(e){}
-      if (!seen && Date.now() - bx > 3 * 86400000) setTimeout(function(){ try{ sessionStorage.setItem('rp_blk', '1'); }catch(e){} blockedHint(); }, 1500);
-      if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; } /* مسكّر: الجرس يورّي كيفاش يحلّو */
+    if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
 
     var st = get();
-    var hx = 0; try{ hx = +localStorage.getItem('rp_hint_x') || 0; }catch(e){}
-    var quiet = !force && ((st.later && Date.now() - st.later < 86400000) || Date.now() - hx < 3 * 86400000); /* أُغلقت النافذة بدون اختيار → الطلب الأوتوماتيكي يرجع بعد يوم، أما الزر يبقى */
+    var quiet = !force && st.later && Date.now() - st.later < 86400000; /* أُغلقت النافذة بدون اختيار → الطلب الأوتوماتيكي يرجع بعد يوم، أما الزر يبقى */
 
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
     var asked = false, tries = 0;
     function ask(e){
-      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell,#rpBh,#rpBlk')) return; /* الزر عندو خدمتو وحدو */
+      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell')) return; /* الزر عندو خدمتو وحدو */
       var fromBell = !!(e && e.bell);
       if (asked || Notification.permission !== 'default') return;
       asked = true; tries++;
@@ -510,11 +470,11 @@
       function result(perm){
         if (finished) return;
         if (perm === 'granted') {
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBellHint(); hideBell(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
           subscribe().then(function(){ if (!NATIVE_ONLY) toast('تم تفعيل الإشعارات ✅'); })
                      .catch(function(e){ console.log('[push]', e); });
-        } else if (perm === 'denied' && Notification.permission === 'denied') { /* Firefox يرجّع denied كي يسكّر النافذة برك → نثبتو في الإذن الحقيقي */
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBellHint(); save({ done: 1 }); /* الجرس يقعد: الضغط عليه يورّي كيفاش يحلّها */
+        } else if (perm === 'denied') {
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
         }
         /* 'default' = الشريط ما زال في الأعلى أو صغُر بجانب العنوان → شاشة الإرشاد تبقى */
       }
@@ -540,10 +500,7 @@
           ps.onchange = function(){ result(Notification.permission); };
         }).catch(function(){});
       } catch(e){}
-      var t0 = Date.now();
       (p && p.then ? p : Promise.resolve(Notification.permission)).then(function(perm){
-        /* ضغط على الجرس والنافذة ما طلعتش أصلاً (رجعت في أقل من ثانية ونص) → Chrome مسكّرها (🔕 جنب العنوان) */
-        /* الرسالة «مسكّر» تطلع كان الإذن الحقيقي denied (Samsung يرجّع بسرعة وهو مازال يورّي النافذة) */
         hideHint(); clearTimeout(gT); /* نافذة المتصفح تسكّرت (قبول، رفض، ولا اختفت وحدها) → الشريط يختفي معاها */
         result(perm);
         /* الطلب الأوتوماتيكي تسكّر ولا تخبّى (🔕) → نعاودو مرة وحدة مع أول ضغطة */
@@ -564,7 +521,7 @@
        ولمسة التمرير لا تكفي → بطاقة صغيرة فيها زر «تفعيل» تظهر بعد ثانية */
     /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
     showBtn(function(){ asked = false; ask(); });
-    showBell(function(){ if (Notification.permission === 'denied') { blockedHint(); return; } asked = false; ask({ bell: true }); });
+    showBell(function(){ asked = false; ask({ bell: true }); });
     if (quiet) { setTimeout(showBellHint, 1200); return; } /* ما نطلبوش وحدنا اليوم → نورّيوه الجرس */
     if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
