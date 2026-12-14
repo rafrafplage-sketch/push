@@ -386,6 +386,19 @@
     if (!bellEl) document.addEventListener('DOMContentLoaded', put);
   }
 
+  /* Chrome مسكّر الطلب (🔕 في خانة العنوان): نقولو للزائر كيفاش يحلّو */
+  function blockedHint(){
+    if (document.getElementById('rpBlk')) return;
+    hideBellHint();
+    var d = document.createElement('div'); d.id = 'rpBlk';
+    d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92vw,420px);box-sizing:border-box;background:#0f172a;color:#fff;border-radius:14px;padding:12px 40px 12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕<br><span style="font-weight:400;font-size:13px">اضغط على <b>🔕</b> جنب العنوان الفوق ← <b style="color:#facc15">Autoriser</b><br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications</span>' +
+      '<button type="button" aria-label="سكّر" style="position:absolute;top:8px;left:8px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:15px;line-height:26px;cursor:pointer;padding:0">✕</button>';
+    d.querySelector('button').onclick = function(e){ e.stopPropagation(); d.remove(); };
+    document.body.appendChild(d);
+    setTimeout(function(){ if (d.parentNode) d.remove(); }, 20000);
+  }
+
   /* تلميح الجرس: كي النافذة تتسكّر بلاش اختيار (ولا ما طلعتش)، رسالة تحت الهيدر + فلاش نقاط يطلع للجرس، 6 ثواني */
   var SHOW_BELL_HINT = true;
   var BELL_HINT_SECONDS = 40;   /* كم ثانية تقعد رسالة الجرس (فيها ✕ للتسكير) */
@@ -393,7 +406,7 @@
   function hideBellHint(){ clearTimeout(bhT); if (!bhEl) return; var h = bhEl; bhEl = null; h.style.opacity = '0'; if (bellEl) bellEl.classList.remove('rp-pulse'); setTimeout(function(){ h.remove(); }, 300); }
   function showBellHint(){
     if (!SHOW_BELL_HINT || bhEl || !bellEl || Notification.permission !== 'default') return;
-    try { if (sessionStorage.getItem('rp_bh')) return; } catch(e){}
+    try { if (sessionStorage.getItem('rp_bh')) return; if (Date.now() - (+localStorage.getItem('rp_hint_x') || 0) < 3 * 86400000) return; } catch(e){}
     var r = bellEl.getBoundingClientRect();
     if (r.bottom <= 0 || r.top > window.innerHeight) return; /* الجرس موش باين (الزائر نزل لوطة) */
     try { sessionStorage.setItem('rp_bh', '1'); } catch(e){} /* مرة وحدة في الزيارة */
@@ -418,7 +431,7 @@
     m.appendChild(document.createTextNode('اضغط على الجرس 🔔 وبعدها '));
     var bb = document.createElement('b'); bb.textContent = '«\u2066' + label + '\u2069»'; m.appendChild(bb);
     var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'سكّر'); x.textContent = '✕';
-    x.onclick = function(e){ e.stopPropagation(); hideBellHint(); };
+    x.onclick = function(e){ e.stopPropagation(); try{ localStorage.setItem('rp_hint_x', String(Date.now())); }catch(z){} hideBellHint(); }; /* ✕ = خليني: ما يرجعش 3 أيام */
     m.appendChild(x);
     d.appendChild(m); document.body.appendChild(d); bhEl = d;
     /* الفلاش: من فوق الرسالة لين تحت الجرس */
@@ -460,12 +473,13 @@
     if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
 
     var st = get();
-    var quiet = !force && st.later && Date.now() - st.later < 86400000; /* أُغلقت النافذة بدون اختيار → الطلب الأوتوماتيكي يرجع بعد يوم، أما الزر يبقى */
+    var hx = 0; try{ hx = +localStorage.getItem('rp_hint_x') || 0; }catch(e){}
+    var quiet = !force && ((st.later && Date.now() - st.later < 86400000) || Date.now() - hx < 3 * 86400000); /* أُغلقت النافذة بدون اختيار → الطلب الأوتوماتيكي يرجع بعد يوم، أما الزر يبقى */
 
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
     var asked = false, tries = 0;
     function ask(e){
-      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell')) return; /* الزر عندو خدمتو وحدو */
+      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell,#rpBh,#rpBlk')) return; /* الزر عندو خدمتو وحدو */
       var fromBell = !!(e && e.bell);
       if (asked || Notification.permission !== 'default') return;
       asked = true; tries++;
@@ -507,7 +521,10 @@
           ps.onchange = function(){ result(Notification.permission); };
         }).catch(function(){});
       } catch(e){}
+      var t0 = Date.now();
       (p && p.then ? p : Promise.resolve(Notification.permission)).then(function(perm){
+        /* ضغط على الجرس والنافذة ما طلعتش أصلاً (رجعت في أقل من ثانية ونص) → Chrome مسكّرها (🔕 جنب العنوان) */
+        if (fromBell && perm === 'default' && Date.now() - t0 < 1500) blockedHint();
         hideHint(); clearTimeout(gT); /* نافذة المتصفح تسكّرت (قبول، رفض، ولا اختفت وحدها) → الشريط يختفي معاها */
         result(perm);
         /* الطلب الأوتوماتيكي تسكّر ولا تخبّى (🔕) → نعاودو مرة وحدة مع أول ضغطة */
