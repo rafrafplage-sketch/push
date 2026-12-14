@@ -327,7 +327,10 @@ textarea{min-height:76px;resize:vertical}
       <div class="ch"><h2>👥 آخر المشتركين</h2><span class="sub" id="subs-sub"></span></div>
       <div class="sbar hide" id="sbar">
         <label class="chk"><input type="checkbox" id="sel-all"><span></span>تحديد الكل</label>
-        <button class="bulk" id="bulk-del" disabled>🗑️ حذف المحدّد</button>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="bulk hide" id="dup-del" style="background:var(--brand)">🧹 حذف المكرّر</button>
+          <button class="bulk" id="bulk-del" disabled>🗑️ حذف المحدّد</button>
+        </span>
       </div>
       <div id="rows"><div class="empty">جاري التحميل...</div></div>
       <button class="more hide" id="more"></button>
@@ -564,6 +567,9 @@ function renderSubs() {
   $('more').classList.toggle('hide', rest <= 0);
   $('more').textContent = expanded ? '▲ إخفاء' : '▼ عرض المزيد (' + rest + ')';
   $('sbar').classList.toggle('hide', !subList.length);
+  const nd = manualDuplicates(subList).length;
+  $('dup-del').classList.toggle('hide', !nd);
+  $('dup-del').textContent = '🧹 حذف المكرّر (' + nd + ')';
   updatePickBar();
 }
 function updatePickBar() {
@@ -585,6 +591,17 @@ $('rows').addEventListener('change', (e) => {
   c.closest('.srow').classList.toggle('sel', c.checked);
   updatePickBar();
 });
+$('dup-del').onclick = async () => {
+  const ids = manualDuplicates(subList); if (!ids.length) return;
+  if (!window.confirm('حذف ' + ids.length + ' اشتراك مكرّر؟\nيبقى الأحدث من كل تليفون (نفس الموديل والمتصفح والشاشة).\n⚠️ كان زوز ناس عندهم نفس التليفون بالضبط، القديم فيهم يتحذف.')) return;
+  const btn = $('dup-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
+  let ok = 0;
+  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
+  subList = subList.filter((x) => !ids.includes(x.id));
+  btn.disabled = false;
+  toast(ok === ids.length ? '🧹 تحذف ' + ok + ' مكرّر' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
+  renderSubs(); load();
+};
 $('bulk-del').onclick = async () => {
   const ids = [...picked]; if (!ids.length) return;
   if (!window.confirm('حذف ' + ids.length + ' مشترك؟ ما عادش توصلهم الإشعارات.')) return;
@@ -646,6 +663,17 @@ function findDuplicates(list) {          // list مرتبة من الأحدث ل
     if (k && t) newerByKey[k] = t;        // أقرب اشتراك أحدث من نفس الجهاز
   });
   return dup;
+}
+// زر «🧹 حذف المكرّر»: بيدك، بتأكيد. يخلّي أحدث اشتراك لكل تليفون (نفس الموديل والمتصفح والشاشة)
+// مهما كان الفرق في الوقت. المشتركين اللي عندهم did ما يتحذفوش بهذا (هذوما يتحذفو كان بنفس did).
+function manualDuplicates(list) {
+  const dup = new Set(findDuplicates(list)), seen = new Set();
+  list.forEach((d) => {
+    if (dup.has(d.id)) return;
+    const k = devKey(d); if (!k) return;
+    if (seen.has(k) && !d.did) dup.add(d.id); else seen.add(k);
+  });
+  return [...dup];
 }
 async function removeDuplicates(list) {
   const dup = findDuplicates(list);
