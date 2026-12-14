@@ -430,7 +430,7 @@
     if (!document.getElementById('rpBhCss')) {
       var c = document.createElement('style'); c.id = 'rpBhCss';
       c.textContent = '#rpBh{position:fixed;inset:0;z-index:2147483646;pointer-events:none;transition:opacity .3s;opacity:0}#rpBh.on{opacity:1}' +
-        '#rpBh .m{position:absolute;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
+        '#rpBh .m{position:absolute;transition:top .25s;left:12px;right:12px;margin:0 auto;width:-webkit-fit-content;width:fit-content;box-sizing:border-box;display:flex;align-items:center;gap:8px;direction:rtl;background:#0b1a45;color:#fff;padding:10px 16px;border-radius:14px;font:700 15px/1.45 Tahoma,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}' +
         '#rpBh .m{pointer-events:auto}#rpBh .m .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:50%;font:700 14px/26px Tahoma,Arial,sans-serif;cursor:pointer;padding:0;margin-inline-start:4px;flex:none}' +
         '#rpBh .m b{color:#facc15;white-space:nowrap}#rpBh svg{position:absolute;left:0;overflow:visible}' +
         '#rpBh .dt{stroke-dasharray:0 11;stroke-linecap:round;animation:rpBhD 1s linear infinite}#rpBh .ch{animation:rpBhC 1s ease-in-out infinite}' +
@@ -466,7 +466,10 @@
     var onScroll = function(){
       if (bhEl !== d) { window.removeEventListener('scroll', onScroll); return; }
       var rr = bellEl ? bellEl.getBoundingClientRect() : null;
-      svg.style.display = rr && Math.abs(rr.top - r.top) < 4 ? '' : 'none';
+      var atBell = rr && Math.abs(rr.top - r.top) < 4;
+      svg.style.display = atBell ? '' : 'none';
+      /* الزائر نزل: الرسالة تطلع تلصق في أعلى الشاشة (موش في وسط الصفحة) */
+      m.style.top = atBell ? top + 'px' : 'calc(10px + env(safe-area-inset-top, 0px))';
     };
     window.addEventListener('scroll', onScroll, { passive: true });
   }
