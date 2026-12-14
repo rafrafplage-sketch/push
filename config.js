@@ -81,11 +81,30 @@ function pnDeviceInfo() {
     return info;
   });
 }
-// يحفظ التفاصيل للمشتركين القدامى مرة واحدة (db = firebase.firestore())
+// معرّف عشوائي ثابت لهذا المتصفح (يتحفظ في localStorage). كل متصفح عندو واحد مختلف،
+// حتى كان زوز ناس عندهم نفس التليفون → الأدمن يحذف المكرّر كان كي يكون نفس المعرّف (نفس المتصفح بالضبط)
+function pnDid() {
+  try {
+    var d = localStorage.getItem('pn_did');
+    if (!d || !/^[a-z0-9]{12,40}$/.test(d)) {
+      d = '';
+      var a = new Uint8Array(12); crypto.getRandomValues(a);
+      for (var i = 0; i < a.length; i++) d += ('0' + a[i].toString(36)).slice(-2);
+      localStorage.setItem('pn_did', d);
+    }
+    return d;
+  } catch (e) { return ''; }
+}
+// يحفظ التفاصيل + المعرّف للمشتركين القدامى مرة واحدة (db = firebase.firestore())
 function pnSaveInfo(db, token) {
-  try { if (!token || localStorage.getItem('pn_info') === token) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  var mark = token + '#d';
+  try { if (!token || localStorage.getItem('pn_info') === mark) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  var ref = db.collection('subscribers').doc(token);
   return pnDeviceInfo().then(function (info) {
-    return db.collection('subscribers').doc(token).update(info);
-  }).then(function () { try { localStorage.setItem('pn_info', token); } catch (e) {} })
+    var did = pnDid();
+    var withDid = did ? Object.assign({ did: did }, info) : info;
+    // كان القواعد القديمة ما تقبلش did → نعاودو بلاش بيه
+    return ref.update(withDid).catch(function (e) { if (did && e && e.code === 'permission-denied') return ref.update(info); throw e; });
+  }).then(function () { try { localStorage.setItem('pn_info', mark); } catch (e) {} })
     .catch(function (e) { if (e && e.code === 'not-found') try { localStorage.removeItem('pn_fs'); } catch (x) {} });
 }
