@@ -275,7 +275,6 @@ textarea{min-height:76px;resize:vertical}
             <div class="r"><input id="tok-in" type="password" autocomplete="off" placeholder="ghp_..."><button type="button" class="btn" id="tok-save">حفظ</button></div>
             <div id="tok-msg" class="tok"></div>
           </div>
-          <button class="btn" id="test-me" type="button" style="margin-bottom:10px">📱 جرّب على تليفوني برك</button>
           <button class="btn" id="send">🚀 إرسال الآن</button>
           <div class="bar" id="bar"><i id="bar-i"></i></div>
           <div id="status"></div>
@@ -343,7 +342,7 @@ textarea{min-height:76px;resize:vertical}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp(PN_CONFIG.firebase);
 const auth = getAuth(app);
@@ -620,18 +619,40 @@ function rank(el, map, total, label) {
   }).join('') || '<div class="empty">لا توجد بيانات بعد</div>';
 }
 
-// نفس الجهاز اشترك مرتين (رمز جديد بعد مسح بيانات المتصفح أو إعادة الاشتراك):
-// نبقي الأحدث ونحذف القديم. نعتبره نفس الجهاز فقط إذا تطابق الموديل والنظام والمتصفح والشاشة والمنطقة الزمنية.
+// ===== حذف التكرار التلقائي =====
+// 1) المشتركين الجدد عندهم did = معرّف عشوائي محفوظ في متصفحهم. نفس did = نفس المتصفح بالضبط
+//    (زوز ناس عندهم نفس التليفون → did مختلف، ما يتحذف حتى واحد). نخلّيو الأحدث ونحذفو القديم.
+// 2) القدامى بلاش did: نحذفو القديم كان فما اشتراك أحدث بنفس الموديل والنظام والمتصفح والشاشة والمنطقة واللغة
+//    تعمل في ظرف OLD_DUP_MINUTES دقيقة. فيه خطر صغير: زوز ناس بنفس التليفون اشتركو في نفس الدقايق → 0 = وقّفها.
+const AUTO_DEDUPE = true;
+const OLD_DUP_MINUTES = 15;
 function devKey(d) {
   if (!d.model || !d.screen || !d.os || !d.browser) return '';
-  return [d.platform, d.model, d.os, d.browser.replace(' (تطبيق)', ''), d.screen, d.tz || '', d.lang || ''].join('|');
+  return [d.platform, d.model, d.os, d.browser.replace(' (تطبيق)', ''), d.screen, d.tz || '', d.lang || '', d.src || ''].join('|');
+}
+function msOf(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
+function findDuplicates(list) {          // list مرتبة من الأحدث للأقدم
+  const dup = [], seenDid = new Set(), newerByKey = {};
+  list.forEach((d) => {
+    if (d.did) {
+      if (seenDid.has(d.did)) { dup.push(d.id); const k = devKey(d), t = msOf(d.created); if (k && t) newerByKey[k] = t; return; }
+      seenDid.add(d.did);
+    } else if (OLD_DUP_MINUTES > 0) {
+      const k = devKey(d), t = msOf(d.created);
+      const newer = k && newerByKey[k];
+      if (newer && t && newer - t <= OLD_DUP_MINUTES * 60000) { dup.push(d.id); newerByKey[k] = t; return; }
+    }
+    const k = devKey(d), t = msOf(d.created);
+    if (k && t) newerByKey[k] = t;        // أقرب اشتراك أحدث من نفس الجهاز
+  });
+  return dup;
 }
 async function removeDuplicates(list) {
-  const seen = new Set(), dup = [];
-  list.forEach((d) => { const k = devKey(d); if (!k) return; if (seen.has(k)) dup.push(d.id); else seen.add(k); });
+  const dup = findDuplicates(list);
   if (!dup.length) return 0;
-  await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).catch(() => {})));
-  return dup.length;
+  let n = 0;
+  await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => n++).catch(() => {})));
+  return n;
 }
 
 let loading = null;
@@ -664,12 +685,10 @@ async function loadNow(again) {
     const snap = await getDocs(query(subs, orderBy('created', 'desc'), limit(500)));
     subList = [];
     snap.forEach((d) => subList.push({ id: d.id, ...d.data() }));
-    // القائمة مرتبة من الأحدث، فالأول من كل جهاز هو الذي يبقى
-    // الحذف التلقائي للمكرّر وقّفناه: هواتف ناس مختلفين من نفس الموديل (مثلاً زوز iPhone ولا زوز Samsung كيف كيف)
-    // كانو يتحسبو «نفس الجهاز» وواحد منهم يتفسخ وما عادش توصلو الإشعارات.
-    if (false && !again) {
+    // القائمة مرتبة من الأحدث، فالأول من كل متصفح هو الذي يبقى (شوف findDuplicates)
+    if (AUTO_DEDUPE && !again) {
       const removed = await removeDuplicates(subList);
-      if (removed) { toast('🧹 حُذف ' + removed + ' اشتراك مكرّر لنفس الجهاز'); return loadNow(true); }
+      if (removed) { toast('🧹 حُذف ' + removed + ' اشتراك مكرّر (نفس المتصفح)'); return loadNow(true); }
     }
     $('subs-sub').textContent = fmt(total) + ' مشترك';
     $('geo-sub').textContent = total > 500 ? 'حسب آخر 500 مشترك' : '';
@@ -927,47 +946,6 @@ $('send').onclick = async () => {
     if (camp) updateDoc(camp, { ok: ok, dead: dead, fail: tokens.length - ok - dead }).catch(() => {});
     try { sessionStorage.removeItem('fcm_at'); } catch (x) {}
     status('❌ لا توجد صلاحية الإرسال (' + (e.code || '') + '). اضغط «إرسال الآن» مرة أخرى وسجّل الدخول.', false);
-  }
-  btn.disabled = false;
-};
-
-// ---------- تجربة على هذا الجهاز برك (ما تمشي لحد آخر) ----------
-$('test-me').onclick = async () => {
-  const btn = $('test-me');
-  if (!('Notification' in window)) { status('هذا المتصفح ما يدعمش الإشعارات', false); return; }
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { status('❌ الإشعارات ممنوعة لـ ' + location.hostname, false); return; }
-  btn.disabled = true;
-  try {
-    let at = getSavedToken();
-    if (!at) { await googleLogin(); at = getSavedToken(); }
-    if (!at) throw new Error('ما فماش صلاحية الإرسال');
-    status('جاري تسجيل هذا الجهاز...');
-    const M = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
-    await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
-    const reg = await navigator.serviceWorker.ready;
-    const token = await M.getToken(M.getMessaging(app), { vapidKey: PN_CONFIG.vapidKey, serviceWorkerRegistration: reg });
-    if (!token) throw new Error('ما تحصلناش على اشتراك');
-    const res = await sendOne(at, token, {
-      notification: { title: '🔔 تجربة على تليفوني', body: new Date().toLocaleTimeString('ar-TN') },
-      data: { url: PN_CONFIG.siteUrl, kind: 'match' },
-      webpush: { headers: { Urgency: 'high', TTL: '300' }, notification: { icon: ICON, dir: 'rtl', lang: 'ar' } }
-    });
-    if (res === 'ok') {
-      // نثبّتو إذا هذا الاشتراك في القائمة، وكان لا نزيدوه
-      const ref = doc(db, 'subscribers', token);
-      let msg = '✅ الإشعار تبعث · تليفونك موجود في القائمة من قبل';
-      if (!(await getDoc(ref)).exists()) {
-        const info = await pnDeviceInfo();
-        await setDoc(ref, Object.assign({ created: serverTimestamp(), platform: /Android/i.test(navigator.userAgent) ? 'android' : (/iPad|iPhone|iPod/.test(navigator.userAgent) ? 'ios' : 'desktop'), lang: (navigator.language || '').slice(0, 10) }, info));
-        msg = '✅ الإشعار تبعث · تليفونك ما كانش في القائمة، وتوّا تزاد';
-        load();
-      }
-      status(msg, true);
-    }
-    else status(res === 'dead' ? '❌ Google رفضت: الاشتراك ميّت' : '❌ فشل الإرسال', false);
-  } catch (e) {
-    status('❌ ' + (e.msg || e.message || e.code), false);
   }
   btn.disabled = false;
 };
