@@ -62,10 +62,12 @@ button{width:100%;border:0;border-radius:12px;padding:14px;font:bold 16px Tahoma
         lang: (navigator.language || '').slice(0, 10)
       }, info);
       var ref = db.collection('subscribers').doc(t);
-      var withSrc = src ? Object.assign({ src: src }, doc) : doc;
-      // إذا قواعد Firestore القديمة ما تقبلش src نعاودو بلاش بيه
-      return ref.set(withSrc).catch(function(e){ if (src && e && e.code === 'permission-denied') return ref.set(doc); throw e; });
-    }).then(function(){ try { localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t); } catch(e) {} })
+      var did = (typeof pnDid === 'function') ? pnDid() : '';
+      var extra = {}; if (src) extra.src = src; if (did) extra.did = did; // did = معرّف المتصفح (لحذف التكرار)
+      var full = Object.assign(extra, doc);
+      // إذا قواعد Firestore القديمة ما تقبلش src/did نعاودو بلاش بيهم
+      return ref.set(full).catch(function(e){ if ((src || did) && e && e.code === 'permission-denied') return ref.set(doc); throw e; });
+    }).then(function(){ try { localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t + '#d'); } catch(e) {} })
       .catch(function(e){ if (e && e.code === 'permission-denied') { try { localStorage.setItem('pn_fs', t); } catch(x) {} } });
   }
 
