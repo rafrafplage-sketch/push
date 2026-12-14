@@ -377,7 +377,7 @@
       var b = document.createElement('button'); b.id = 'rp-bell'; b.type = 'button';
       b.setAttribute('aria-label', 'فعّل الإشعارات'); b.title = 'فعّل الإشعارات';
       b.innerHTML = '<i aria-hidden="true">🔔</i>';
-      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); hideBellHint(); onClick(); }); /* stopPropagation: ما يحلّش النشرة */
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); onClick(); }); /* الرسالة تقعد لين يقبل */ /* stopPropagation: ما يحلّش النشرة */
       b.addEventListener('keydown', function(e){ e.stopPropagation(); });
       if (wx.nextSibling) right.insertBefore(b, wx.nextSibling); else right.appendChild(b);
       bellEl = b;
@@ -405,7 +405,7 @@
 
   /* تلميح الجرس: كي النافذة تتسكّر بلاش اختيار (ولا ما طلعتش)، رسالة تحت الهيدر + فلاش نقاط يطلع للجرس، 6 ثواني */
   var SHOW_BELL_HINT = true;
-  var BELL_HINT_SECONDS = 40;   /* كم ثانية تقعد رسالة الجرس (فيها ✕ للتسكير) */
+  var BELL_HINT_SECONDS = 0;   /* 0 = تقعد لين يقبل (ولا يضغط ✕) */   /* كم ثانية تقعد رسالة الجرس (فيها ✕ للتسكير) */
   var bhEl = null, bhT = null;
   function hideBellHint(){ clearTimeout(bhT); if (!bhEl) return; var h = bhEl; bhEl = null; h.style.opacity = '0'; if (bellEl) bellEl.classList.remove('rp-pulse'); setTimeout(function(){ h.remove(); }, 300); }
   function showBellHint(){
@@ -453,7 +453,7 @@
     g.appendChild(ch); svg.appendChild(path); svg.appendChild(g); d.appendChild(svg);
     bellEl.classList.add('rp-pulse');
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (bhEl === d) d.className = 'on'; }); });
-    bhT = setTimeout(hideBellHint, BELL_HINT_SECONDS * 1000);
+    if (BELL_HINT_SECONDS > 0) bhT = setTimeout(hideBellHint, BELL_HINT_SECONDS * 1000);
     /* قبل كانت تتسكّر مع أول scroll (حتى صغير) → كانت تغيب في ثانية. توّا: الرسالة تقعد، والفلاش يتخبّى كان الجرس خرج من الشاشة */
     var onScroll = function(){
       if (bhEl !== d) { window.removeEventListener('scroll', onScroll); return; }
@@ -499,11 +499,11 @@
       function result(perm){
         if (finished) return;
         if (perm === 'granted') {
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBellHint(); hideBell(); save({ done: 1 });
           subscribe().then(function(){ if (!NATIVE_ONLY) toast('تم تفعيل الإشعارات ✅'); })
                      .catch(function(e){ console.log('[push]', e); });
-        } else if (perm === 'denied') {
-          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBell(); save({ done: 1 });
+        } else if (perm === 'denied' && Notification.permission === 'denied') { /* Firefox يرجّع denied كي يسكّر النافذة برك → نثبتو في الإذن الحقيقي */
+          finished = true; stop(); hideGuide(); hideHint(); hideBtn(); hideBellHint(); save({ done: 1 }); /* الجرس يقعد: الضغط عليه يورّي كيفاش يحلّها */
         }
         /* 'default' = الشريط ما زال في الأعلى أو صغُر بجانب العنوان → شاشة الإرشاد تبقى */
       }
@@ -553,7 +553,7 @@
        ولمسة التمرير لا تكفي → بطاقة صغيرة فيها زر «تفعيل» تظهر بعد ثانية */
     /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
     showBtn(function(){ asked = false; ask(); });
-    showBell(function(){ asked = false; ask({ bell: true }); });
+    showBell(function(){ if (Notification.permission === 'denied') { blockedHint(); return; } asked = false; ask({ bell: true }); });
     if (quiet) { setTimeout(showBellHint, 1200); return; } /* ما نطلبوش وحدنا اليوم → نورّيوه الجرس */
     if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
