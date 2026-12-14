@@ -392,7 +392,11 @@
     hideBellHint();
     var d = document.createElement('div'); d.id = 'rpBlk';
     d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92vw,420px);box-sizing:border-box;background:#0f172a;color:#fff;border-radius:14px;padding:12px 40px 12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 8px 24px rgba(0,0,0,.35)';
-    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕<br><span style="font-weight:400;font-size:13px">اضغط على الأيقونة اللي على يسار العنوان الفوق (🔕 ولا ☰) ← Notifications ← <b style="color:#facc15">Autoriser</b><br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications</span>' +
+    var Y = function(t){ return '<b style="color:#facc15">' + t + '</b>'; };
+    var steps = /SamsungBrowser/i.test(navigator.userAgent || '')
+      ? 'Samsung Internet: ☰ (لوطة) ← Paramètres ← Sites et téléchargements ← Notifications ← ' + Y('Autoriser') + '<br>وزادة في التليفون: Paramètres ← Applications ← Samsung Internet ← Notifications ← ' + Y('Activer')
+      : 'اضغط على الأيقونة اللي على يسار العنوان الفوق (🔕 ولا ☰) ← Notifications ← ' + Y('Autoriser') + '<br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications';
+    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕<br><span style="font-weight:400;font-size:13px">' + steps + '</span>' +
       '<button type="button" aria-label="سكّر" style="position:absolute;top:8px;left:8px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:15px;line-height:26px;cursor:pointer;padding:0">✕</button>';
     d.querySelector('button').onclick = function(e){ e.stopPropagation(); if (Notification.permission === 'denied') { try{ localStorage.setItem('rp_hint_x', String(Date.now())); }catch(z){} } d.remove(); };
     document.body.appendChild(d);
