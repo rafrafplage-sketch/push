@@ -48,12 +48,20 @@
       var ua = navigator.userAgent;
       var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       return pnDeviceInfo().then(function(info){
-        return firebase.firestore().collection('subscribers').doc(t).set(Object.assign({
+        var ref = firebase.firestore().collection('subscribers').doc(t);
+        var doc = Object.assign({
           created: firebase.firestore.FieldValue.serverTimestamp(),
           platform: isIOS ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop'),
           lang: (navigator.language || '').slice(0, 10)
-        }, info));
-      }).then(function(){ try{ localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t); }catch(e){} })
+        }, info);
+        /* did = معرّف هذا المتصفح: الأدمن يخلّي أحدث اشتراك لكل did ويحذف القديم (تكرار نفس المتصفح) */
+        var did = (typeof pnDid === 'function') ? pnDid() : '';
+        if (!did) return ref.set(doc);
+        return ref.set(Object.assign({ did: did }, doc)).catch(function(e){
+          if (e && e.code === 'permission-denied') return ref.set(doc); /* قواعد Firestore القديمة ما تعرفش did */
+          throw e;
+        });
+      }).then(function(){ try{ localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t + '#d'); }catch(e){} })
         .catch(function(e){ if (e && e.code === 'permission-denied') { try{ localStorage.setItem('pn_fs', t); }catch(x){} } })
         .then(function(){ return t; });
     });
@@ -471,7 +479,7 @@
     if (Notification.permission === 'granted') {
       var has = null, inf = null; try{ has = localStorage.getItem('pn_fs'); inf = localStorage.getItem('pn_info'); }catch(e){}
       if (!has) subscribe().catch(function(){});
-      else if (inf !== has) loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
+      else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
       return;
     }
     if (Notification.permission === 'denied') { showBell(blockedHint);
