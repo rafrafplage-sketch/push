@@ -359,7 +359,7 @@
   function showBell(onClick){
     if (!SHOW_BELL || bellEl || document.getElementById('rp-bell')) return;
     var put = function(){
-      if (bellEl || Notification.permission !== 'default') return;
+      if (bellEl || Notification.permission === 'granted') return; /* حتى كي يكون مسكّر (denied) يقعد الجرس باش يوري كيفاش يحلّو */
       var wx = document.getElementById('rf-wx');
       var right = wx && wx.parentNode;
       if (!right) return;
@@ -392,9 +392,9 @@
     hideBellHint();
     var d = document.createElement('div'); d.id = 'rpBlk';
     d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92vw,420px);box-sizing:border-box;background:#0f172a;color:#fff;border-radius:14px;padding:12px 40px 12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 8px 24px rgba(0,0,0,.35)';
-    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕<br><span style="font-weight:400;font-size:13px">اضغط على <b>🔕</b> جنب العنوان الفوق ← <b style="color:#facc15">Autoriser</b><br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications</span>' +
+    d.innerHTML = 'المتصفح مسكّر الإشعارات 🔕<br><span style="font-weight:400;font-size:13px">اضغط على الأيقونة اللي على يسار العنوان الفوق (🔕 ولا ☰) ← Notifications ← <b style="color:#facc15">Autoriser</b><br>ولا: ⋮ ← Paramètres ← Paramètres des sites ← Notifications</span>' +
       '<button type="button" aria-label="سكّر" style="position:absolute;top:8px;left:8px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:15px;line-height:26px;cursor:pointer;padding:0">✕</button>';
-    d.querySelector('button').onclick = function(e){ e.stopPropagation(); d.remove(); };
+    d.querySelector('button').onclick = function(e){ e.stopPropagation(); if (Notification.permission === 'denied') { try{ localStorage.setItem('rp_hint_x', String(Date.now())); }catch(z){} } d.remove(); };
     document.body.appendChild(d);
     setTimeout(function(){ if (d.parentNode) d.remove(); }, 20000);
   }
@@ -470,7 +470,11 @@
       else if (inf !== has) loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
       return;
     }
-    if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
+    if (Notification.permission === 'denied') { showBell(blockedHint);
+      /* تذكير في كل زيارة (مرة في الزيارة)، إلا كان ضغط ✕ في آخر 3 أيام */
+      var bx = 0, seen = null; try{ bx = +localStorage.getItem('rp_hint_x') || 0; seen = sessionStorage.getItem('rp_blk'); }catch(e){}
+      if (!seen && Date.now() - bx > 3 * 86400000) setTimeout(function(){ try{ sessionStorage.setItem('rp_blk', '1'); }catch(e){} blockedHint(); }, 1500);
+      if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; } /* مسكّر: الجرس يورّي كيفاش يحلّو */
 
     var st = get();
     var hx = 0; try{ hx = +localStorage.getItem('rp_hint_x') || 0; }catch(e){}
