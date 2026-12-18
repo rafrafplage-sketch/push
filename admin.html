@@ -329,7 +329,6 @@ textarea{min-height:76px;resize:vertical}
         <label class="chk"><input type="checkbox" id="sel-all"><span></span>تحديد الكل</label>
         <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
           <button class="bulk hide" id="dup-del" style="background:var(--brand)">🧹 حذف المكرّر</button>
-          <button class="bulk hide" id="stale-del" style="background:#b45309">❌ حذف اللي ما وصلهمش</button>
           <button class="bulk" id="bulk-del" disabled>🗑️ حذف المحدّد</button>
         </span>
       </div>
@@ -558,7 +557,7 @@ function renderSubs() {
       <label class="chk pick"><input type="checkbox" data-pick="${esc(d.id)}"${picked.has(d.id) ? ' checked' : ''}><span></span></label>
       <div class="av ${p}">${PLAT[p][1]}</div>
       <div class="m">${esc(deviceTitle(d))}</div>
-      <div class="c">${esc(country)}<small>${gotSet ? (gotSet.has(d.id) ? '<b style="color:#16a34a">● يوصلو</b>' : '<b style="color:#dc2626">● ما يوصلوش</b>') : ''}${d.seen ? ' · ظهر ' + ago(d.seen) : ''}</small></div>
+      <div class="c">${esc(country)}<small>${gotSet && gotSet.has(d.id) ? '<b style="color:#16a34a">● يوصلو</b>' : ''}${d.seen ? ' · ظهر ' + ago(d.seen) : ''}</small></div>
       <div class="s">${esc(details)}${d.screen ? ' · ' + esc(d.screen) : ''}</div>
       <button class="del" data-del="${esc(d.id)}" title="حذف هذا المشترك">✕</button>
     </div>`;
@@ -571,9 +570,6 @@ function renderSubs() {
   const nd = manualDuplicates(subList).length;
   $('dup-del').classList.toggle('hide', !nd);
   $('dup-del').textContent = '🧹 حذف المكرّر (' + nd + ')';
-  const ns = staleList(subList).length;
-  $('stale-del').classList.toggle('hide', !ns);
-  $('stale-del').textContent = '❌ حذف اللي ما وصلهمش (' + ns + ')';
   updatePickBar();
 }
 function updatePickBar() {
@@ -604,17 +600,6 @@ $('dup-del').onclick = async () => {
   subList = subList.filter((x) => !ids.includes(x.id));
   btn.disabled = false;
   toast(ok === ids.length ? '🧹 تحذف ' + ok + ' مكرّر' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
-  renderSubs(); load();
-};
-$('stale-del').onclick = async () => {
-  const ids = staleList(subList); if (!ids.length) return;
-  if (!window.confirm('حذف ' + ids.length + ' مشترك ما وصلهمش حتى واحد من آخر ' + LAST_N + ' إشعارات؟\nكان واحد منهم يرجع للسيت، يتسجّل من جديد وحدو.')) return;
-  const btn = $('stale-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
-  let ok = 0;
-  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
-  subList = subList.filter((x) => !ids.includes(x.id));
-  btn.disabled = false;
-  toast('❌ تحذف ' + ok + ' مشترك ما يوصلوش');
   renderSubs(); load();
 };
 $('bulk-del').onclick = async () => {
@@ -664,7 +649,7 @@ function devKey(d) {
 }
 function msOf(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
 /* شكون يوصلو الإشعارات: الـ SW الجديد يكتب الرمز (t) مع كل «وصل». نجمعو رموز آخر LAST_N إشعارات.
-   gotSet = null كان ما فما حتى «وصل» فيه رمز (الميزة مازالت ما خدمتش) → ما نورّيو حتى لون */
+   نورّيو كان «● يوصلو» الأخضر؛ اللي ما عندوش علامة موش معناها ما يوصلوش (الهواتف القديمة ما تبعثش الرمز) */
 const LAST_N = 3;
 let gotSet = null;
 async function loadGot() {
@@ -676,11 +661,6 @@ async function loadGot() {
     all.forEach((sd) => sd && sd.forEach((x) => { const t = x.data().t; if (t) { set.add(t); tracked++; } }));
     gotSet = tracked ? set : null;
   } catch (e) { gotSet = null; }
-}
-/* اللي ما وصلهمش حتى واحد من آخر LAST_N إشعارات (وتسجّلو قبل آخر إشعار) */
-function staleList(list) {
-  if (!gotSet) return [];
-  return list.filter((d) => !gotSet.has(d.id) && msOf(d.created) < Date.now() - 3600000).map((d) => d.id);
 }
 function findDuplicates(list) {          // list مرتبة من الأحدث للأقدم
   const dup = [], seenDid = new Set(), newerByKey = {};
