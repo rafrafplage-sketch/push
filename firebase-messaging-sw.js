@@ -10,11 +10,38 @@ function pnPlatform() {
   return /Android/i.test(ua) ? 'android' : 'desktop';
 }
 // رمز هذا الجهاز: الصفحة (widget-direct.js) تحطّو في Cache «rp-meta». نبعثوه مع «وصل» باش الأدمن يعرف شكون يوصلو (🟢/🔴)
-function pnMyToken() {
+// 1) الرمز اللي Firebase نفسو خزّنو في IndexedDB (يخدم حتى للمشتركين القدام ومن غير ما الصفحة تتحلّ)
+function pnIdbToken() {
+  return new Promise(function (res) {
+    try {
+      var rq = indexedDB.open('firebase-messaging-database');
+      rq.onerror = function () { res(''); };
+      rq.onupgradeneeded = function () { try { rq.transaction.abort(); } catch (e) {} res(''); }; // ما فماش قاعدة → ما نخلقوهاش
+      rq.onsuccess = function () {
+        var db = rq.result;
+        try {
+          if (!db.objectStoreNames.contains('firebase-messaging-store')) { db.close(); return res(''); }
+          var g = db.transaction('firebase-messaging-store', 'readonly').objectStore('firebase-messaging-store').getAll();
+          g.onsuccess = function () {
+            var v = (g.result || []).filter(function (x) { return x && x.token; })
+              .sort(function (a, b) { return (b.createTime || 0) - (a.createTime || 0); })[0];
+            db.close(); res(v ? v.token : '');
+          };
+          g.onerror = function () { db.close(); res(''); };
+        } catch (e) { try { db.close(); } catch (x) {} res(''); }
+      };
+    } catch (e) { res(''); }
+  });
+}
+// 2) احتياط: الرمز اللي الصفحة (widget-direct.js) حطّاتو في Cache «rp-meta»
+function pnCacheToken() {
   try {
     return caches.open('rp-meta').then(function (c) { return c.match('/__rp_tok'); })
       .then(function (r) { return r ? r.text() : ''; }).catch(function () { return ''; });
   } catch (e) { return Promise.resolve(''); }
+}
+function pnMyToken() {
+  return pnIdbToken().then(function (t) { return t || pnCacheToken(); }).catch(function () { return pnCacheToken(); });
 }
 function pnTrack(nid, kind) {
   if (!nid || !/^[A-Za-z0-9]{1,40}$/.test(nid)) return Promise.resolve();
