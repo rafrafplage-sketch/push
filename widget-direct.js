@@ -61,8 +61,11 @@
           });
         }).then(function(){ window.__rpLast = '✅ موجود في Firestore (تحدّث)'; try{ localStorage.setItem('pn_info', t + '#d'); }catch(e){} return t; })
           .catch(function(e){
-            if (e && e.code === 'not-found') { window.__rpLast = '⚠️ كان ممسوح → نعاودو نسجّلوه'; try{ localStorage.removeItem('pn_fs'); }catch(x){} return subscribe(); }
-            window.__rpLast = '❌ خطأ في التحديث: ' + (e && (e.code || e.message)); return t;
+            /* الوثيقة ممسوحة: Firestore يرجّع permission-denied (موش not-found) خاطر القواعد ما تلقاش وثيقة قديمة.
+               في الحالتين نعاودو نسجّلوه (create). كان الوثيقة موجودة بالحق، الـ create يترفض وما يصير شي. */
+            window.__rpLast = '⚠️ ما تحدّثش (' + (e && (e.code || e.message)) + ') → نعاودو نسجّلوه';
+            try{ localStorage.removeItem('pn_fs'); }catch(x){}
+            return subscribe();
           });
       }
       var ua = navigator.userAgent;
@@ -473,7 +476,7 @@
       if (!has || Date.now() - chk > 86400000) {
         setTimeout(function(){
           try{ localStorage.setItem('pn_chk', String(Date.now())); }catch(e){}
-          subscribe().catch(function(){});
+          subscribe().catch(function(){ try{ localStorage.removeItem('pn_chk'); }catch(x){} }); /* فشل → نعاودو في الزيارة الجاية */
         }, has ? 4000 : 0);
       }
       else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
