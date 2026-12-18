@@ -9,15 +9,27 @@ function pnPlatform() {
   if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua))) return 'ios';
   return /Android/i.test(ua) ? 'android' : 'desktop';
 }
+// رمز هذا الجهاز: الصفحة (widget-direct.js) تحطّو في Cache «rp-meta». نبعثوه مع «وصل» باش الأدمن يعرف شكون يوصلو (🟢/🔴)
+function pnMyToken() {
+  try {
+    return caches.open('rp-meta').then(function (c) { return c.match('/__rp_tok'); })
+      .then(function (r) { return r ? r.text() : ''; }).catch(function () { return ''; });
+  } catch (e) { return Promise.resolve(''); }
+}
 function pnTrack(nid, kind) {
   if (!nid || !/^[A-Za-z0-9]{1,40}$/.test(nid)) return Promise.resolve();
   var url = 'https://firestore.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId +
     '/databases/(default)/documents/campaigns/' + nid + '/' + kind + '?key=' + PN_CONFIG.firebase.apiKey;
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: { p: { stringValue: pnPlatform() } } }),
-    keepalive: true
+  var post = function (fields) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }), keepalive: true });
+  };
+  return pnMyToken().then(function (t) {
+    var f = { p: { stringValue: pnPlatform() } };
+    if (t && kind === 'delivered' && t.length <= 300) f.t = { stringValue: t };
+    return post(f).then(function (r) {
+      // قواعد قديمة ما تعرفش t → نعاودو بلاش بيه
+      if (!r.ok && f.t) { delete f.t; return post(f); }
+    });
   }).catch(function () {});
 }
 
