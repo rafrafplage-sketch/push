@@ -120,7 +120,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '13';
+const ADMIN_VER = '14';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -480,7 +480,9 @@ function drawEdits() {
     let diff = '';
     if (e.action === 'edit' && ad) {
       diff = Object.keys(FL).filter((k) => JSON.stringify(e[k] ?? null) !== JSON.stringify(ad[k] ?? null))
-        .map((k) => '<div style="font-size:13.5px;margin-top:6px"><b>' + FL[k] + ':</b> <s style="color:#94a3b8">' + esc(show(k, ad[k])) + '</s> ← <b style="color:var(--ok)">' + esc(show(k, e[k])) + '</b></div>').join('') || '<div class="meta">ما تبدّل شي</div>';
+        .map((k) => '<div style="font-size:13.5px;margin-top:6px"><b>' + FL[k] + ':</b> <s style="color:#94a3b8">' + esc(show(k, ad[k])) + '</s> ← <b style="color:var(--ok)">' + esc(show(k, e[k])) + '</b></div>').join('');
+      if (e.email) diff += '<div style="font-size:13.5px;margin-top:6px"><b>📧 الإيميل:</b> <b style="color:var(--ok)">' + esc(e.email) + '</b>' + (ad.chat ? '' : ' <span style="color:#0077b6">(تتحلّ الدردشة)</span>') + '</div>';
+      diff = diff || '<div class="meta">ما تبدّل شي</div>';
     }
     return '<div class="item" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms" data-id="' + esc(e.id) + '">' +
       '<div class="ph">' + (ad && ad.thumb ? '<img src="' + esc(ad.thumb) + '" alt="">' : '') + '</div>' +
@@ -503,8 +505,11 @@ async function applyEdit(k, e, b) {
       else if (e.action === 'sold') { await api.update(ad.id, { sold: true }); ad.sold = true; }
       else {
         const patch = {}; Object.keys(FL).forEach((f) => { patch[f] = e[f] === undefined ? undefined : e[f]; });
+        const em = typeof e.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.email) ? e.email.trim() : '';
+        if (em) { await api.setKey(ad.id, { key: (ak && ak.key) || e.key, email: em }); patch.chat = true; }
         await api.update(ad.id, { ...patch }); Object.assign(ad, patch);
-        if (ak) mailTo('edited', ak.email, { ...ad }, { key: ak.key });
+        const to = em || (ak && ak.email);
+        if (to) mailTo('edited', to, { ...ad }, { key: (ak && ak.key) || e.key });
       }
       toast('تطبّق ✓');
     }
