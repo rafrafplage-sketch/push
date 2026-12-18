@@ -59,10 +59,10 @@
             if (e && e.code === 'permission-denied') return r0.update(info); /* قواعد قديمة ما تعرفش seen/did */
             throw e;
           });
-        }).then(function(){ try{ localStorage.setItem('pn_info', t + '#d'); }catch(e){} return t; })
+        }).then(function(){ window.__rpLast = '✅ موجود في Firestore (تحدّث)'; try{ localStorage.setItem('pn_info', t + '#d'); }catch(e){} return t; })
           .catch(function(e){
-            if (e && e.code === 'not-found') { try{ localStorage.removeItem('pn_fs'); }catch(x){} return subscribe(); }
-            return t;
+            if (e && e.code === 'not-found') { window.__rpLast = '⚠️ كان ممسوح → نعاودو نسجّلوه'; try{ localStorage.removeItem('pn_fs'); }catch(x){} return subscribe(); }
+            window.__rpLast = '❌ خطأ في التحديث: ' + (e && (e.code || e.message)); return t;
           });
       }
       var ua = navigator.userAgent;
@@ -82,8 +82,8 @@
           if (e && e.code === 'permission-denied') return ref.set(plain); /* قواعد Firestore القديمة ما تعرفش did/seen */
           throw e;
         });
-      }).then(function(){ try{ localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t + '#d'); }catch(e){} })
-        .catch(function(e){ if (e && e.code === 'permission-denied') { try{ localStorage.setItem('pn_fs', t); }catch(x){} } })
+      }).then(function(){ window.__rpLast = (window.__rpLast ? window.__rpLast + ' → ' : '') + '✅ تسجّل جديد في Firestore'; try{ localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t + '#d'); }catch(e){} })
+        .catch(function(e){ window.__rpLast = (window.__rpLast ? window.__rpLast + ' → ' : '') + '❌ Firestore رفض: ' + (e && (e.code || e.message)); if (e && e.code === 'permission-denied') { try{ localStorage.setItem('pn_fs', t); }catch(x){} } })
         .then(function(){ return t; });
     });
   }
@@ -577,6 +577,12 @@
     caches.open('rp-meta').then(function(c){ return c.match('/__rp_tok'); }).then(function(r){ return r ? r.text() : ''; })
       .then(function(t){ add('رمز الـ SW (cache)', t ? '…' + t.slice(-8) + (t === tok ? ' ✅ نفس' : ' ⚠️ موش نفس') : '❌ ما فماش'); show(); })
       .catch(function(e){ add('cache', 'خطأ ' + e); show(); });
+    if (('Notification' in window) && Notification.permission === 'granted') {
+      add('Firestore', '⏳ نثبّت...'); show();
+      subscribe().then(function(t){ out = out.filter(function(x){ return x.indexOf('Firestore') !== 0; });
+        add('Firestore', (window.__rpLast || '?') + ' (…' + String(t || '').slice(-8) + ')'); show(); })
+        .catch(function(e){ out = out.filter(function(x){ return x.indexOf('Firestore') !== 0; }); add('Firestore', '❌ ' + (e && (e.code || e.message))); show(); });
+    }
     if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function(rs){
       if (!rs.length) { add('SW', '❌ ما فماش'); show(); return; }
       rs.forEach(function(r){
