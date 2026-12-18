@@ -45,14 +45,18 @@
       return firebase.messaging().getToken({ vapidKey: PN_CONFIG.vapidKey, serviceWorkerRegistration: reg });
     }).then(function(t){
       if (!t) throw new Error('no token');
+      /* نحطّو الرمز في Cache باش الـ SW يبعثو مع «وصل» (الأدمن يورّي 🟢 يوصلو / 🔴 ما يوصلوش) */
+      try { caches.open('rp-meta').then(function(c){ return c.put('/__rp_tok', new Response(t)); }).catch(function(){}); } catch(e){}
       var saved = null; try{ saved = localStorage.getItem('pn_fs'); }catch(e){}
       if (saved === t) {
         /* نفس الرمز: نثبتو إنو مازال موجود في Firestore (ينجم يكون تمسح: تنظيف، حذف من الأدمن...) → كان تمسح نعاودو نسجّلوه */
         var r0 = firebase.firestore().collection('subscribers').doc(t);
         var did0 = (typeof pnDid === 'function') ? pnDid() : '';
         return pnDeviceInfo().then(function(info){
-          return r0.update(did0 ? Object.assign({ did: did0 }, info) : info).catch(function(e){
-            if (did0 && e && e.code === 'permission-denied') return r0.update(info);
+          /* seen = آخر مرة الجهاز هذا ظهر (الأدمن يعرف بيه شكون مازال خدّام) */
+          var full = Object.assign(did0 ? { did: did0 } : {}, info, { seen: firebase.firestore.FieldValue.serverTimestamp() });
+          return r0.update(full).catch(function(e){
+            if (e && e.code === 'permission-denied') return r0.update(info); /* قواعد قديمة ما تعرفش seen/did */
             throw e;
           });
         }).then(function(){ try{ localStorage.setItem('pn_info', t + '#d'); }catch(e){} return t; })
@@ -67,14 +71,15 @@
         var ref = firebase.firestore().collection('subscribers').doc(t);
         var doc = Object.assign({
           created: firebase.firestore.FieldValue.serverTimestamp(),
+          seen: firebase.firestore.FieldValue.serverTimestamp(),
           platform: isIOS ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop'),
           lang: (navigator.language || '').slice(0, 10)
         }, info);
         /* did = معرّف هذا المتصفح: الأدمن يخلّي أحدث اشتراك لكل did ويحذف القديم (تكرار نفس المتصفح) */
         var did = (typeof pnDid === 'function') ? pnDid() : '';
-        if (!did) return ref.set(doc);
-        return ref.set(Object.assign({ did: did }, doc)).catch(function(e){
-          if (e && e.code === 'permission-denied') return ref.set(doc); /* قواعد Firestore القديمة ما تعرفش did */
+        var plain = Object.assign({}, doc); delete plain.seen;
+        return ref.set(did ? Object.assign({ did: did }, doc) : doc).catch(function(e){
+          if (e && e.code === 'permission-denied') return ref.set(plain); /* قواعد Firestore القديمة ما تعرفش did/seen */
           throw e;
         });
       }).then(function(){ try{ localStorage.setItem('pn_fs', t); localStorage.setItem('pn_info', t + '#d'); }catch(e){} })
@@ -463,6 +468,7 @@
     if (Notification.permission === 'granted') {
       var has = null, inf = null; try{ has = localStorage.getItem('pn_fs'); inf = localStorage.getItem('pn_info'); }catch(e){}
       /* مرة في النهار: getToken (Firebase يجدّد الرمز كي يتبدّل) + نثبتو إنو محفوظ. قبل كان يتعمل مرة وحدة برك → رموز قديمة ما يوصلهاش شي */
+      if (has) { try { caches.open('rp-meta').then(function(c){ return c.put('/__rp_tok', new Response(has)); }).catch(function(){}); } catch(e){} }
       var chk = 0; try{ chk = +localStorage.getItem('pn_chk') || 0; }catch(e){}
       if (!has || Date.now() - chk > 86400000) {
         setTimeout(function(){
