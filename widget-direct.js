@@ -562,6 +562,32 @@
   }
 
   window.rpShowGuide = showGuide; /* للمعاينة فقط */
+
+  /* تشخيص: حلّ السيت بـ ?rpdebug → مربّع فيه حالة الإشعارات في هذا التليفون */
+  if (/[?&]rpdebug/.test(location.search)) setTimeout(function(){
+    var out = [], add = function(k, v){ out.push(k + ': ' + v); };
+    var tok = ''; try{ tok = localStorage.getItem('pn_fs') || ''; }catch(e){}
+    add('الإذن', ('Notification' in window) ? Notification.permission : 'ما فماش');
+    add('الرمز المحفوظ', tok ? '…' + tok.slice(-8) : '❌ ما فماش');
+    add('آخر تثبيت', (function(){ try{ var c = +localStorage.getItem('pn_chk'); return c ? new Date(c).toLocaleString() : '—'; }catch(e){ return '?'; } })());
+    var box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:80px;z-index:2147483647;background:#111;color:#0f0;font:12px/1.5 monospace;padding:12px;border-radius:10px;white-space:pre-wrap;direction:ltr;text-align:left';
+    var show = function(){ box.textContent = out.join('\n'); };
+    document.body.appendChild(box); show();
+    caches.open('rp-meta').then(function(c){ return c.match('/__rp_tok'); }).then(function(r){ return r ? r.text() : ''; })
+      .then(function(t){ add('رمز الـ SW (cache)', t ? '…' + t.slice(-8) + (t === tok ? ' ✅ نفس' : ' ⚠️ موش نفس') : '❌ ما فماش'); show(); })
+      .catch(function(e){ add('cache', 'خطأ ' + e); show(); });
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function(rs){
+      if (!rs.length) { add('SW', '❌ ما فماش'); show(); return; }
+      rs.forEach(function(r){
+        try { r.update(); } catch(e){}
+        var w = r.active || r.waiting || r.installing;
+        add('SW', (w ? w.scriptURL.replace(location.origin, '') + ' [' + w.state + ']' : '?') + (r.waiting ? ' ⏳ نسخة جديدة تستنّى' : ''));
+        if (w) fetch(w.scriptURL, { cache: 'no-store' }).then(function(x){ return x.text(); }).then(function(src){ add('ملف SW في السيرفر', src.indexOf('rp-meta') > -1 ? '✅ جديد' : '❌ قديم'); show(); });
+      });
+      show();
+    });
+  }, 2500);
   /* نبدأ فوراً (لا ننتظر تحميل كل سكربتات الصفحة والإعلانات) */
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
