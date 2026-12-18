@@ -44,7 +44,21 @@
     }).then(function(t){
       if (!t) throw new Error('no token');
       var saved = null; try{ saved = localStorage.getItem('pn_fs'); }catch(e){}
-      if (saved === t) return pnSaveInfo(firebase.firestore(), t).then(function(){ return t; });
+      if (saved === t) {
+        /* نفس الرمز: نثبتو إنو مازال موجود في Firestore (ينجم يكون تمسح: تنظيف، حذف من الأدمن...) → كان تمسح نعاودو نسجّلوه */
+        var r0 = firebase.firestore().collection('subscribers').doc(t);
+        var did0 = (typeof pnDid === 'function') ? pnDid() : '';
+        return pnDeviceInfo().then(function(info){
+          return r0.update(did0 ? Object.assign({ did: did0 }, info) : info).catch(function(e){
+            if (did0 && e && e.code === 'permission-denied') return r0.update(info);
+            throw e;
+          });
+        }).then(function(){ try{ localStorage.setItem('pn_info', t + '#d'); }catch(e){} return t; })
+          .catch(function(e){
+            if (e && e.code === 'not-found') { try{ localStorage.removeItem('pn_fs'); }catch(x){} return subscribe(); }
+            return t;
+          });
+      }
       var ua = navigator.userAgent;
       var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       return pnDeviceInfo().then(function(info){
@@ -446,7 +460,14 @@
     /* سبق السماح: نتأكد مرة واحدة أن الرمز محفوظ */
     if (Notification.permission === 'granted') {
       var has = null, inf = null; try{ has = localStorage.getItem('pn_fs'); inf = localStorage.getItem('pn_info'); }catch(e){}
-      if (!has) subscribe().catch(function(){});
+      /* مرة في النهار: getToken (Firebase يجدّد الرمز كي يتبدّل) + نثبتو إنو محفوظ. قبل كان يتعمل مرة وحدة برك → رموز قديمة ما يوصلهاش شي */
+      var chk = 0; try{ chk = +localStorage.getItem('pn_chk') || 0; }catch(e){}
+      if (!has || Date.now() - chk > 86400000) {
+        setTimeout(function(){
+          try{ localStorage.setItem('pn_chk', String(Date.now())); }catch(e){}
+          subscribe().catch(function(){});
+        }, has ? 4000 : 0);
+      }
       else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
       return;
     }
