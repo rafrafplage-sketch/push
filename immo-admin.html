@@ -97,6 +97,7 @@ textarea.in{min-height:110px;resize:vertical}
     <button class="tab" data-tab="edits">✏️ تبديلات <em id="n-edits">0</em></button>
     <button class="tab" data-tab="live">✅ منشورة <em id="n-live">0</em></button>
     <button class="tab" data-tab="chats">💬 دردشات <em id="n-chats">0</em></button>
+    <button class="tab" data-tab="mails">📧 إيميلات <em id="n-mails">0</em></button>
   </div>
 </div>
 
@@ -120,7 +121,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '14';
+const ADMIN_VER = '15';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -159,6 +160,9 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     edits: async () => rows(await F.getDocs(F.query(F.collection(db, 'edits'), F.orderBy('created', 'desc'), F.limit(100)))),
     chats: async () => rows(await F.getDocs(F.query(F.collection(db, 'chats'), F.orderBy('lastAt', 'desc'), F.limit(150)))),
     msgs: async (cid) => rows(await F.getDocs(F.query(F.collection(db, 'chats', cid, 'msgs'), F.orderBy('at'), F.limitToLast(300)))),
+    allKeys: async () => rows(await F.getDocs(F.collection(db, 'adKeys'))),
+    allChats: async () => rows(await F.getDocs(F.query(F.collection(db, 'chats'), F.limit(2000)))),
+    banMails: async () => rows(await F.getDocs(F.collection(db, 'banMails'))),
     bans: async () => rows(await F.getDocs(F.collection(db, 'bans'))),
     ban: async (c, on) => {
       const b = F.writeBatch(db), em = String(c.vemail || '').toLowerCase();
@@ -391,6 +395,7 @@ function draw() {
   $('n-chats').textContent = S.chats.length;
   if (S.tab === 'edits') return drawEdits();
   if (S.tab === 'chats') return drawChats();
+  if (S.tab === 'mails') return drawMails();
   let list = S[S.tab];
   if (S.q) list = list.filter((a) => [a.title, a.place, a.phone, a.name, a.desc].join(' ').toLowerCase().includes(S.q));
   if (!list.length) {
@@ -597,6 +602,85 @@ async function openChat(c) {
     }).join('') : '<div class="empty" style="padding:20px">ما فماش رسائل</div>';
     box.scrollTop = box.scrollHeight;
   } catch (e) { $('cmsgs').textContent = 'خطأ: ' + (e.code || e.message); }
+}
+/* ---------- الإيميلات: الناس الكل اللي عطاو إيميل (أصحاب إعلانات + دردشات) ---------- */
+const EMRE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+let MAILS = null, MAILS_BUSY = false;
+async function loadMails() {
+  if (MAILS_BUSY) return; MAILS_BUSY = true;
+  try {
+    const [keys, chats, bm, us] = await Promise.all([api.allKeys(), api.allChats().catch(() => []), api.banMails().catch(() => []),
+      callMail({ op: 'unsubs' }).catch(() => ({}))]);
+    const M = new Map(), ban = new Set(bm.map((x) => x.id)), uns = new Set(((us && us.list) || []).map((x) => String(x).toLowerCase()));
+    const add = (e, name, src, at) => {
+      e = String(e || '').trim(); const k = e.toLowerCase(); if (!EMRE.test(e)) return;
+      const o = M.get(k) || { e, name: '', src: new Set(), n: 0, at: 0 };
+      if (name && !o.name) o.name = name; o.src.add(src); o.n++; const t = tms(at); if (t && +t > o.at) o.at = +t; M.set(k, o);
+    };
+    const adBy = new Map([...S.live, ...S.pending].map((a) => [a.id, a]));
+    keys.forEach((k) => { const a = adBy.get(k.id); add(k.email, a && a.name, 'ad', a && (a.approvedAt || a.created)); });
+    S.pending.forEach((a) => add(a.email, a.name, 'ad', a.created));
+    chats.forEach((c) => add(c.vemail, c.vname, 'chat', c.lastAt || c.created));
+    MAILS = [...M.entries()].map(([k, o]) => ({ ...o, k, ban: ban.has(k), off: uns.has(k) })).sort((a, b) => b.at - a.at);
+    MAILS.unsub = !!(us && us.list);
+  } catch (e) { console.error(e); MAILS = []; MAILS.err = e.code || e.message; }
+  MAILS_BUSY = false; $('n-mails').textContent = MAILS.length; if (S.tab === 'mails') draw();
+}
+const mailsShown = () => (MAILS || []).filter((m) => !S.q || [m.e, m.name].join(' ').toLowerCase().includes(S.q));
+const mailsTo = () => mailsShown().filter((m) => !m.ban && !m.off);
+function drawMails() {
+  if (!MAILS) { $('list').innerHTML = '<div class="sk"></div><div class="sk"></div>'; loadMails(); return; }
+  if (MAILS.err) { $('list').innerHTML = '<div class="empty"><div>⚠️</div><b>خطأ: ' + esc(MAILS.err) + '</b></div>'; return; }
+  const list = mailsShown(), to = mailsTo(), job = JSON.parse(localStorage.getItem('rfbulk') || 'null');
+  $('list').innerHTML = '<div class="crow" style="cursor:default;flex-wrap:wrap;background:linear-gradient(135deg,#0096c7,#023e8a);color:#fff"><div style="min-width:200px"><b>📧 ' + MAILS.length + ' إيميل</b><small style="color:#dbeafe">' +
+      MAILS.filter((m) => m.src.has('ad')).length + ' أصحاب إعلانات · ' + MAILS.filter((m) => m.src.has('chat')).length + ' من الدردشة' + (S.q ? ' · الظاهرين: ' + list.length : '') + '</small></div>' +
+      '<button class="btn gray" id="ml-copy">📋 انسخ</button><button class="btn gray" id="ml-csv">⬇️ CSV</button><button class="btn ok" id="ml-send">✉️ ابعث لـ ' + to.length + '</button>' +
+      (job && job.left && job.left.length ? '<button class="btn" style="background:#f59e0b;color:#fff" id="ml-resume">⏯ كمّل (' + job.left.length + ' باقين)</button>' : '') + '</div>' +
+    (MAILS.unsub ? '' : '<div class="crow" style="cursor:default;background:#fff7ed"><div><b style="font-size:14px">⚠️ حدّث السكريبت (gmail-script.gs) باش يخدم البعث للكل و رابط «ما عادش نحب نوصلّي».</b></div></div>') +
+    (list.length ? list.map((m) => '<div class="crow" style="cursor:default' + (m.ban || m.off ? ';opacity:.55' : '') + '"><img alt="" style="display:none"><div><b dir="ltr" style="text-align:right">' + esc(m.e) + '</b><small>' +
+      (m.name ? '👤 ' + esc(m.name) + ' · ' : '') + (m.src.has('ad') ? '🏠 صاحب إعلان ' : '') + (m.src.has('chat') ? '💬 دردشة ' : '') + (m.off ? ' · 🔕 طلب ما عادش يوصلّو' : '') + (m.ban ? ' · 🚫 محظور' : '') + '</small></div>' +
+      '<time>' + (m.at ? new Date(m.at).toLocaleDateString('fr-TN') : '') + '</time></div>').join('') : '<div class="empty"><div>📭</div><b>ما فماش إيميلات</b></div>');
+  $('ml-copy').onclick = () => { const t = list.map((m) => m.e).join(', '); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 تنسخو ' + list.length + ' إيميل'), () => prompt('انسخ:', t)); };
+  $('ml-csv').onclick = () => {
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '\ufeffemail,name,source,last,unsubscribed\n' + list.map((m) => [m.e, m.name, [...m.src].join('+'), m.at ? new Date(m.at).toISOString().slice(0, 10) : '', m.off ? 'yes' : ''].map(q).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'rafraf-emails.csv'; a.click();
+  };
+  $('ml-send').onclick = () => openBulk(to.map((m) => m.e));
+  if ($('ml-resume')) $('ml-resume').onclick = () => runBulk(job);
+}
+function openBulk(to) {
+  if (!to.length) return toast('ما فماش لمن نبعثو', true);
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">✉️ إيميل لـ ' + to.length + ' شخص</h3>' +
+    '<p style="color:var(--mut);margin:0;font-size:13px">كل واحد يوصلو إيميل وحدو (ما حد يشوف إيميلات الآخرين)، و فيه رابط «ما عادش نحب نوصلّي». Gmail يسمح بـ 100 تقريبا في النهار: كان أكثر، الباقي تكمّلو غدوة بـ ⏯.</p>' +
+    '<label>العنوان (Objet)</label><input class="in" id="bk-s" maxlength="120" placeholder="إعلانات جديدة في رفراف">' +
+    '<label>الرسالة</label><textarea class="in" id="bk-b" rows="6" maxlength="3000" placeholder="مرحبا، …"></textarea>' +
+    '<div class="row"><div><label>نص الزر (اختياري)</label><input class="in" id="bk-bt" maxlength="40" placeholder="شوف الإعلانات"></div><div><label>رابط الزر</label><input class="in" id="bk-l" dir="ltr" value="' + PAGE_URL + '"></div></div>' +
+    '<div id="bk-msg" style="margin-top:10px;font-weight:700"></div></div>' +
+    '<div class="mfoot"><button class="btn ok" id="bk-go">✉️ ابعث</button><button class="btn gray" id="bk-t">🧪 جرّب عندي</button><button class="btn gray" id="bk-x">رجوع</button></div>';
+  $('modal').classList.add('on'); $('bk-x').onclick = closeModal;
+  const job = (left) => ({ subject: $('bk-s').value.trim(), body: $('bk-b').value.trim(), btn: $('bk-bt').value.trim(), link: $('bk-l').value.trim(), left });
+  const ok = (j) => { if (j.subject.length < 3 || j.body.length < 5) { $('bk-msg').textContent = '⚠️ اكتب عنوان و رسالة'; return false; } if (j.btn && !/^https:\/\//.test(j.link)) { $('bk-msg').textContent = '⚠️ الرابط لازم يبدا بـ https://'; return false; } return true; };
+  $('bk-t').onclick = async () => { const j = job(['me']); if (!ok(j)) return; $('bk-msg').textContent = '…'; const r = await callMail({ op: 'bulk', ...j, to: j.left }).catch((e) => ({ error: e.message })); $('bk-msg').textContent = r.ok ? '✅ تبعثت لإيميلك، شوفها' : '⚠️ ' + (r.error === 'op' ? 'حدّث السكريبت (New version)' : r.error); };
+  $('bk-go').onclick = () => { const j = job(to); if (!ok(j)) return; if (!confirm('تبعث الإيميل هذا لـ ' + to.length + ' شخص؟')) return; runBulk(j); };
+}
+async function runBulk(j) {
+  localStorage.setItem('rfbulk', JSON.stringify(j));
+  $('m-body').innerHTML = '<div class="mb"><h3 style="margin:6px 0 4px">✉️ قاعد نبعثو…</h3><div id="bk-p" style="font-weight:800;font-size:18px;margin-top:12px"></div><p style="color:var(--mut);font-size:13px">ما تسكّرش الصفحة.</p></div><div class="mfoot"><button class="btn gray" id="bk-x">سكّر</button></div>';
+  $('modal').classList.add('on'); let stop = false; $('bk-x').onclick = () => { stop = true; closeModal(); draw(); };
+  let sent = 0, why = '';
+  while (j.left.length && !stop) {
+    $('bk-p').textContent = '✅ ' + sent + ' تبعثو · ⏳ ' + j.left.length + ' باقين';
+    const part = j.left.slice(0, 15);
+    const r = await callMail({ op: 'bulk', subject: j.subject, body: j.body, btn: j.btn, link: j.link, to: part }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r.ok) { why = r.error === 'op' ? 'حدّث السكريبت (Déployer → New version)' : r.error; break; }
+    const done = new Set([...(r.sent || []), ...(r.skipped || [])]); sent += (r.sent || []).length;
+    j.left = j.left.filter((e) => !done.has(e)); localStorage.setItem('rfbulk', JSON.stringify(j));
+    if (r.quota === 0 || !done.size) { why = 'وصلت للحد متاع Gmail اليوم. كمّل غدوة بـ ⏯'; break; }
+  }
+  if (!j.left.length) localStorage.removeItem('rfbulk');
+  if ($('bk-p')) $('bk-p').innerHTML = '✅ تبعثو ' + sent + (j.left.length ? '<br><span style="color:var(--bad);font-size:15px">⏸ باقين ' + j.left.length + (why ? ': ' + esc(why) : '') + '</span>' : '<br>🎉 كملو الكل');
+  draw();
 }
 function closeModal() { $('modal').classList.remove('on'); }
 $('m-x').onclick = closeModal;
