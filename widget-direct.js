@@ -38,8 +38,10 @@
   /* تسجيل الـ Service Worker + أخذ الرمز + حفظه في Firestore (لوحة الأدمن) */
   function subscribe(){
     return loadLibs().then(function(){
-      return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
+      /* updateViaCache none + update(): التليفون ياخو ديما آخر نسخة من الـ SW (القديمة تخبّي الإشعار كي السيت/التطبيق محلول) */
+      return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/', updateViaCache: 'none' });
     }).then(function(reg){
+      try { reg.update().catch(function(){}); } catch(e){}
       return firebase.messaging().getToken({ vapidKey: PN_CONFIG.vapidKey, serviceWorkerRegistration: reg });
     }).then(function(t){
       if (!t) throw new Error('no token');
