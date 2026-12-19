@@ -96,7 +96,7 @@ self.addEventListener('push', function (event) {
       data: { FCM_MSG: { data: d, fcmOptions: { link: link } } }
     };
   };
-  var icon = n.icon || d.icon || '', image = n.image || '';
+  var icon = n.icon || d.icon || '', image = d.kind === 'match' ? '' : (n.image || '');   // الماتشات: لوغو الفريق برك، بلا صورة النتيجة
   // Chrome يستنّى الصورة/الأيقونة قبل ما يورّي الإشعار. صورة الماتش (wsrv) تنجم تبطى برشا،
   // وأندرويد يقتل الـ SW قبلها → الإشعار ما يطلعش جملة. الحل: نورّيوه توّا بأيقونة سريعة،
   // وبعد نحمّلو الصورة (6 ثواني max) ونبدّلوه بنفس الـ tag.
