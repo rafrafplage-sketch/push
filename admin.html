@@ -933,11 +933,11 @@ $('send').onclick = async () => {
   status('جاري جلب المشتركين...');
   let tokens = [];
   try {
-    const snap = await getDocs(subs);
-    snap.forEach((d) => tokens.push(d.id));
+    if (picked.size) tokens = [...picked];          // مشتركين محدّدين (✓) → نبعثو ليهم برك (تجربة)
+    else { const snap = await getDocs(subs); snap.forEach((d) => tokens.push(d.id)); }
   } catch (e) { status('خطأ في جلب المشتركين: ' + e.code, false); btn.disabled = false; return; }
   if (!tokens.length) { status('لا يوجد مشتركون بعد', false); btn.disabled = false; return; }
-  if (!window.confirm('إرسال الإشعار إلى ' + tokens.length + ' مشترك؟')) { btn.disabled = false; status(''); return; }
+  if (!window.confirm((picked.size ? '🎯 إرسال للمحدّدين فقط: ' : 'إرسال الإشعار إلى ') + tokens.length + ' مشترك؟')) { btn.disabled = false; status(''); return; }
 
   // سجل جديد لهذا الإشعار لحساب من وصله ومن ضغط عليه
   let camp = null;
