@@ -60,6 +60,17 @@ function pnTrack(nid, kind) {
   }).catch(function () {});
 }
 
+// أيقونة سريعة (raw GitHub) + تحميل مسبق بمهلة: نرجّعو true كان الصورة وصلت في الوقت
+var PN_FAST_ICON = 'https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png';
+function pnPreload(url) {
+  if (!url || !/^https:/i.test(url)) return Promise.resolve(false);
+  var ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var t = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+  return fetch(url, { mode: 'no-cors', signal: ac ? ac.signal : undefined })
+    .then(function (r) { clearTimeout(t); return r.type === 'opaque' || r.ok; })
+    .catch(function () { clearTimeout(t); return false; });
+}
+
 // الدردشة و المباريات و إشعارات اللوحة: نوريو الإشعار ديما، حتى و الموقع محلول (Firebase يخبّيه كي تكون صفحة من الموقع قدّامك)
 self.addEventListener('push', function (event) {
   var j = null;
@@ -70,17 +81,33 @@ self.addEventListener('push', function (event) {
   var n = (j && j.notification) || {};
   var link = d.url || (j.fcmOptions && j.fcmOptions.link) || PN_CONFIG.siteUrl;
   var tag = n.tag || d.tag || (d.kind === 'chat' ? 'chat' : d.nid) || '';
-  event.waitUntil(Promise.all([pnTrack(d.nid, 'delivered'), self.registration.showNotification(n.title || d.title || '🔔 إشعار جديد', {
-    body: n.body || d.body || '',
-    icon: n.icon || d.icon || undefined,
-    badge: n.badge || undefined,
-    dir: 'rtl', lang: 'ar',
-    image: n.image || undefined,
-    tag: tag,
-    renotify: !!tag,
-    vibrate: [120, 60, 120],
-    data: { FCM_MSG: { data: d, fcmOptions: { link: link } } }
-  })]));
+  var title = n.title || d.title || '🔔 إشعار جديد';
+  var opts = function (icon, image, upd) {
+    return {
+      body: n.body || d.body || '',
+      icon: icon || undefined,
+      badge: n.badge || undefined,
+      dir: 'rtl', lang: 'ar',
+      image: image || undefined,
+      tag: tag,
+      renotify: !!tag && !upd,        // النسخة بالصورة تبدّل الأولى بلا ما ترنّ مرة أخرى
+      silent: !!upd,
+      vibrate: upd ? undefined : [120, 60, 120],
+      data: { FCM_MSG: { data: d, fcmOptions: { link: link } } }
+    };
+  };
+  var icon = n.icon || d.icon || '', image = n.image || '';
+  // Chrome يستنّى الصورة/الأيقونة قبل ما يورّي الإشعار. صورة الماتش (wsrv) تنجم تبطى برشا،
+  // وأندرويد يقتل الـ SW قبلها → الإشعار ما يطلعش جملة. الحل: نورّيوه توّا بأيقونة سريعة،
+  // وبعد نحمّلو الصورة (6 ثواني max) ونبدّلوه بنفس الـ tag.
+  var fast = self.registration.showNotification(title, opts(PN_FAST_ICON, '', false));
+  var rich = (tag && (icon || image)) ? fast.then(function () {
+    return Promise.all([pnPreload(icon), pnPreload(image)]).then(function (ok) {
+      if (!ok[0] && !ok[1]) return;
+      return self.registration.showNotification(title, opts(ok[0] ? icon : PN_FAST_ICON, ok[1] ? image : '', true));
+    });
+  }).catch(function () {}) : fast;
+  event.waitUntil(Promise.all([pnTrack(d.nid, 'delivered'), fast, rich]));
 });
 
 // وصول الإشعار (لا يمنع Firebase من عرضه)
