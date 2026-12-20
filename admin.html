@@ -121,10 +121,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="push">📤 Push</button>
-    <button class="tab" data-tab="popup">📢 إعلان</button>
-    <button class="tab" data-tab="alert">🔔 تنبيه</button>
-    <button class="tab" data-tab="telegram">✈️ تيليغرام</button>
-    <button class="tab" data-tab="vote">🗳️ تصويت</button>
+        <button class="tab" data-tab="alert">🔔 تنبيه</button>
     <button class="tab" data-tab="stats">📊 الإحصائيات</button>
     <button class="tab" data-tab="subs">👥 المشتركين</button>
     <button class="tab" data-tab="set">⚙️</button>
@@ -537,7 +534,7 @@ $('o-replay').onclick = () => preview();
 async function publishJson() {
   const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
   const now = Date.now(), items = [];
-  snap.forEach((d) => { const x = d.data(); if (d.id === '_live' || x.off || (x.until && x.until < now) || !['popup', 'alert', 'telegram', 'vote'].includes(x.kind)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
+  snap.forEach((d) => { const x = d.data(); if (d.id === '_live' || x.off || (x.until && x.until < now) || x.kind !== 'alert') return; /* التنبيه برك */ const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
   // onsite/_live: العامل يقراها ويخزّنها 30 ثانية → توصل للموقع في ثواني (بلا GitHub)
   await setDoc(doc(db, 'onsite', '_live'), { json: JSON.stringify({ fs: 1, updated: now, items }), updated: serverTimestamp() });
   return items.length;
@@ -586,7 +583,7 @@ async function loadOnsite() {
       const who = { all: 'الكل', subs: 'المشتركين', nosubs: 'موش مشتركين' }[x.who] || 'الكل';
       return `<div class="it"><div class="h"><div class="t">${esc(x.title || x.body || '-')}<div class="d">${when(x.created)} · ${who}${x.until ? ' · حتى ' + new Date(x.until).toLocaleDateString('ar-TN', { day: 'numeric', month: 'short' }) : ''}</div></div>${chip}</div>
         ${res}
-        <div class="acts"><button class="btn gray sm" data-os-pv="${esc(x.id)}">👁️ معاينة</button>
+        <div class="acts">${live ? `<a class="btn sm" href="https://www.rafrafplage.tn/?rpos=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">🧪 جرّب في الموقع</a>` : ''}<button class="btn gray sm" data-os-pv="${esc(x.id)}">👁️ معاينة</button>
         ${live || x.off ? `<button class="btn gray sm" data-os-tg="${esc(x.id)}">${x.off ? '▶️ شغّل' : '⏸️ وقّف'}</button>` : ''}
         <button class="btn gray sm" data-os-cp="${esc(x.id)}">🔁 نسخة</button><button class="btn gray sm" data-os-del="${esc(x.id)}">🗑️</button></div></div>`;
     }).join('');
