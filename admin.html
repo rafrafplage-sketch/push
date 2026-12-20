@@ -197,7 +197,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
           </details>
           <button class="btn big" id="o-pub">🚀 نشر في الموقع</button>
           <div class="status" id="o-status"></div>
-          <p class="note">الجديد يظهر للزوّار في ظرف 5 دقايق (وقت GitHub). الحذف والإيقاف يوصلو طول. يحتاج GitHub Token محفوظ في ⚙️.</p>
+          <p class="note">يظهر للزوّار في ظرف 30 ثانية. الحذف والإيقاف زادة.</p>
         </div>
         <div class="card"><h2>👁️ المعاينة <span class="sub"><button class="btn gray sm" id="o-replay">↻ عاود</button></span></h2>
           <div class="phone" id="o-phone"><div class="fake"><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
@@ -234,7 +234,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
     <!-- ========== إعدادات ========== -->
     <section id="t-set" class="hide">
       <div class="card"><h2>🔑 GitHub Token</h2>
-        <p class="note" style="margin-top:0">يلزم باش ترفع تصاور وتنشر Popup/تنبيه/تقييم في الموقع. يتحفظ في هذا المتصفح برك.</p>
+        <p class="note" style="margin-top:0">يلزم باش ترفع تصاور برك. يتحفظ في هذا المتصفح.</p>
         <div class="row" style="margin-top:10px"><input id="tok-in" class="grow" type="password" autocomplete="off" placeholder="ghp_..."><button class="btn" id="tok-save">حفظ</button></div>
         <div class="tok" id="tok-state"></div>
       </div>
@@ -257,7 +257,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp(PN_CONFIG.firebase);
 const auth = getAuth(app), db = getFirestore(app);
@@ -537,9 +537,9 @@ $('o-replay').onclick = () => preview();
 async function publishJson() {
   const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
   const now = Date.now(), items = [];
-  snap.forEach((d) => { const x = d.data(); if (x.off || (x.until && x.until < now) || !['popup', 'alert', 'telegram', 'vote'].includes(x.kind)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
-  const json = JSON.stringify({ updated: now, items }, null, 1);
-  await ghPut('onsite.json', btoa(unescape(encodeURIComponent(json))), 'رسائل الموقع (' + items.length + ')');
+  snap.forEach((d) => { const x = d.data(); if (d.id === '_live' || x.off || (x.until && x.until < now) || !['popup', 'alert', 'telegram', 'vote'].includes(x.kind)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
+  // onsite/_live: العامل يقراها ويخزّنها 30 ثانية → توصل للموقع في ثواني (بلا GitHub)
+  await setDoc(doc(db, 'onsite', '_live'), { json: JSON.stringify({ fs: 1, updated: now, items }), updated: serverTimestamp() });
   return items.length;
 }
 $('o-pub').onclick = async () => {
@@ -548,12 +548,11 @@ $('o-pub').onclick = async () => {
   if (it.url && !/^https:\/\//.test(it.url)) { st('o-status', 'الرابط لازم يبدا بـ https://', false); return; }
   if (it.image && !/^https:\/\//.test(it.image)) { st('o-status', 'رابط الصورة لازم يبدا بـ https://', false); return; }
   if (kind === 'vote' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل (كل واحد في سطر)', false); return; }
-  if (!getGh()) { st('o-status', '⚠️ زيد GitHub Token في ⚙️ قبل', false); return; }
   const b = $('o-pub'); b.disabled = true; st('o-status', '⏳ ننشرو...');
   try {
     await addDoc(onsite, Object.assign({}, it, { created: serverTimestamp(), off: false }));
     const n = await publishJson();
-    st('o-status', '✅ تنشر! يظهر في الموقع في ظرف 5 دقايق (' + n + ' رسالة شغّالة).', true);
+    st('o-status', '✅ تنشر! يظهر في الموقع في ظرف 30 ثانية (' + n + ' رسالة شغّالة).', true);
     loadOnsite();
   } catch (e) { st('o-status', '❌ ' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة (firestore.rules) قبل' : (e.code || e.message)), false); }
   b.disabled = false;
@@ -606,8 +605,7 @@ $('os-list').onclick = async (e) => {
   if ((x = g('data-os-pv'))) { fillForm(x); $('o-phone').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if ((x = g('data-os-cp'))) { fillForm(x); $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('✏️ بدّل اللي تحب واضغط «نشر»'); return; }
   if ((x = g('data-os-tg'))) {
-    if (!getGh()) { toast('⚠️ زيد GitHub Token في ⚙️'); return; }
-    try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم (في ظرف 5 دقايق)' : '⏸️ توقّف'); loadOnsite(); }
+    try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم' : '⏸️ توقّف'); loadOnsite(); }
     catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
     return;
   }
@@ -617,7 +615,7 @@ $('os-list').onclick = async (e) => {
       const sn = await getDocs(collection(db, 'onsite', x.id, 'ev'));
       await Promise.all(sn.docs.map((d) => deleteDoc(d.ref)));
       await deleteDoc(doc(db, 'onsite', x.id));
-      if (getGh()) await publishJson().catch(() => {});
+      await publishJson().catch(() => {});
       toast('🗑️ تحذفت'); loadOnsite();
     } catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
   }
