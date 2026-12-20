@@ -209,7 +209,28 @@
     if (f === 'session') { try { if (sessionStorage.getItem('rp_os_' + it.id)) return false; } catch (e) {} }
     return true;
   }
+  /* تجربة من اللوحة: ?rpos=ID يورّي الرسالة هاذي طول (حتى كان شافها قبل). ?rpdebug يورّي علاش رسالة ما طلعتش */
+  var force = (/[?&]rpos=([\w-]+)/.exec(location.search) || [])[1];
+  function why(it) {
+    var now = Date.now(), m = mem()[it.id] || {};
+    if (it.off) return 'موقوفة'; if (it.until && now > it.until) return 'وفات'; if (it.from && now < it.from) return 'ما بداتش';
+    var mob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
+    if (it.dev === 'mobile' && !mob) return 'للتليفون برك'; if (it.dev === 'desktop' && mob) return 'للكمبيوتر برك';
+    var sub = ('Notification' in window) && Notification.permission === 'granted';
+    if (it.who === 'subs' && !sub) return 'للمشتركين برك'; if (it.who === 'nosubs' && sub) return 'للي موش مشتركين برك';
+    if (m.done) return 'سكّرتها بالـ ✕ قبل'; if ((it.freq || 'once') === 'once' && m.s) return 'شفتها قبل (مرة وحدة)';
+    return eligible(it) ? '✅ لازم تطلع' : 'موش في الصفحة هاذي / مرة في النهار';
+  }
+  function debug(list, err) {
+    if (!/[?&]rpdebug/.test(location.search)) return;
+    var box = el('pre'); box.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#111;color:#0f0;font:12px/1.6 monospace;padding:10px;border-radius:10px;white-space:pre-wrap;direction:rtl;text-align:right';
+    box.textContent = 'رسائل الموقع: ' + (err ? '❌ ' + err : (list || []).length + ' شغّالة') + '\n' + (list || []).map(function (it) { return '• ' + (it.title || it.body || it.id) + ' → ' + why(it); }).join('\n');
+    box.onclick = function () { box.remove(); };
+    document.body.appendChild(box);
+  }
   function run(list) {
+    debug(list);
+    if (force) list = (list || []).filter(function (it) { return it.id === force; }).map(function (it) { var m = mem(); delete m[it.id]; try { localStorage.setItem('rp_os', JSON.stringify(m)); } catch (e) {} return Object.assign({}, it, { delay: 0, freq: 'always', who: 'all', dev: 'all', page: '' }); });
     var modalDone = false, alertDone = false;
     (list || []).forEach(function (it) {
       if (!eligible(it)) return;
@@ -236,6 +257,6 @@
       });
   }
   live()
-    .then(function (j) { if (j && j.items && j.items.length) { if (document.body) run(j.items); else document.addEventListener('DOMContentLoaded', function () { run(j.items); }); } })
-    .catch(function () {});
+    .then(function (j) { var items = (j && j.items) || []; if (document.body) run(items); else document.addEventListener('DOMContentLoaded', function () { run(items); }); })
+    .catch(function (e) { if (document.body) debug(null, String(e)); });
 })();
