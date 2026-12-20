@@ -597,6 +597,8 @@
       show();
     });
   }, 2500);
+  /* رسائل داخل الموقع (popup / تنبيه / تقييم) من اللوحة — ملف وحدو باش ما يثقّلش */
+  try { var os = document.createElement('script'); os.async = true; os.src = 'https://push.rafrafplage.tn/onsite.js'; (document.head || document.documentElement).appendChild(os); } catch (e) {}
   /* نبدأ فوراً (لا ننتظر تحميل كل سكربتات الصفحة والإعلانات) */
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
