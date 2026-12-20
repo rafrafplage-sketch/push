@@ -1,1 +1,21 @@
-{"items":[]}
+{
+ "updated": 1797801316131,
+ "items": [
+  {
+   "who": "all",
+   "freq": "once",
+   "delay": 3,
+   "thanks": "",
+   "mode": "stars",
+   "choices": [],
+   "until": 1798406115503,
+   "page": "",
+   "body": "",
+   "title": "شرايكم",
+   "color": "#0077b6",
+   "kind": "rate",
+   "dev": "all",
+   "id": "yUp5rVKCrYZDBKeVlooG"
+  }
+ ]
+}
