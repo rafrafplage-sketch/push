@@ -120,10 +120,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
     <div class="act"><button class="ib" id="refresh" title="تحديث">⟳</button><button class="ib" id="signout" title="خروج">⎋</button></div>
   </div>
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-tab="push">📤 إشعار</button>
-    <button class="tab" data-tab="popup">🪟 Popup</button>
+    <button class="tab on" data-tab="push">📤 Push</button>
+    <button class="tab" data-tab="popup">📢 إعلان</button>
     <button class="tab" data-tab="alert">🔔 تنبيه</button>
-    <button class="tab" data-tab="rate">⭐ تقييم</button>
+    <button class="tab" data-tab="telegram">✈️ تيليغرام</button>
+    <button class="tab" data-tab="vote">🗳️ تصويت</button>
     <button class="tab" data-tab="stats">📊 الإحصائيات</button>
     <button class="tab" data-tab="subs">👥 المشتركين</button>
     <button class="tab" data-tab="set">⚙️</button>
@@ -174,17 +175,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
           <label>النص</label><textarea id="o-body" maxlength="400"></textarea>
           <div id="o-imgw"><label>صورة <span class="opt">(اختياري)</span></label>
             <div class="row"><input id="o-img" class="grow" type="url" dir="ltr" placeholder="رابط صورة"><button class="btn gray sm" data-up="o-img">📷 رفع</button></div></div>
-          <div id="o-rate">
-            <label>نوع التقييم</label>
-            <div class="seg" id="o-mode"><button data-v="stars" class="on">⭐ نجوم (1-5)</button><button data-v="choices">🔘 اختيارات</button></div>
-            <div id="o-chw" class="hide"><label>الاختيارات <span class="opt">(كل واحد في سطر، حتى 5)</span></label><textarea id="o-choices" placeholder="الترجي&#10;الإفريقي&#10;النجم"></textarea></div>
-            <label>كلمة الشكر بعد التقييم</label><input id="o-thanks" placeholder="شكراً على رأيك 🙏">
-          </div>
+          <div id="o-vw"><label>الاختيارات <span class="opt">(كل واحد في سطر، من 2 لـ 5)</span></label><textarea id="o-choices" placeholder="الترجي&#10;الإفريقي&#10;النجم"></textarea>
+            <label>كلمة تحت النتيجة</label><input id="o-thanks" placeholder="شكراً على صوتك 🙏"></div>
           <div id="o-btnw"><label>نص الزر <span class="opt">(فارغ = بلا زر)</span></label><input id="o-btn" maxlength="40" placeholder="شوف المباراة ⚽"></div>
           <div id="o-urlw"><label>الرابط عند الضغط <span class="opt">(اختياري)</span></label><input id="o-url" type="url" dir="ltr" placeholder="https://www.rafrafplage.tn/..."></div>
-          <div id="o-alw" class="g2">
+          <div id="o-alw">
             <div><label>البلاصة</label><select id="o-pos"><option value="top">⬆️ فوق</option><option value="center">⏺️ الوسط</option><option value="bottom">⬇️ لوطا</option></select></div>
-            <div><label>يختفي بعد</label><select id="o-dur"><option value="8">8 ثواني</option><option value="15" selected>15 ثانية</option><option value="30">30 ثانية</option><option value="0">ما يختفيش (بالـ ✕)</option></select></div>
           </div>
           <details>
             <summary>🎯 شكون يشوفو ووقتاش</summary>
@@ -201,7 +197,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
           </details>
           <button class="btn big" id="o-pub">🚀 نشر في الموقع</button>
           <div class="status" id="o-status"></div>
-          <p class="note">يظهر للزوّار في ظرف 5 دقايق تقريباً (وقت GitHub). يحتاج GitHub Token محفوظ في ⚙️.</p>
+          <p class="note">الجديد يظهر للزوّار في ظرف 5 دقايق (وقت GitHub). الحذف والإيقاف يوصلو طول. يحتاج GitHub Token محفوظ في ⚙️.</p>
         </div>
         <div class="card"><h2>👁️ المعاينة <span class="sub"><button class="btn gray sm" id="o-replay">↻ عاود</button></span></h2>
           <div class="phone" id="o-phone"><div class="fake"><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
@@ -287,7 +283,7 @@ const loaded = {};
 function openTab(t) {
   tab = t;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  const os = ['popup', 'alert', 'rate'].includes(t);
+  const os = ['popup', 'alert', 'telegram', 'vote'].includes(t);
   $('t-push').classList.toggle('hide', t !== 'push');
   $('t-onsite').classList.toggle('hide', !os);
   $('t-stats').classList.toggle('hide', t !== 'stats');
@@ -298,7 +294,7 @@ function openTab(t) {
 }
 function refreshTab(force) {
   if (tab === 'push') { if (force || !loaded.push) { loaded.push = 1; loadCampaigns(); } }
-  else if (['popup', 'alert', 'rate'].includes(tab)) loadOnsite();
+  else if (['popup', 'alert', 'telegram', 'vote'].includes(tab)) loadOnsite();
   else if (tab === 'stats') { if (force || !loaded.stats || Date.now() - loaded.stats > 5 * 60e3) { loaded.stats = Date.now(); loadStats(); } }
   else if (tab === 'subs') { if (force || !loaded.subs) { loaded.subs = 1; loadSubs(); } }
   else if (tab === 'set') tokUI();
@@ -484,36 +480,41 @@ async function sendPush(picked) {
   $('bar').style.display = 'none'; btn.disabled = false; loadCampaigns();
 }
 
-// ================= 🪟 Popup / 🔔 تنبيه / ⭐ تقييم =================
-let kind = 'popup', rmode = 'stars';
+// ================= 📢 إعلان / 🔔 تنبيه / ✈️ تيليغرام =================
+let kind = 'popup';
+const TG_URL = 'https://t.me/Rafrafplagetn', TG_BTN = 'اشترك في القناة', TG_COLOR = '#229ed9', BRAND = '#0077b6';
 const KINDS = {
-  popup: ['🪟 Popup جديد', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. مثلاً: «المباراة بدات، اضغط باش تتفرّج».'],
-  alert: ['🔔 تنبيه جديد', 'بطاقة صغيرة تطيح فوق الصفحة كيف الإشعار، وتختفي وحدها. ما تسكّرش الصفحة على الزائر.'],
-  rate: ['⭐ تقييم جديد', 'سؤال للزوّار بالنجوم (1-5) ولا باختيارات (سبر آراء). النتائج تظهر لوطا.']
+  popup: ['📢 إعلان جديد', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
+  alert: ['🔔 تنبيه جديد', 'بطاقة صغيرة فوق الصفحة كيف الإشعار. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
+  vote: ['🗳️ تصويت جديد', 'سؤال واختيارات. كي يصوّت الزائر يشوف النتيجة (النسب)، وتختفي وحدها بعد 10 ثواني. ما يطلعلوش مرة أخرى.'],
+  telegram: ['✈️ اشتراك تيليغرام', 'نافذة تدعو الزوّار باش يشتركو في قناة التيليغرام. كي يشترك ولا يسكّر بالـ ✕ ما عادش تطلعلو.']
 };
 function setKind(k) {
   kind = k;
   $('os-h').textContent = KINDS[k][0]; $('os-help').textContent = KINDS[k][1];
-  $('os-list-h').firstChild.textContent = { popup: '📋 الـ Popup', alert: '📋 التنبيهات', rate: '📋 التقييمات' }[k] + ' ';
-  $('o-rate').classList.toggle('hide', k !== 'rate');
-  $('o-btnw').classList.toggle('hide', k !== 'popup');
-  $('o-urlw').classList.toggle('hide', k === 'rate');
+  $('os-list-h').firstChild.textContent = { popup: '📋 الإعلانات', alert: '📋 التنبيهات', telegram: '📋 تيليغرام', vote: '📋 التصويتات' }[k] + ' ';
+  $('o-btnw').classList.toggle('hide', k === 'alert' || k === 'vote');
+  $('o-urlw').classList.toggle('hide', k === 'vote');
+  $('o-vw').classList.toggle('hide', k !== 'vote');
   $('o-alw').classList.toggle('hide', k !== 'alert');
-  $('o-imgw').classList.toggle('hide', k === 'rate');
-  $('o-title').placeholder = { popup: '⚽ الماتش بدا!', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', rate: 'شنوّة رأيك في الموقع الجديد؟' }[k];
-  $('o-body').placeholder = { popup: 'اضغط باش تتفرّج مباشرة', alert: 'اضغط باش تشوف التفاصيل', rate: 'عاوننا باش نحسّنو' }[k];
+  $('o-imgw').classList.toggle('hide', k === 'telegram' || k === 'vote');
+  const tg = k === 'telegram';
+  if (tg) { if (!$('o-url').value) $('o-url').value = TG_URL; if (!$('o-btn').value) $('o-btn').value = TG_BTN; $('o-color').value = TG_COLOR; }
+  else { if ($('o-url').value === TG_URL) $('o-url').value = ''; if ($('o-btn').value === TG_BTN) $('o-btn').value = ''; if ($('o-color').value === TG_COLOR) $('o-color').value = BRAND; }
+  $('o-title').placeholder = { popup: '⚽ الماتش بدا!', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', telegram: '📢 تابعنا على تيليغرام', vote: '🏆 شكون يربح البطولة؟' }[k];
+  $('o-body').placeholder = { popup: 'اضغط باش تتفرّج مباشرة', alert: 'اضغط باش تشوف التفاصيل', telegram: 'كل الأهداف والأخبار توصلك أول بأول في القناة', vote: 'صوّت وشوف النتيجة' }[k];
   preview();
 }
-$('o-mode').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; rmode = b.dataset.v; $('o-mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); $('o-chw').classList.toggle('hide', rmode !== 'choices'); preview(); };
 $('o-pagek').onchange = () => $('o-page').classList.toggle('hide', $('o-pagek').value !== 'has');
 function formItem() {
   const days = +$('o-until').value;
   const it = { kind, title: $('o-title').value.trim(), body: $('o-body').value.trim(), who: $('o-who').value, dev: $('o-dev').value, freq: $('o-freq').value, delay: +$('o-delay').value,
     page: $('o-pagek').value === 'has' ? $('o-page').value.trim() : $('o-pagek').value, color: $('o-color').value, until: days ? Date.now() + days * 86400e3 : 0 };
-  if (kind !== 'rate') { it.image = $('o-img').value.trim(); it.url = $('o-url').value.trim(); }
-  if (kind === 'popup') it.btn = $('o-btn').value.trim();
-  if (kind === 'alert') { it.pos = $('o-pos').value; it.dur = +$('o-dur').value; }
-  if (kind === 'rate') { it.mode = rmode; it.choices = rmode === 'choices' ? $('o-choices').value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5) : []; it.thanks = $('o-thanks').value.trim(); }
+  if (kind === 'vote') { it.choices = $('o-choices').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5); it.thanks = $('o-thanks').value.trim(); return it; }
+  it.url = $('o-url').value.trim();
+  if (kind !== 'telegram') it.image = $('o-img').value.trim();
+  if (kind !== 'alert') it.btn = $('o-btn').value.trim();
+  if (kind === 'alert') it.pos = $('o-pos').value;
   return it;
 }
 let pvT;
@@ -524,19 +525,19 @@ function preview(it) {
     if (!window.rpOnsite) return;
     const x = it || formItem();
     if (!x.title && !x.body) { x.title = $('o-title').placeholder; x.body = $('o-body').placeholder; }
-    if (kind === 'rate' && x.mode === 'choices' && !x.choices.length) x.choices = $('o-choices').placeholder.split('\n');
-    window.rpOnsite.show(Object.assign({ dur: 0 }, x), ph);
+    if (x.kind === 'vote' && !x.choices.length) x.choices = $('o-choices').placeholder.split('\n');
+    window.rpOnsite.show(x, ph);
   }, 120);
 }
-['o-title', 'o-body', 'o-img', 'o-btn', 'o-url', 'o-choices', 'o-thanks', 'o-color'].forEach((i) => $(i).addEventListener('input', () => preview()));
-['o-pos', 'o-dur'].forEach((i) => $(i).addEventListener('change', () => preview()));
+['o-title', 'o-body', 'o-img', 'o-btn', 'o-url', 'o-color', 'o-choices', 'o-thanks'].forEach((i) => $(i).addEventListener('input', () => preview()));
+['o-pos'].forEach((i) => $(i).addEventListener('change', () => preview()));
 $('o-replay').onclick = () => preview();
 
 // النشر: Firestore (السجل + الإحصائيات) + onsite.json في GitHub (الزوّار يقراوه من غادي = بلاش قراءات Firestore)
 async function publishJson() {
   const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
   const now = Date.now(), items = [];
-  snap.forEach((d) => { const x = d.data(); if (x.off || (x.until && x.until < now)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
+  snap.forEach((d) => { const x = d.data(); if (x.off || (x.until && x.until < now) || !['popup', 'alert', 'telegram', 'vote'].includes(x.kind)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
   const json = JSON.stringify({ updated: now, items }, null, 1);
   await ghPut('onsite.json', btoa(unescape(encodeURIComponent(json))), 'رسائل الموقع (' + items.length + ')');
   return items.length;
@@ -546,7 +547,7 @@ $('o-pub').onclick = async () => {
   if (!it.title && !it.body) { st('o-status', 'اكتب العنوان ولا النص', false); return; }
   if (it.url && !/^https:\/\//.test(it.url)) { st('o-status', 'الرابط لازم يبدا بـ https://', false); return; }
   if (it.image && !/^https:\/\//.test(it.image)) { st('o-status', 'رابط الصورة لازم يبدا بـ https://', false); return; }
-  if (kind === 'rate' && rmode === 'choices' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل', false); return; }
+  if (kind === 'vote' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل (كل واحد في سطر)', false); return; }
   if (!getGh()) { st('o-status', '⚠️ زيد GitHub Token في ⚙️ قبل', false); return; }
   const b = $('o-pub'); b.disabled = true; st('o-status', '⏳ ننشرو...');
   try {
@@ -562,40 +563,27 @@ const osMap = {};
 async function osStats(x) {
   const ev = collection(db, 'onsite', x.id, 'ev');
   const c = (w) => count(query(ev, where('k', '==', w))).catch(() => null);
-  const [v, cl, cx, r] = await Promise.all([c('v'), c('c'), c('x'), x.kind === 'rate' ? c('r') : 0]);
-  let dist = null;
-  if (x.kind === 'rate' && r) dist = await Promise.all([1, 2, 3, 4, 5].map((n) => count(query(ev, where('r', '==', n))).catch(() => 0)));
-  return { v, cl, cx, r, dist };
+  const [v, cl, cx] = await Promise.all([c('v'), c('c'), c('x')]);
+  const votes = x.kind === 'vote' ? await Promise.all((x.choices || []).map((_, i) => count(query(ev, where('r', '==', i + 1))).catch(() => 0))) : null;
+  return { v, cl, cx, votes };
 }
 async function loadOnsite() {
   const k = kind;
   try {
     const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
-    const list = []; snap.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.kind === k) list.push(x); });
+    const list = []; snap.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.kind === k || (k === 'vote' && x.kind === 'rate')) list.push(x); });
     list.length = Math.min(list.length, 10);
-    $('os-sub').textContent = list.length ? '' : '';
-    if (!list.length) { $('os-list').innerHTML = '<div class="empty">ما فماش حتى وحدة. اعمل الأولى من الفوق 👆</div>'; return; }
+        if (!list.length) { $('os-list').innerHTML = '<div class="empty">ما فماش حتى وحدة. اعمل الأولى من الفوق 👆</div>'; return; }
     await Promise.all(list.map(async (x) => { x.s = await osStats(x); osMap[x.id] = x; }));
     if (k !== kind) return;
     const now = Date.now();
     $('os-list').innerHTML = list.map((x) => {
       const s = x.s, live = !x.off && !(x.until && x.until < now);
       const chip = x.off ? '<span class="chip off">⏸️ موقوف</span>' : live ? '<span class="chip on">🟢 شغّال</span>' : '<span class="chip end">⌛ وفى</span>';
-      let res;
-      if (x.kind === 'rate') {
-        const tot = s.r || 0;
-        if (x.mode === 'choices') {
-          const ch = x.choices || [];
-          res = `<div class="dist">${ch.map((c, i) => { const n = s.dist ? s.dist[i] : 0; return `<div class="r"><span>${esc(c)}</span><span class="b"><i style="width:${pct(n, tot)}%;background:var(--brand)"></i></span><span class="v">${pct(n, tot)}% · ${fmt(n)}</span></div>`; }).join('')}</div>`;
-        } else {
-          const avg = tot && s.dist ? (s.dist.reduce((a, n, i) => a + n * (i + 1), 0) / tot).toFixed(1) : '-';
-          res = `<div style="font-size:22px;font-weight:800;margin-top:6px">⭐ ${avg} <small style="font-size:13px;color:var(--muted);font-weight:500">/ 5 · ${fmt(tot)} صوت</small></div>
-            <div class="dist">${[5, 4, 3, 2, 1].map((n) => { const v = s.dist ? s.dist[n - 1] : 0; return `<div class="r"><span>${'★'.repeat(n)}</span><span class="b"><i style="width:${pct(v, tot)}%"></i></span><span class="v">${fmt(v)}</span></div>`; }).join('')}</div>`;
-        }
-        res += `<div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">✍️ جاوبو <b>${fmt(tot)}</b> (${pct(tot, s.v)}%)</span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`;
-      } else {
-        res = `<div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">👆 ضغطو <b>${fmt(s.cl)}</b></span><span class="pill">📈 النسبة <b>${pct(s.cl, s.v)}%</b></span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`;
-      }
+      const tot = s.votes ? s.votes.reduce((a, b) => a + b, 0) : 0;
+      const res = s.votes ? `<div class="dist">${(x.choices || []).map((c, i) => `<div class="r"><span>${esc(c)}</span><span class="b"><i style="width:${pct(s.votes[i], tot)}%;background:var(--brand)"></i></span><span class="v">${pct(s.votes[i], tot)}% · ${fmt(s.votes[i])}</span></div>`).join('')}</div>
+        <div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">🗳️ صوّتو <b>${fmt(tot)}</b> (${pct(tot, s.v)}%)</span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`
+        : `<div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">👆 ضغطو <b>${fmt(s.cl)}</b></span><span class="pill">📈 النسبة <b>${pct(s.cl, s.v)}%</b></span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`;
       const who = { all: 'الكل', subs: 'المشتركين', nosubs: 'موش مشتركين' }[x.who] || 'الكل';
       return `<div class="it"><div class="h"><div class="t">${esc(x.title || x.body || '-')}<div class="d">${when(x.created)} · ${who}${x.until ? ' · حتى ' + new Date(x.until).toLocaleDateString('ar-TN', { day: 'numeric', month: 'short' }) : ''}</div></div>${chip}</div>
         ${res}
@@ -608,8 +596,8 @@ async function loadOnsite() {
 function fillForm(x) {
   $('o-title').value = x.title || ''; $('o-body').value = x.body || ''; $('o-img').value = x.image || ''; $('o-url').value = x.url || ''; $('o-btn').value = x.btn || '';
   $('o-who').value = x.who || 'all'; $('o-dev').value = x.dev || 'all'; $('o-freq').value = x.freq || 'once'; $('o-color').value = x.color || '#0077b6';
-  if (x.pos) $('o-pos').value = x.pos; if (x.dur != null) $('o-dur').value = String(x.dur);
-  if (x.kind === 'rate') { rmode = x.mode || 'stars'; $('o-mode').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === rmode)); $('o-chw').classList.toggle('hide', rmode !== 'choices'); $('o-choices').value = (x.choices || []).join('\n'); $('o-thanks').value = x.thanks || ''; }
+  if (x.pos) $('o-pos').value = x.pos;
+  $('o-choices').value = (x.choices || []).join('\n'); $('o-thanks').value = x.thanks || '';
   preview();
 }
 $('os-list').onclick = async (e) => {
@@ -619,12 +607,12 @@ $('os-list').onclick = async (e) => {
   if ((x = g('data-os-cp'))) { fillForm(x); $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('✏️ بدّل اللي تحب واضغط «نشر»'); return; }
   if ((x = g('data-os-tg'))) {
     if (!getGh()) { toast('⚠️ زيد GitHub Token في ⚙️'); return; }
-    try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم (في ظرف 5 دقايق)' : '⏸️ توقّف (في ظرف 5 دقايق)'); loadOnsite(); }
+    try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم (في ظرف 5 دقايق)' : '⏸️ توقّف'); loadOnsite(); }
     catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
     return;
   }
   if ((x = g('data-os-del'))) {
-    if (!confirm('نحذفوها مع الإحصائيات متاعها؟')) return;
+    if (!confirm('نحذفوها؟ تختفي من الموقع طول، مع الإحصائيات متاعها.')) return;
     try {
       const sn = await getDocs(collection(db, 'onsite', x.id, 'ev'));
       await Promise.all(sn.docs.map((d) => deleteDoc(d.ref)));
@@ -665,8 +653,8 @@ async function loadStats() {
   getDocs(query(onsite, orderBy('created', 'desc'), limit(40))).then(async (snap) => {
     const now = Date.now(), live = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.off && !(x.until && x.until < now)).slice(0, 6);
     if (!live.length) { $('st-os').innerHTML = '<div class="empty">ما فماش رسائل شغّالة توّا</div>'; return; }
-    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '🪟', alert: '🔔', rate: '⭐' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${x.kind === 'rate' ? fmt(s.r) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
-    $('st-os').innerHTML = `<table class="t"><thead><tr><th>الرسالة</th><th class="n">شافو</th><th class="n">ضغط/جاوب</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '📢', alert: '🔔', telegram: '✈️', vote: '🗳️' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${s.votes ? fmt(s.votes.reduce((a, b) => a + b, 0)) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
+    $('st-os').innerHTML = `<table class="t"><thead><tr><th>الرسالة</th><th class="n">شافو</th><th class="n">ضغطو/صوّتو</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }).catch((e) => { $('st-os').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة' : 'خطأ') + '</div>'; });
 }
 
