@@ -1,24 +1,4 @@
 {
- "updated": 1797801434921,
- "items": [
-  {
-   "kind": "rate",
-   "body": "شكون يربح",
-   "until": 1798406234504,
-   "mode": "choices",
-   "page": "",
-   "freq": "once",
-   "thanks": "",
-   "choices": [
-    "التراجي",
-    "افريقي"
-   ],
-   "delay": 3,
-   "title": "شرايكم",
-   "color": "#0077b6",
-   "dev": "all",
-   "who": "all",
-   "id": "iSGOcvAA1DktIA4UEcIN"
-  }
- ]
+ "updated": 1797802266514,
+ "items": []
 }
