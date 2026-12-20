@@ -578,6 +578,7 @@ function updatePickBar() {
   all.indeterminate = n > 0 && n < subList.length;
   $('bulk-del').disabled = !n;
   $('bulk-del').textContent = n ? '🗑️ حذف المحدّد (' + n + ')' : '🗑️ حذف المحدّد';
+  $('send').textContent = n ? '🎯 إرسال للمحدّد فقط (' + n + ')' : '🚀 إرسال الآن';
 }
 $('more').onclick = () => { expanded = !expanded; renderSubs(); };
 $('sel-all').onchange = (e) => {
@@ -596,6 +597,7 @@ $('dup-del').onclick = async () => {
   if (!window.confirm('حذف ' + ids.length + ' اشتراك مكرّر؟\nيبقى الأحدث من كل تليفون (نفس الموديل والمتصفح والشاشة).\n⚠️ كان زوز ناس عندهم نفس التليفون بالضبط، القديم فيهم يتحذف.')) return;
   const btn = $('dup-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
   let ok = 0;
+  unsubTopic(ids);
   await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
   subList = subList.filter((x) => !ids.includes(x.id));
   btn.disabled = false;
@@ -607,6 +609,7 @@ $('bulk-del').onclick = async () => {
   if (!window.confirm('حذف ' + ids.length + ' مشترك؟ ما عادش توصلهم الإشعارات.')) return;
   const btn = $('bulk-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
   let ok = 0;
+  unsubTopic(ids);
   await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
   subList = subList.filter((x) => !ids.includes(x.id) || picked.has(x.id));
   toast(ok === ids.length ? '🗑️ تحذف ' + ok + ' مشترك' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
@@ -621,6 +624,7 @@ $('rows').addEventListener('click', async (e) => {
   row.classList.add('gone');
   try {
     await deleteDoc(doc(db, 'subscribers', b.dataset.del));
+    unsubTopic([b.dataset.del]);
     subList = subList.filter((x) => x.id !== b.dataset.del);
     picked.delete(b.dataset.del);
     load();
@@ -657,7 +661,7 @@ async function loadGot() {
     const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(LAST_N)));
     const ids = []; snap.forEach((d) => ids.push(d.id));
     const set = new Set(); let tracked = 0;
-    const all = await Promise.all(ids.map((id) => getDocs(collection(db, 'campaigns', id, 'delivered')).catch(() => null)));
+    const all = await Promise.all(ids.map((id) => getDocs(query(collection(db, 'campaigns', id, 'delivered'), limit(1000))).catch(() => null)));
     all.forEach((sd) => sd && sd.forEach((x) => { const t = x.data().t; if (t) { set.add(t); tracked++; } }));
     gotSet = tracked ? set : null;
   } catch (e) { gotSet = null; }
@@ -693,6 +697,7 @@ async function removeDuplicates(list) {
   const dup = findDuplicates(list);
   if (!dup.length) return 0;
   let n = 0;
+  unsubTopic(dup);
   await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => n++).catch(() => {})));
   return n;
 }
@@ -897,6 +902,27 @@ document.addEventListener('paste', (e) => {
 });
 
 // ---------- الإرسال ----------
+// الموضوع: العامل rafraf-matches يزيد كل مشترك جديد للموضوع هذا. رسالة وحدة للموضوع = توصل للكل (حتى 20 ألف)
+// بلا ما نقراو المشتركين من Firestore. كان الموضوع فشل → نرجعو للإرسال لكل جهاز وحده.
+const TOPIC = 'rafraf-matches';
+const USE_TOPIC = true;   // false = ديما لكل جهاز وحده (كيف قبل)
+// كي نحذفو مشترك: نخرجوه من الموضوع زادة (وإلا يقعد يوصلو). محاولة برك، بلا ما توقف شي
+function unsubTopic(ids) {
+  const at = getSavedToken(); if (!at || !ids.length) return;
+  ids.slice(0, 200).forEach((t) => fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/registrations/' + encodeURIComponent(t) + '/topicSubscriptions/' + TOPIC, {
+    method: 'DELETE', headers: { 'Authorization': 'Bearer ' + at }
+  }).catch(() => {}));
+}
+async function sendTopicMsg(accessToken, msg) {
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/messages:send', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: Object.assign({ topic: TOPIC }, msg) })
+  });
+  if (r.ok) return true;
+  if (r.status === 401 || r.status === 403) { let err = {}; try { err = await r.json(); } catch (e) {} throw { auth: true, code: (err.error && err.error.status) || r.status }; }
+  return false;
+}
 async function sendOne(accessToken, token, msg, validateOnly) {
   const r = await fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/messages:send', {
     method: 'POST',
@@ -931,18 +957,20 @@ $('send').onclick = async () => {
   const btn = $('send');
   btn.disabled = true;
   status('جاري جلب المشتركين...');
-  let tokens = [];
+  let tokens = [], viaTopic = USE_TOPIC && !picked.size, total = 0;
   try {
     if (picked.size) tokens = [...picked];          // مشتركين محدّدين (✓) → نبعثو ليهم برك (تجربة)
+    else if (viaTopic) total = await count(subs);   // للموضوع: العدد برك (بلا قراءة المشتركين)
     else { const snap = await getDocs(subs); snap.forEach((d) => tokens.push(d.id)); }
   } catch (e) { status('خطأ في جلب المشتركين: ' + e.code, false); btn.disabled = false; return; }
-  if (!tokens.length) { status('لا يوجد مشتركون بعد', false); btn.disabled = false; return; }
-  if (!window.confirm((picked.size ? '🎯 إرسال للمحدّدين فقط: ' : 'إرسال الإشعار إلى ') + tokens.length + ' مشترك؟')) { btn.disabled = false; status(''); return; }
+  if (!viaTopic) total = tokens.length;
+  if (!total) { status('لا يوجد مشتركون بعد', false); btn.disabled = false; return; }
+  if (!window.confirm((picked.size ? '🎯 إرسال للمحدّدين فقط: ' : 'إرسال الإشعار إلى ') + total + ' مشترك؟')) { btn.disabled = false; status(''); return; }
 
   // سجل جديد لهذا الإشعار لحساب من وصله ومن ضغط عليه
   let camp = null;
   try {
-    camp = await addDoc(camps, { title: title, body: body, url: url, image: image, created: serverTimestamp(), total: tokens.length });
+    camp = await addDoc(camps, { title: title, body: body, url: url, image: image, created: serverTimestamp(), total: total, via: viaTopic ? 'topic' : 'direct' });
   } catch (e) { console.log('campaigns', e); }
 
   const notification = { title: title, body: body };
@@ -959,6 +987,21 @@ $('send').onclick = async () => {
     }
   };
 
+  if (viaTopic) {
+    status('جاري الإرسال للموضوع...');
+    let sentOk = false;
+    try { sentOk = await sendTopicMsg(at, msg); }
+    catch (e) { try { sessionStorage.removeItem('fcm_at'); } catch (x) {} status('❌ لا توجد صلاحية الإرسال (' + (e.code || '') + '). اضغط «إرسال الآن» مرة أخرى وسجّل الدخول.', false); btn.disabled = false; return; }
+    if (sentOk) {
+      if (camp) { await updateDoc(camp, { ok: total, dead: 0, fail: 0 }).catch(() => {}); loadCampaigns(); }
+      status('✅ تبعث للموضوع (' + total + ' مشترك). «وصل» يتحسب في الجدول في الدقايق الجاية.', true);
+      btn.disabled = false; return;
+    }
+    // الموضوع فشل → لكل جهاز وحده (كيف قبل)
+    status('⚠️ الموضوع ما خدمش، نبعثو لكل جهاز وحده...');
+    try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { status('خطأ في جلب المشتركين: ' + e.code, false); btn.disabled = false; return; }
+    if (camp) updateDoc(camp, { via: 'direct', total: tokens.length }).catch(() => {});
+  }
   let ok = 0, dead = 0, fail = 0, done = 0;
   const dels = [];
   $('bar').style.display = 'block';
@@ -1044,15 +1087,15 @@ syncPreview();
 onAuthStateChanged(auth, (user) => {
   $('login').classList.toggle('hide', !!user);
   $('panel').classList.toggle('hide', !user);
-  if (user) { $('who').textContent = user.email || ''; load(); cleanup(true); }
+  if (user) { $('who').textContent = user.email || ''; load(); }   // التنظيف بالزر برك (يقرا كل المشتركين)
 });
 
-// تحديث تلقائي: النتائج كل 20 ثانية، والمشتركون كل دقيقة (فقط والصفحة مفتوحة أمامك)
+// تحديث تلقائي: النتائج كل 20 ثانية، والمشتركون كل 5 دقايق (فقط والصفحة مفتوحة أمامك) — باش ما نكملوش 50 ألف قراءة في النهار
 let tick = 0;
 setInterval(() => {
   if (document.hidden || !auth.currentUser || $('send').disabled) return;
   tick++;
-  if (tick % 3 === 0) load(); else loadCampaigns();
+  if (tick % 15 === 0) load(); else loadCampaigns();
 }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && auth.currentUser) load(); });
 </script>
