@@ -5,1099 +5,756 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0077b6">
-<title>لوحة الإشعارات - رفراف بلاج</title>
+<title>لوحة رفراف — إشعارات ورسائل</title>
 <link rel="icon" href="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/favicon-48.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f3f6fa;--card:#fff;--line:#e7ecf2;--text:#0f1b2d;--muted:#6b7a90;--soft:#f6f8fb;
-  --brand:#0077b6;--brand2:#3b82f6;--brand-soft:#e6f2fa;--ok:#16a34a;--ok-soft:#e8f7ee;--bad:#dc2626;--bad-soft:#fdecec;
-  --and:#16a34a;--ios:#2563eb;--pc:#ea580c;--shadow:0 1px 2px rgba(15,27,45,.04),0 8px 24px rgba(15,27,45,.06);
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0b1220;--card:#121b2b;--line:#1f2b3e;--text:#e8eef7;--muted:#8a9ab2;--soft:#0f1726;
-  --brand:#38a3e0;--brand2:#60a5fa;--brand-soft:#0f2a40;--ok:#4ade80;--ok-soft:#0f2a1c;--bad:#f87171;--bad-soft:#2a1414;
-  --and:#4ade80;--ios:#60a5fa;--pc:#fb923c;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
-}}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{font-family:'Tajawal',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.hide{display:none!important}
-button{font-family:inherit}
-.wrap{max-width:1080px;margin:auto;padding:0 16px 40px}
-
-/* شريط علوي */
-.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin-bottom:18px}
-.top .in{max-width:1080px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:12px;box-shadow:var(--shadow);flex:none}
-.top h1{font-size:17px;margin:0;font-weight:800;line-height:1.2}
-.top small{display:block;color:var(--muted);font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+:root{--bg:#f3f6fa;--card:#fff;--line:#e5eaf1;--text:#0f1b2d;--muted:#66768c;--soft:#f6f8fb;--brand:#0077b6;--brand-soft:#e6f2fa;--ok:#15803d;--ok-soft:#e8f7ee;--bad:#dc2626;--bad-soft:#fdecec;--warn:#b45309;--warn-soft:#fef3c7;--star:#f59e0b}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2b;--line:#1f2b3e;--text:#e8eef7;--muted:#8a9ab2;--soft:#0f1726;--brand:#38a3e0;--brand-soft:#0f2a40;--ok:#4ade80;--ok-soft:#0f2a1c;--bad:#f87171;--bad-soft:#2a1414;--warn:#fbbf24;--warn-soft:#2a2210}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+.hide{display:none!important}button,input,select,textarea{font-family:inherit;font-size:15px}
+.wrap{max-width:980px;margin:auto;padding:0 12px 60px}
+/* أعلى */
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top .in{max-width:980px;margin:auto;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.top img{width:36px;height:36px;border-radius:10px}.top h1{font-size:16px;margin:0;font-weight:800}
+.top small{display:block;color:var(--muted);font-size:12px;max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .act{margin-inline-start:auto;display:flex;gap:6px}
-.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:17px;display:grid;place-items:center}
-.ib:hover{border-color:var(--brand)}
-.ib:disabled{opacity:.5}
-
-/* بطاقات */
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px;min-width:0}
-.ch{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.ch h2{font-size:16px;margin:0;font-weight:800}
-.ch .sub{color:var(--muted);font-size:12px;margin-inline-start:auto}
-.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
-@media(max-width:860px){.cols{grid-template-columns:1fr}}
-.cols>div{min-width:0}
-
+.ib{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:16px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;max-width:980px;margin:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
 /* أرقام */
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
-.kpi .l{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
-.kpi .n{font-size:30px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
-.kpi.main{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0}
-.kpi.main .l{color:rgba(255,255,255,.85)}
-
-/* نموذج الإرسال */
-label{display:block;margin:12px 0 6px;font-size:13px;font-weight:700}
-label .opt{color:var(--muted);font-weight:500}
-input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:var(--soft);color:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
-input:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi .l{color:var(--muted);font-size:12.5px}.kpi .n{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi.main{background:var(--brand);border-color:var(--brand);color:#fff}.kpi.main .l{color:rgba(255,255,255,.85)}
+/* بطاقات */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .sub{margin-inline-start:auto;font-size:12px;color:var(--muted);font-weight:500}
+.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.cols>div{min-width:0}
+label{display:block;font-weight:700;font-size:13.5px;margin:12px 0 5px}label .opt{color:var(--muted);font-weight:500}
+input[type=text],input[type=url],input[type=number],input:not([type]),textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);color:var(--text);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);background:var(--card)}
 textarea{min-height:76px;resize:vertical}
-.cnt{float:left;color:var(--muted);font-weight:500;font-size:12px}
-.field{position:relative}
-.field .clr{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:var(--line);color:var(--text);cursor:pointer;font-size:14px;display:none}
-.field.has .clr{display:block}
-.field.has input{padding-left:42px}
-.imgrow{display:flex;gap:8px}
-.imgrow .field{flex:1;min-width:0}
-.upbtn{white-space:nowrap;padding:0 14px;border:1px dashed var(--brand);border-radius:12px;background:var(--brand-soft);color:var(--brand);cursor:pointer;font-size:14px;font-weight:700}
-.upbtn:disabled{opacity:.5}
-.thumb{display:none;margin-top:10px;position:relative}
-.thumb.on{display:block}
-.thumb img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}
-.thumb button{position:absolute;top:8px;left:8px;border:0;border-radius:10px;padding:6px 10px;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:13px}
-.drop{outline:2px dashed var(--brand);outline-offset:4px}
-.tok{margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tok a{color:var(--brand);cursor:pointer;text-decoration:none;font-weight:700}
-.tokbox{display:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
-.tokbox.on{display:block}
-.tokbox p{margin:0 0 8px;font-size:12px;color:var(--muted)}
-.tokbox .r{display:flex;gap:8px}
-.tokbox input{direction:ltr;font-size:13px}
-.btn{padding:11px 16px;border:0;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
-.btn.gray{background:var(--line);color:var(--text)}
-.btn:disabled{opacity:.6}
-#send{width:100%;margin-top:16px;padding:14px;font-size:16px;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 35%,transparent)}
-.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:12px;display:none}
-.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
-#status{margin-top:10px;font-size:14px;text-align:center;font-weight:500;min-height:1px}
-
-/* معاينة الإشعار (شكل أندرويد) */
-.phone{background:linear-gradient(160deg,#1e3a5f,#0b1a2e);border-radius:22px;padding:18px 12px;min-height:180px}
-.phone .hint{color:rgba(255,255,255,.55);font-size:11px;text-align:center;margin-bottom:10px}
-.nt{background:#fff;color:#1b1b1b;border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);direction:rtl}
-.nt .hd{display:flex;align-items:center;gap:6px;font-size:12px;color:#5f6368}
-.nt .hd img{width:18px;height:18px;border-radius:5px}
-.nt .bd{display:flex;gap:10px;margin-top:6px}
-.nt .tx{flex:1;min-width:0}
-.nt b{display:block;font-size:14px;overflow-wrap:anywhere}
-.nt .tx span{display:block;font-size:13px;color:#444;overflow-wrap:anywhere}
-.nt .ic{width:40px;height:40px;border-radius:10px;flex:none}
-.nt .big{display:none;width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:10px}
-.nt .big.on{display:block}
-.nt .lk{margin-top:8px;font-size:11px;color:#1a73e8;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* نتائج الإشعارات */
-.camp{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-top:1px solid var(--line)}
-.camp:first-of-type{border-top:0}
-.camp .t{font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.camp .d{font-size:12px;color:var(--muted)}
-.camp .rate{align-self:start;font-weight:800;font-size:18px;color:var(--brand);text-align:center;line-height:1.1}
-.camp .rate small{display:block;font-size:11px;color:var(--muted);font-weight:500}
-.camp .nums{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.pill{font-size:12px;padding:3px 10px;border-radius:20px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
-.pill b{font-variant-numeric:tabular-nums}
-.meter{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
-.meter i{display:block;height:100%}
-.camp{cursor:pointer;border-radius:12px;transition:background .15s}
-.camp:hover{background:var(--soft)}
-.camp .acts{grid-column:1/-1;display:flex;gap:6px;justify-content:space-between;align-items:center}
-.camp .open{font-size:12px;color:var(--brand);font-weight:700;white-space:nowrap}
-.cdel{width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;flex:none}
-.cdel:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
-.camp{padding:12px 10px}
-.camp.sel{background:var(--bad-soft)}
-.camp .acts .r{display:flex;gap:10px;align-items:center}
-.camp.gone{opacity:.35;pointer-events:none}
-/* تفاصيل الإشعار */
-.modal{position:fixed;inset:0;z-index:20;background:rgba(5,12,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
-.modal.on{display:flex}
-.sheet{background:var(--card);color:var(--text);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
-@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:22px;padding:22px}}
-.sheet .x{position:sticky;top:0;float:left;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:16px;z-index:1}
-.sheet h3{margin:0 0 4px;font-size:17px;font-weight:800;padding-left:44px}
-.sheet .when{color:var(--muted);font-size:12px;margin-bottom:14px}
-.mk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
-@media(max-width:520px){.mk{grid-template-columns:repeat(2,1fr)}}
-.mk>div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.mk .l{font-size:12px;color:var(--muted)}
-.mk .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.mk .p{font-size:12px;color:var(--brand);font-weight:700}
-.fun{display:grid;gap:8px;margin:6px 0 4px}
-.fun .r{display:grid;grid-template-columns:64px 1fr 44px;gap:8px;align-items:center;font-size:13px}
-.fun .b{height:10px;border-radius:10px;background:var(--line);overflow:hidden}
-.fun .b i{display:block;height:100%;background:var(--brand);border-radius:10px}
-.sheet h4{font-size:14px;margin:18px 0 8px}
-.ptab{width:100%;border-collapse:collapse;font-size:13px}
-.ptab th,.ptab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
-.ptab th:first-child,.ptab td:first-child{text-align:right}
-.ptab th{color:var(--muted);font-weight:500}
-.mact{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.mact .btn{flex:1;min-width:120px;font-size:14px;text-align:center;text-decoration:none}
-.btn.danger{background:var(--bad-soft);color:var(--bad)}
-.note{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.7}
-
-/* الجمهور */
-.dist{display:flex;height:12px;border-radius:12px;overflow:hidden;background:var(--line);margin:4px 0 12px}
-.dist i{display:block;height:100%}
-.legend{display:grid;gap:8px}
-.lg{display:flex;align-items:center;gap:8px;font-size:14px}
-.lg .dot{width:10px;height:10px;border-radius:50%}
-.lg .v{margin-inline-start:auto;font-weight:700;font-variant-numeric:tabular-nums}
-.lg .v small{color:var(--muted);font-weight:500;margin-inline-start:4px}
-.sep{height:1px;background:var(--line);margin:14px 0}
-.rank{display:grid;gap:8px}
-.rk{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;font-size:14px}
-.rk .f{grid-row:1/3;font-size:20px;text-align:center}
-.rk .nm{grid-column:2;grid-row:1}
-.rk .v{grid-column:3;grid-row:1;font-weight:700;font-variant-numeric:tabular-nums}
-.rk .b{grid-column:2/4;grid-row:2;height:6px;border-radius:6px;background:var(--brand-soft);overflow:hidden}
-.rk .b i{display:block;height:100%;background:var(--brand)}
-
-/* المشتركون */
-.srow{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
-.srow:first-child{border-top:0}
-.srow .av{grid-column:1;grid-row:1/3;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px}
-.srow .av.android{background:var(--ok-soft)}.srow .av.ios{background:var(--brand-soft)}.srow .av.desktop{background:color-mix(in srgb,var(--pc) 14%,transparent)}
-.srow .m{grid-column:2;grid-row:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.srow .s{grid-column:2;grid-row:2;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.srow .c{grid-column:3;grid-row:1/3;text-align:left;font-size:13px;white-space:nowrap}
-.srow .c small{display:block;color:var(--muted);font-size:11px}
-.srow .del{grid-column:4;grid-row:1/3;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
-.srow .del:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
-.srow.gone{opacity:.35;pointer-events:none}
-.srow{grid-template-columns:28px 42px minmax(0,1fr) auto auto;padding:10px 10px;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--soft);transition:background .15s,border-color .15s}
-.srow:first-child{border-top:1px solid var(--line)}
-.srow .pick{grid-column:1;grid-row:1/3}
-.srow .av{grid-column:2}.srow .m,.srow .s{grid-column:3}.srow .c{grid-column:4}.srow .del{grid-column:5}
-.srow .m{white-space:normal;overflow-wrap:anywhere}
-.srow{gap:3px 10px;grid-template-columns:24px 40px minmax(0,1fr) auto}
-.srow .pick,.srow .av{grid-row:1/4}.srow .av{width:40px;height:40px}
-.srow .del{grid-column:4;grid-row:1/4}
-.srow .c{grid-column:3;grid-row:3;text-align:start;display:flex;gap:8px;align-items:center;font-size:12px;white-space:normal}
-.srow .c small{display:inline;font-size:11px}
-.srow.sel{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
-.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;user-select:none}
-.chk input{position:absolute;opacity:0;width:0;height:0}
-.chk span{width:20px;height:20px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;transition:.15s;flex:none}
-.chk input:checked+span{background:var(--brand);border-color:var(--brand)}
-.chk input:checked+span::after{content:'✓';color:#fff;font-size:13px;font-weight:800}
-.chk input:indeterminate+span{background:var(--brand);border-color:var(--brand)}
-.chk input:indeterminate+span::after{content:'–';color:#fff;font-weight:800}
-.sbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--brand-soft);margin-top:4px}
-.bulk{border:0;border-radius:10px;padding:8px 14px;background:var(--bad);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
-.bulk:disabled{opacity:.4;cursor:default}
-.more{width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--brand);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
-.more:hover{background:var(--brand-soft)}
-
-/* تسجيل الدخول */
-#login{max-width:420px;margin:12vh auto 0;text-align:center;padding:32px 24px}
-#login img{width:72px;height:72px;border-radius:20px;box-shadow:var(--shadow)}
-#login h1{font-size:22px;margin:14px 0 4px}
-#login p{color:var(--muted);margin:0 0 20px}
-#msg{color:var(--bad);margin-top:12px;font-size:14px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;z-index:30;max-width:min(92vw,520px);background:#0f1b2d;color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.6;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .2s,transform .2s;pointer-events:none;text-align:center}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-@keyframes spin{to{transform:rotate(360deg)}}
-.ib.busy{animation:spin 1s linear infinite}
-.empty{color:var(--muted);text-align:center;padding:16px 0;font-size:14px}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row>.grow{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;color:var(--text);padding:8px 6px;border-radius:9px;font-weight:700;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);color:var(--brand)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;background:var(--brand);color:#fff;font-weight:800;cursor:pointer;text-decoration:none}
+.btn.big{width:100%;margin-top:14px;padding:14px;font-size:16px}.btn:disabled{opacity:.55;cursor:default}
+.btn.gray{background:var(--soft);color:var(--text);border:1px solid var(--line)}.btn.sm{padding:8px 12px;font-size:13.5px;border-radius:10px}
+.btn.red{background:var(--bad)}
+details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details summary{cursor:pointer;font-weight:700;padding:11px 0;font-size:14px}
+details[open]{padding-bottom:12px}
+.status{margin-top:10px;font-size:14px;min-height:20px}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px;display:none}.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+.note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
+.empty{color:var(--muted);text-align:center;padding:14px 0;font-size:14px}
+/* معاينة */
+.phone{position:relative;height:540px;border-radius:26px;border:8px solid #1e293b;background:linear-gradient(#dbeafe,#f8fafc 40%);overflow:hidden}
+@media (prefers-color-scheme:dark){.phone{background:linear-gradient(#0f2a40,#0b1220 40%)}}
+.phone .fake{padding:50px 14px 0;opacity:.5}.phone .fake i{display:block;height:12px;border-radius:6px;background:var(--muted);opacity:.35;margin-bottom:10px}
+.phone .fake i.b{height:110px;border-radius:12px}
+.nt{position:absolute;top:14px;left:10px;right:10px;background:var(--card);border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:2}
+.nt .hd{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.nt .hd img{width:16px;height:16px;border-radius:4px}
+.nt .bd{display:flex;gap:10px;margin-top:6px}.nt .tx{flex:1;min-width:0}.nt b{display:block;font-size:14px}.nt span{font-size:13px;color:var(--muted)}
+.nt .ic{width:40px;height:40px;border-radius:8px}.nt .big{display:none;width:100%;border-radius:10px;margin-top:8px;max-height:170px;object-fit:cover}.nt .big.on{display:block}
+.thumb{display:none;margin-top:8px}.thumb.on{display:flex;gap:10px;align-items:center}.thumb img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+/* قوائم */
+.it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.it .h{display:flex;gap:10px;align-items:flex-start}.it .t{font-weight:800;flex:1;min-width:0;overflow-wrap:anywhere}
+.it .d{color:var(--muted);font-size:12.5px}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.on{background:var(--ok-soft);color:var(--ok)}.chip.off{background:var(--soft);color:var(--muted)}.chip.end{background:var(--warn-soft);color:var(--warn)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:13px}.pill b{font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:8px;display:flex;gap:2px}
+.meter i{display:block;height:100%;border-radius:8px}
+.dist .r{display:grid;grid-template-columns:minmax(70px,auto) 1fr 104px;gap:8px;align-items:center;font-size:13px;margin-top:5px}
+.dist .r .b{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.dist .r .b i{display:block;height:100%;border-radius:5px;background:var(--star)}
+.dist .r .v{white-space:nowrap;text-align:end;color:var(--muted);font-variant-numeric:tabular-nums}
+/* مخطّط */
+.chart{position:relative;display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:1px solid var(--line);padding-top:18px}
+.chart .c{flex:1;position:relative;height:100%;display:flex;align-items:flex-end;cursor:default}
+.chart .c i{display:block;width:100%;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px}
+.chart .c:hover i{opacity:.75}
+.chart .c em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.xl{display:flex;gap:4px;font-size:10.5px;color:var(--muted);margin-top:4px}.xl span{flex:1;text-align:center}
+.tip{position:fixed;z-index:40;background:#0f1b2d;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none;display:none;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}table.t th,table.t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+table.t th{color:var(--muted);font-weight:600;font-size:12.5px}table.t td.n{font-variant-numeric:tabular-nums;text-align:end}table.t th.n{text-align:end}
+/* المشتركين */
+.srow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow .m{font-weight:700;font-size:14px}.srow .s{color:var(--muted);font-size:12.5px}
+.del{border:0;background:var(--bad-soft);color:var(--bad);width:32px;height:32px;border-radius:9px;cursor:pointer}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--brand-soft);flex-wrap:wrap}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;max-width:92vw;background:#0f1b2d;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+.toast.on{opacity:1}
+#login{max-width:400px;margin:14vh auto 0;text-align:center;padding:30px 22px}
+#login img{width:68px;height:68px;border-radius:18px}#msg{color:var(--bad);margin-top:12px}
+.tok{font-size:13px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
 
 <div id="login" class="card">
-  <img src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="" onerror="this.style.visibility='hidden'">
-  <h1>لوحة إشعارات رفراف بلاج</h1>
-  <p>سجّل الدخول بحساب Google الخاص بالأدمن</p>
+  <img src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="">
+  <h1 style="font-size:20px">لوحة رفراف</h1>
+  <p style="color:var(--muted)">إشعارات · Popup · تنبيهات · تقييم</p>
   <button class="btn" id="signin">تسجيل الدخول بـ Google</button>
   <div id="msg"></div>
 </div>
 
 <div id="panel" class="hide">
   <div class="top"><div class="in">
-    <img class="logo" src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="" onerror="this.style.visibility='hidden'">
-    <div><h1>إشعارات رفراف بلاج</h1><small id="who"></small></div>
-    <div class="act">
-      <button class="ib" id="refresh" title="تحديث">⟳</button>
-      <button class="ib" id="clean" title="حذف من ألغى الإشعارات">🧹</button>
-      <button class="ib" id="signout" title="خروج">⎋</button>
-    </div>
-  </div></div>
+    <img src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="">
+    <div><h1>لوحة رفراف</h1><small id="who"></small></div>
+    <div class="act"><button class="ib" id="refresh" title="تحديث">⟳</button><button class="ib" id="signout" title="خروج">⎋</button></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="push">📤 إشعار</button>
+    <button class="tab" data-tab="popup">🪟 Popup</button>
+    <button class="tab" data-tab="alert">🔔 تنبيه</button>
+    <button class="tab" data-tab="rate">⭐ تقييم</button>
+    <button class="tab" data-tab="stats">📊 الإحصائيات</button>
+    <button class="tab" data-tab="subs">👥 المشتركين</button>
+    <button class="tab" data-tab="set">⚙️</button>
+  </nav></div>
 
   <div class="wrap">
     <div class="kpis">
-      <div class="kpi main"><div class="l">👥 كل المشتركين</div><div class="n" id="total">…</div></div>
-      <div class="kpi"><div class="l">🆕 اليوم</div><div class="n" id="today">…</div></div>
-      <div class="kpi"><div class="l">📅 آخر 7 أيام</div><div class="n" id="week">…</div></div>
-      <div class="kpi"><div class="l">🗓️ آخر 30 يومًا</div><div class="n" id="month">…</div></div>
+      <div class="kpi main"><div class="l">👥 المشتركين</div><div class="n" id="k-total">…</div></div>
+      <div class="kpi"><div class="l">🆕 اليوم</div><div class="n" id="k-today">…</div></div>
+      <div class="kpi"><div class="l">📅 7 أيام</div><div class="n" id="k-week">…</div></div>
     </div>
 
-    <div class="cols">
-      <div>
+    <!-- ========== إشعار push ========== -->
+    <section id="t-push">
+      <div class="cols">
         <div class="card" id="compose">
-          <div class="ch"><h2>✉️ إشعار جديد</h2><span class="sub">يصل لكل المشتركين</span></div>
-          <label>العنوان * <span class="cnt" id="c-title">0/80</span></label>
-          <input id="f-title" maxlength="80" placeholder="🌊 خبر جديد من رفراف">
-          <label>النص <span class="cnt" id="c-body">0/200</span></label>
-          <textarea id="f-body" maxlength="200" placeholder="اضغط لقراءة التفاصيل"></textarea>
-          <label>الرابط عند الضغط <span class="opt">(اختياري، الصفحة الرئيسية إذا تركته فارغًا)</span></label>
-          <div class="field" id="w-url"><input id="f-url" dir="ltr" inputmode="url" placeholder="https://www.rafrafplage.tn/..."><button type="button" class="clr" data-clear="f-url" title="مسح">✕</button></div>
+          <h2>📤 إشعار جديد <span class="sub" id="push-to">لكل المشتركين</span></h2>
+          <label>العنوان *</label><input id="f-title" maxlength="80" placeholder="⚽ هدف! ...">
+          <label>النص</label><textarea id="f-body" maxlength="200" placeholder="اضغط باش تشوف"></textarea>
+          <label>الرابط <span class="opt">(فارغ = الصفحة الرئيسية)</span></label><input id="f-url" type="url" dir="ltr" placeholder="https://www.rafrafplage.tn/...">
           <label>صورة كبيرة <span class="opt">(اختياري)</span></label>
-          <div class="imgrow">
-            <div class="field" id="w-img"><input id="f-img" dir="ltr" inputmode="url" placeholder="رابط صورة أو ارفع صورة"><button type="button" class="clr" data-clear="f-img" title="حذف الصورة">✕</button></div>
-            <button type="button" class="upbtn" id="up-btn">📷 رفع صورة</button>
-          </div>
-          <input type="file" id="up-file" accept="image/*" hidden>
-          <div class="thumb" id="thumb"><img id="thumb-img" alt=""><button type="button" id="img-del">🗑️ حذف الصورة</button></div>
-          <div class="tok"><span id="tok-state"></span><a id="tok-edit"></a></div>
-          <div class="tokbox" id="tokbox">
-            <p>الصق GitHub Token مرة واحدة. يبقى محفوظًا في هذا المتصفح ولا يُطلب منك مرة أخرى.</p>
-            <div class="r"><input id="tok-in" type="password" autocomplete="off" placeholder="ghp_..."><button type="button" class="btn" id="tok-save">حفظ</button></div>
-            <div id="tok-msg" class="tok"></div>
-          </div>
-          <button class="btn" id="send">🚀 إرسال الآن</button>
+          <div class="row"><input id="f-img" class="grow" type="url" dir="ltr" placeholder="رابط صورة"><button class="btn gray sm" data-up="f-img">📷 رفع</button></div>
+          <button class="btn big" id="send">🚀 إرسال الآن</button>
           <div class="bar" id="bar"><i id="bar-i"></i></div>
-          <div id="status"></div>
+          <div class="status" id="status"></div>
+        </div>
+        <div class="card"><h2>👁️ المعاينة</h2>
+          <div class="phone" style="height:300px"><div class="fake"><i></i><i class="b"></i><i></i></div>
+            <div class="nt"><div class="hd"><img src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt=""><span>رفراف بلاج · الآن</span></div>
+              <div class="bd"><div class="tx"><b id="p-title">العنوان</b><span id="p-body">النص</span></div><img class="ic" src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt=""></div>
+              <img class="big" id="p-img" alt=""></div></div>
         </div>
       </div>
+      <div class="card"><h2>📬 آخر الإشعارات <span class="sub" id="camp-sub"></span></h2>
+        <div id="camps"><div class="empty">…</div></div>
+        <button class="btn gray sm hide" id="camp-more" style="width:100%">عرض المزيد</button>
+        <p class="note">أُرسل = عدد المشتركين · وصل = ظهر في التليفون · ضغط = فتحو · النسبة = ضغط ÷ أُرسل</p>
+      </div>
+    </section>
 
-      <div>
+    <!-- ========== رسائل داخل الموقع (popup / تنبيه / تقييم) — نفس الفورم ========== -->
+    <section id="t-onsite" class="hide">
+      <div class="cols">
         <div class="card">
-          <div class="ch"><h2>👁️ المعاينة</h2></div>
-          <div class="phone">
-            <div class="hint">هكذا يظهر تقريبًا في هاتف أندرويد</div>
-            <div class="nt">
-              <div class="hd"><img src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="" onerror="this.style.display='none'"><span>رفراف بلاج · الآن</span></div>
-              <div class="bd">
-                <div class="tx"><b id="p-title">العنوان</b><span id="p-body">النص</span></div>
-                <img class="ic" src="https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png" alt="" onerror="this.style.display='none'">
-              </div>
-              <img class="big" id="p-img" alt="" onerror="this.classList.remove('on')">
-              <div class="lk" id="p-url"></div>
-            </div>
+          <h2 id="os-h">🪟 Popup جديد</h2>
+          <p class="note" id="os-help" style="margin-top:-6px"></p>
+          <label>العنوان</label><input id="o-title" maxlength="90">
+          <label>النص</label><textarea id="o-body" maxlength="400"></textarea>
+          <div id="o-imgw"><label>صورة <span class="opt">(اختياري)</span></label>
+            <div class="row"><input id="o-img" class="grow" type="url" dir="ltr" placeholder="رابط صورة"><button class="btn gray sm" data-up="o-img">📷 رفع</button></div></div>
+          <div id="o-rate">
+            <label>نوع التقييم</label>
+            <div class="seg" id="o-mode"><button data-v="stars" class="on">⭐ نجوم (1-5)</button><button data-v="choices">🔘 اختيارات</button></div>
+            <div id="o-chw" class="hide"><label>الاختيارات <span class="opt">(كل واحد في سطر، حتى 5)</span></label><textarea id="o-choices" placeholder="الترجي&#10;الإفريقي&#10;النجم"></textarea></div>
+            <label>كلمة الشكر بعد التقييم</label><input id="o-thanks" placeholder="شكراً على رأيك 🙏">
           </div>
+          <div id="o-btnw"><label>نص الزر <span class="opt">(فارغ = بلا زر)</span></label><input id="o-btn" maxlength="40" placeholder="شوف المباراة ⚽"></div>
+          <div id="o-urlw"><label>الرابط عند الضغط <span class="opt">(اختياري)</span></label><input id="o-url" type="url" dir="ltr" placeholder="https://www.rafrafplage.tn/..."></div>
+          <div id="o-alw" class="g2">
+            <div><label>البلاصة</label><select id="o-pos"><option value="top">⬆️ فوق</option><option value="center">⏺️ الوسط</option><option value="bottom">⬇️ لوطا</option></select></div>
+            <div><label>يختفي بعد</label><select id="o-dur"><option value="8">8 ثواني</option><option value="15" selected>15 ثانية</option><option value="30">30 ثانية</option><option value="0">ما يختفيش (بالـ ✕)</option></select></div>
+          </div>
+          <details>
+            <summary>🎯 شكون يشوفو ووقتاش</summary>
+            <div class="g2">
+              <div><label>الزوّار</label><select id="o-who"><option value="all">الكل</option><option value="nosubs">اللي موش مشتركين</option><option value="subs">المشتركين برك</option></select></div>
+              <div><label>الجهاز</label><select id="o-dev"><option value="all">الكل</option><option value="mobile">📱 تليفون</option><option value="desktop">💻 كمبيوتر</option></select></div>
+              <div><label>كل قدّاش</label><select id="o-freq"><option value="once">مرة وحدة للزائر</option><option value="day">مرة في النهار</option><option value="session">مرة في كل زيارة</option><option value="always">في كل صفحة</option></select></div>
+              <div><label>يبان بعد</label><select id="o-delay"><option value="0">طول</option><option value="3" selected>3 ثواني</option><option value="10">10 ثواني</option><option value="30">30 ثانية</option></select></div>
+              <div><label>الصفحات</label><select id="o-pagek"><option value="">كل الصفحات</option><option value="/">الرئيسية برك</option><option value="has">رابط فيه...</option></select></div>
+              <div><label>يوقف وحدو بعد</label><select id="o-until"><option value="1">نهار</option><option value="3">3 أيام</option><option value="7" selected>أسبوع</option><option value="30">شهر</option><option value="0">ما يوقفش</option></select></div>
+            </div>
+            <input id="o-page" class="hide" dir="ltr" placeholder="مثلاً: /2026/ أو live" style="margin-top:8px">
+            <label>لون الزر</label><input id="o-color" type="color" value="#0077b6" style="width:60px;height:38px;padding:2px;border-radius:10px;border:1px solid var(--line)">
+          </details>
+          <button class="btn big" id="o-pub">🚀 نشر في الموقع</button>
+          <div class="status" id="o-status"></div>
+          <p class="note">يظهر للزوّار في ظرف 5 دقايق تقريباً (وقت GitHub). يحتاج GitHub Token محفوظ في ⚙️.</p>
         </div>
-
-        <div class="card">
-          <div class="ch"><h2>📱 الأجهزة</h2></div>
-          <div class="dist" id="dist"></div>
-          <div class="legend" id="legend"></div>
-          <div class="sep"></div>
-          <div class="ch"><h2>🌍 الدول</h2><span class="sub" id="geo-sub"></span></div>
-          <div class="rank" id="countries"><div class="empty">جاري التحميل...</div></div>
-          <div class="sep"></div>
-          <div class="ch"><h2>🧭 المتصفحات</h2></div>
-          <div class="rank" id="browsers"></div>
+        <div class="card"><h2>👁️ المعاينة <span class="sub"><button class="btn gray sm" id="o-replay">↻ عاود</button></span></h2>
+          <div class="phone" id="o-phone"><div class="fake"><i></i><i class="b"></i><i></i><i></i><i class="b"></i></div></div>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="ch"><h2>📊 نتائج الإشعارات المرسلة</h2><span class="sub" id="camp-sub">يتحدّث تلقائيًا</span></div>
-      <div class="sbar hide" id="cbar">
-        <label class="chk"><input type="checkbox" id="csel-all"><span></span>تحديد الكل</label>
-        <button class="bulk" id="cbulk-del" disabled>🗑️ حذف المحدّد</button>
+      <div class="card"><h2 id="os-list-h">📋 الرسائل <span class="sub" id="os-sub"></span></h2>
+        <div id="os-list"><div class="empty">…</div></div>
       </div>
-      <div id="camp-rows"><div class="empty">جاري التحميل...</div></div>
-      <button class="btn gray more hide" id="camp-more">عرض المزيد</button>
-      <p class="note">«وصل» = ظهر الإشعار في جهاز المشترك. «ضغط» = فتح الإشعار. النسبة = ضغط ÷ أُرسل. الأرقام تزيد مع الوقت لأن بعض الأجهزة تستلم الإشعار لاحقًا. من رأى الإشعار وأغلقه دون ضغط لا يمكن معرفته.</p>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="ch"><h2>👥 آخر المشتركين</h2><span class="sub" id="subs-sub"></span></div>
-      <div class="sbar hide" id="sbar">
-        <label class="chk"><input type="checkbox" id="sel-all"><span></span>تحديد الكل</label>
-        <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-          <button class="bulk hide" id="dup-del" style="background:var(--brand)">🧹 حذف المكرّر</button>
-          <button class="bulk" id="bulk-del" disabled>🗑️ حذف المحدّد</button>
-        </span>
+    <!-- ========== الإحصائيات ========== -->
+    <section id="t-stats" class="hide">
+      <div class="card"><h2>📈 مشتركين جدد — آخر 14 يوم <span class="sub" id="st-sum"></span></h2>
+        <div class="chart" id="ch-subs"></div><div class="xl" id="ch-subs-x"></div>
       </div>
-      <div id="rows"><div class="empty">جاري التحميل...</div></div>
-      <button class="more hide" id="more"></button>
-    </div>
+      <div class="cols">
+        <div class="card"><h2>📤 أداء الإشعارات <span class="sub">آخر 10</span></h2><div id="st-push"><div class="empty">…</div></div></div>
+        <div class="card"><h2>📱 الأجهزة</h2><div id="st-dev"><div class="empty">…</div></div>
+          <h2 style="margin-top:16px">💬 رسائل الموقع</h2><div id="st-os"><div class="empty">…</div></div></div>
+      </div>
+    </section>
+
+    <!-- ========== المشتركين ========== -->
+    <section id="t-subs" class="hide">
+      <div class="card"><h2>👥 آخر المشتركين <span class="sub" id="subs-sub"></span></h2>
+        <div class="sbar"><label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="sel-all">تحديد الكل</label>
+          <span class="row"><button class="btn sm" id="send-picked" disabled>🎯 إشعار للمحدّد</button><button class="btn red sm" id="bulk-del" disabled>🗑️ حذف</button></span></div>
+        <div id="rows"><div class="empty">…</div></div>
+        <button class="btn gray sm hide" id="more" style="width:100%;margin-top:10px">عرض المزيد</button>
+        <p class="note">● أخضر = وصلو واحد من آخر 3 إشعارات. اختار مشتركين وابعثلهم إشعار تجربة من «🎯 إشعار للمحدّد».</p>
+      </div>
+    </section>
+
+    <!-- ========== إعدادات ========== -->
+    <section id="t-set" class="hide">
+      <div class="card"><h2>🔑 GitHub Token</h2>
+        <p class="note" style="margin-top:0">يلزم باش ترفع تصاور وتنشر Popup/تنبيه/تقييم في الموقع. يتحفظ في هذا المتصفح برك.</p>
+        <div class="row" style="margin-top:10px"><input id="tok-in" class="grow" type="password" autocomplete="off" placeholder="ghp_..."><button class="btn" id="tok-save">حفظ</button></div>
+        <div class="tok" id="tok-state"></div>
+      </div>
+      <div class="card"><h2>🧹 تنظيف</h2>
+        <p class="note" style="margin-top:0">يفحص كل المشتركين ويحذف اللي ألغاو الإشعارات (بلا ما يبعث شي). يقرا كل المشتركين، استعملو مرة في الأسبوع.</p>
+        <button class="btn gray" id="clean" style="margin-top:10px">🧹 فحص وحذف</button>
+        <div class="status" id="clean-st"></div>
+      </div>
+    </section>
   </div>
 </div>
 
+<input type="file" id="up-file" accept="image/*" hidden>
 <div class="toast" id="toast"></div>
-<div class="modal" id="modal"><div class="sheet" id="sheet"><button class="x" id="m-close" title="إغلاق">✕</button><div id="m-body"></div></div></div>
+<div class="tip" id="tip"></div>
 
 <script src="/config.js"></script>
+<script>window.rpOnsiteNoAuto = true;</script>
+<script src="/onsite.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, query, where, orderBy, limit, getDocs, getCountFromServer, Timestamp, deleteDoc, doc, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp(PN_CONFIG.firebase);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const subs = collection(db, 'subscribers');
-const camps = collection(db, 'campaigns');
+const auth = getAuth(app), db = getFirestore(app);
+const subs = collection(db, 'subscribers'), camps = collection(db, 'campaigns'), onsite = collection(db, 'onsite');
 const $ = (id) => document.getElementById(id);
 const ICON = 'https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png';
-
-const PLAT = { android: ['أندرويد', '🤖', 'var(--and)'], ios: ['آيفون', '🍎', 'var(--ios)'], desktop: ['كمبيوتر', '💻', 'var(--pc)'] };
+const GH_REPO = 'rafrafplage-sketch/push', GH_KEY = 'gh_token';
+const TOPIC = 'rafraf-matches', USE_TOPIC = true;
+const PLAT = { android: ['أندرويد', '🤖'], ios: ['آيفون', '🍎'], desktop: ['كمبيوتر', '💻'] };
 const esc = (t) => String(t == null ? '' : t).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (n) => Number(n || 0).toLocaleString('ar-TN');
-let regionName = (c) => c;
-try { const dn = new Intl.DisplayNames(['ar'], { type: 'region' }); regionName = (c) => { try { return dn.of(c) || c; } catch (e) { return c; } }; } catch (e) {}
-const flag = (c) => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🏳️';
-
-async function count(q) {
-  const snap = await getCountFromServer(q);
-  return snap.data().count;
-}
-function since(days) {
-  const d = new Date();
-  if (days === 0) d.setHours(0, 0, 0, 0); else d.setDate(d.getDate() - days);
-  return Timestamp.fromDate(d);
-}
-function ago(ts) {
-  if (!ts) return '';
-  const d = ts.toDate(), s = (Date.now() - d.getTime()) / 1000;
-  if (s < 60) return 'الآن';
-  if (s < 3600) return 'منذ ' + Math.floor(s / 60) + ' د';
-  if (s < 86400) return 'منذ ' + Math.floor(s / 3600) + ' س';
-  if (s < 7 * 86400) return 'منذ ' + Math.floor(s / 86400) + ' يوم';
-  return d.toLocaleDateString('ar-TN', { day: 'numeric', month: 'short' });
-}
-
-// ---------- نتائج الإشعارات المرسلة ----------
-let campLimit = 20, cpicked = new Set(), campIds = [];
-const campMap = {};
-async function loadCampaigns() {
-  try {
-    const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(campLimit + 1)));
-    const list = [];
-    snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-    $('camp-more').classList.toggle('hide', list.length <= campLimit);
-    list.length = Math.min(list.length, campLimit);
-    campIds = list.map((c) => c.id);
-    cpicked.forEach((id) => { if (!campIds.includes(id)) cpicked.delete(id); });
-    const rows = await Promise.all(list.map(async (c) => {
-      const [dl, cl] = await Promise.all([
-        count(collection(db, 'campaigns', c.id, 'delivered')).catch(() => null),
-        count(collection(db, 'campaigns', c.id, 'clicks')).catch(() => null)
-      ]);
-      const sent = typeof c.ok === 'number' ? c.ok : null;
-      campMap[c.id] = Object.assign(c, { dl: dl, cl: cl });
-      const date = c.created ? c.created.toDate().toLocaleString('ar-TN', { dateStyle: 'medium', timeStyle: 'short' }) : '...';
-      const n = (v) => v === null ? '-' : fmt(v);
-      const rate = sent && cl !== null ? Math.round(cl / sent * 100) : null;
-      const pd = sent && dl !== null ? Math.min(100, dl / sent * 100) : 0;
-      const pc = sent && cl !== null ? Math.min(100, cl / sent * 100) : 0;
-      return `<div class="camp${cpicked.has(c.id) ? ' sel' : ''}" data-open="${esc(c.id)}">
-        <div><div class="t">${esc(c.title || '-')}</div><div class="d">${date}</div></div>
-        <div class="rate">${rate === null ? '-' : rate + '%'}<small>نسبة الضغط</small></div>
-        <div class="meter" title="وصل / ضغط"><i style="width:${pc}%;background:var(--brand)"></i><i style="width:${Math.max(0, pd - pc)}%;background:color-mix(in srgb,var(--brand) 35%,transparent)"></i></div>
-        <div class="nums"><span class="pill">📤 أُرسل <b>${n(sent)}</b></span><span class="pill">📬 وصل <b>${n(dl)}</b></span><span class="pill">👆 ضغط <b>${n(cl)}</b></span></div>
-        <div class="acts"><span class="open">التفاصيل ›</span><span class="r"><button class="cdel" data-cdel="${esc(c.id)}" title="حذف هذا الإشعار من السجل">🗑️</button><label class="chk cpick"><input type="checkbox" data-cpick="${esc(c.id)}"${cpicked.has(c.id) ? ' checked' : ''}><span></span></label></span></div>
-      </div>`;
-    }));
-    $('camp-rows').innerHTML = rows.join('') || '<div class="empty">لم ترسل أي إشعار بعد. الإشعارات القادمة ستظهر هنا.</div>';
-    $('cbar').classList.toggle('hide', !list.length);
-    updateCampBar();
-    $('camp-sub').textContent = '🟢 تحديث تلقائي · ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  } catch (e) {
-    console.log(e);
-    $('camp-rows').innerHTML = '<div class="empty">' + (e.code === 'permission-denied'
-      ? 'حدّث قواعد Firestore (Rules) أولًا حتى تظهر النتائج.'
-      : 'خطأ: ' + esc(e.code || e.message)) + '</div>';
-  }
-}
-
-$('camp-more').onclick = () => { campLimit += 20; loadCampaigns(); };
-
-// حذف إشعار من السجل (مع أرقام الوصول والضغط الخاصة به)
-async function deleteCampaign(id) {
-  for (const k of ['delivered', 'clicks']) {
-    const sn = await getDocs(collection(db, 'campaigns', id, k));
-    const ps = [];
-    sn.forEach((d) => ps.push(deleteDoc(doc(db, 'campaigns', id, k, d.id))));
-    await Promise.all(ps);
-  }
-  await deleteDoc(doc(db, 'campaigns', id));
-  delete campMap[id];
-}
-async function askDeleteCampaign(id, row) {
-  if (!window.confirm('حذف هذا الإشعار ونتائجه من السجل؟ (لا يُحذف من هواتف المشتركين)')) return false;
-  if (row) row.classList.add('gone');
-  try { await deleteCampaign(id); loadCampaigns(); status('🗑️ تم حذف الإشعار من السجل', true); return true; }
-  catch (e) { if (row) row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (e.code || e.message), false); return false; }
-}
-function updateCampBar() {
-  const n = cpicked.size, all = $('csel-all');
-  all.checked = n > 0 && n === campIds.length;
-  all.indeterminate = n > 0 && n < campIds.length;
-  $('cbulk-del').disabled = !n;
-  $('cbulk-del').textContent = n ? '🗑️ حذف المحدّد (' + n + ')' : '🗑️ حذف المحدّد';
-}
-$('csel-all').onchange = (e) => {
-  cpicked = e.target.checked ? new Set(campIds) : new Set();
-  document.querySelectorAll('[data-cpick]').forEach((c) => { c.checked = cpicked.has(c.dataset.cpick); c.closest('.camp').classList.toggle('sel', c.checked); });
-  updateCampBar();
-};
-$('camp-rows').addEventListener('change', (e) => {
-  const c = e.target.closest('[data-cpick]'); if (!c) return;
-  if (c.checked) cpicked.add(c.dataset.cpick); else cpicked.delete(c.dataset.cpick);
-  c.closest('.camp').classList.toggle('sel', c.checked);
-  updateCampBar();
-});
-$('cbulk-del').onclick = async () => {
-  const ids = [...cpicked]; if (!ids.length) return;
-  if (!window.confirm('حذف ' + ids.length + ' إشعار ونتائجهم من السجل؟ (ما يتفسخوش من هواتف المشتركين)')) return;
-  const btn = $('cbulk-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
-  ids.forEach((id) => { const r = document.querySelector('[data-open="' + CSS.escape(id) + '"]'); if (r) r.classList.add('gone'); });
-  let ok = 0;
-  await Promise.all(ids.map((id) => deleteCampaign(id).then(() => { ok++; cpicked.delete(id); }).catch(() => {})));
-  toast(ok === ids.length ? '🗑️ تحذف ' + ok + ' إشعار' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
-  loadCampaigns();
-};
-$('camp-rows').addEventListener('click', (e) => {
-  if (e.target.closest('.cpick')) { e.stopPropagation(); return; }
-  const del = e.target.closest('[data-cdel]');
-  if (del) { e.stopPropagation(); askDeleteCampaign(del.dataset.cdel, del.closest('.camp')); return; }
-  const row = e.target.closest('[data-open]');
-  if (row) openCampaign(row.dataset.open);
-});
-
-// ---------- تفاصيل إشعار (مثل تقرير OneSignal) ----------
-function closeModal() { $('modal').classList.remove('on'); document.body.style.overflow = ''; }
-$('m-close').onclick = closeModal;
-$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+const fmt = (n) => n == null ? '-' : Number(n).toLocaleString('ar-TN');
 const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
-async function openCampaign(id) {
-  const c = campMap[id];
-  if (!c) return;
-  $('modal').classList.add('on'); document.body.style.overflow = 'hidden';
-  const date = c.created ? c.created.toDate().toLocaleString('ar-TN', { dateStyle: 'full', timeStyle: 'short' }) : '';
-  const sent = c.ok || 0, lost = (c.dead || 0) + (c.fail || 0);
-  const head = `<h3>${esc(c.title || '-')}</h3><div class="when">📅 ${esc(date)}</div>
-    <div class="phone"><div class="nt">
-      <div class="hd"><img src="${ICON}" alt="" onerror="this.style.display='none'"><span>رفراف بلاج</span></div>
-      <div class="bd"><div class="tx"><b>${esc(c.title || '')}</b><span>${esc(c.body || '')}</span></div><img class="ic" src="${ICON}" alt="" onerror="this.style.display='none'"></div>
-      ${c.image ? `<img class="big on" src="${esc(c.image)}" alt="" onerror="this.remove()">` : ''}
-      <div class="lk">${esc(c.url || '')}</div>
-    </div></div>`;
-  $('m-body').innerHTML = head + '<div class="empty">جاري تحميل التفاصيل...</div>';
-  // تفاصيل حسب الجهاز
-  const by = { android: [0, 0], ios: [0, 0], desktop: [0, 0] };
-  let dl = 0, cl = 0;
+const count = async (q) => (await getCountFromServer(q)).data().count;
+const ms = (ts) => ts && ts.toMillis ? ts.toMillis() : 0;
+function dayStart(daysAgo) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - daysAgo); return d; }
+function when(ts) { return ts && ts.toDate ? ts.toDate().toLocaleString('ar-TN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '…'; }
+let toastT; function toast(t, d) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), d || 3500); }
+function st(id, t, ok) { $(id).style.color = ok === false ? 'var(--bad)' : ok ? 'var(--ok)' : ''; $(id).textContent = t; }
+
+// ================= التبويبات (كل تبويب يتحمّل كي تحلّو برك = أخف) =================
+let tab = 'push';
+const loaded = {};
+function openTab(t) {
+  tab = t;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  const os = ['popup', 'alert', 'rate'].includes(t);
+  $('t-push').classList.toggle('hide', t !== 'push');
+  $('t-onsite').classList.toggle('hide', !os);
+  $('t-stats').classList.toggle('hide', t !== 'stats');
+  $('t-subs').classList.toggle('hide', t !== 'subs');
+  $('t-set').classList.toggle('hide', t !== 'set');
+  if (os) setKind(t);
+  refreshTab(false);
+}
+function refreshTab(force) {
+  if (tab === 'push') { if (force || !loaded.push) { loaded.push = 1; loadCampaigns(); } }
+  else if (['popup', 'alert', 'rate'].includes(tab)) loadOnsite();
+  else if (tab === 'stats') { if (force || !loaded.stats || Date.now() - loaded.stats > 5 * 60e3) { loaded.stats = Date.now(); loadStats(); } }
+  else if (tab === 'subs') { if (force || !loaded.subs) { loaded.subs = 1; loadSubs(); } }
+  else if (tab === 'set') tokUI();
+}
+$('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) openTab(b.dataset.tab); };
+
+async function loadKpis() {
   try {
-    const [sd, sc] = await Promise.all([getDocs(collection(db, 'campaigns', id, 'delivered')), getDocs(collection(db, 'campaigns', id, 'clicks'))]);
-    sd.forEach((d) => { dl++; const p = d.data().p; if (by[p]) by[p][0]++; });
-    sc.forEach((d) => { cl++; const p = d.data().p; if (by[p]) by[p][1]++; });
-  } catch (e) { dl = c.dl || 0; cl = c.cl || 0; }
-  if (!$('modal').classList.contains('on')) return;
-  const rowsP = Object.keys(by).map((k) => `<tr><td>${PLAT[k][1]} ${PLAT[k][0]}</td><td>${fmt(by[k][0])}</td><td>${fmt(by[k][1])}</td><td>${by[k][0] ? pct(by[k][1], by[k][0]) + '%' : '-'}</td></tr>`).join('');
-  $('m-body').innerHTML = head + `
-    <div class="mk">
-      <div><div class="l">📤 أُرسل</div><div class="n">${fmt(sent)}</div><div class="p">من ${fmt(c.total || sent)} مشترك</div></div>
-      <div><div class="l">📬 وصل</div><div class="n">${fmt(dl)}</div><div class="p">${pct(dl, sent)}% من المرسل</div></div>
-      <div><div class="l">👆 ضغط</div><div class="n">${fmt(cl)}</div><div class="p">${pct(cl, sent)}% نسبة الضغط</div></div>
-      <div><div class="l">⚠️ لم يُرسل</div><div class="n">${fmt(lost)}</div><div class="p">${c.dead ? fmt(c.dead) + ' ألغوا الاشتراك' : 'لا أحد ألغى'}</div></div>
-    </div>
-    <div class="fun">
-      <div class="r"><span>أُرسل</span><span class="b"><i style="width:100%"></i></span><b>100%</b></div>
-      <div class="r"><span>وصل</span><span class="b"><i style="width:${Math.min(100, pct(dl, sent))}%"></i></span><b>${pct(dl, sent)}%</b></div>
-      <div class="r"><span>ضغط</span><span class="b"><i style="width:${Math.min(100, pct(cl, sent))}%"></i></span><b>${pct(cl, sent)}%</b></div>
-    </div>
-    <h4>📱 حسب الجهاز</h4>
-    <table class="ptab"><thead><tr><th>الجهاز</th><th>وصل</th><th>ضغط</th><th>النسبة</th></tr></thead><tbody>${rowsP}</tbody></table>
-    <p class="note">«وصل» و«ضغط» تُحسب فقط في الأجهزة التي حمّلت النسخة الجديدة، لذلك قد تكون أقل من الحقيقة في الأيام الأولى.</p>
-    <div class="mact">
-      <button class="btn" id="m-reuse">🔁 إعادة استعمال</button>
-      ${c.url ? `<a class="btn gray" href="${esc(c.url)}" target="_blank" rel="noopener">🔗 فتح الرابط</a>` : ''}
-      <button class="btn danger" id="m-del">🗑️ حذف</button>
-    </div>`;
-  $('m-reuse').onclick = () => {
-    $('f-title').value = c.title || ''; $('f-body').value = c.body || '';
-    $('f-url').value = c.url && c.url !== PN_CONFIG.siteUrl ? c.url : ''; $('f-img').value = c.image || '';
-    syncPreview(); closeModal(); $('compose').scrollIntoView({ behavior: 'smooth' });
-    status('✏️ عدّل الإشعار ثم اضغط «إرسال الآن»');
-  };
-  $('m-del').onclick = async () => { if (await askDeleteCampaign(id)) closeModal(); };
-}
-
-// ---------- المشتركون ----------
-const FEW = 1;                       // كم مشترك يظهر قبل «عرض المزيد»
-let subList = [], expanded = false, picked = new Set();
-function deviceTitle(d) {
-  if (d.model) return d.model;
-  return (PLAT[d.platform] || ['جهاز'])[0];
-}
-function renderSubs() {
-  picked.forEach((id) => { if (!subList.some((x) => x.id === id)) picked.delete(id); });
-  const list = expanded ? subList : subList.slice(0, FEW);
-  const html = list.map((d) => {
-    const p = PLAT[d.platform] ? d.platform : 'desktop';
-    const details = [d.os, d.browser].filter(Boolean).join(' · ') || (d.lang ? 'اللغة: ' + d.lang : 'بدون تفاصيل (مشترك قديم)');
-    const country = d.country ? flag(d.country) + ' ' + regionName(d.country) : '🌐 غير معروف';
-    return `<div class="srow${picked.has(d.id) ? ' sel' : ''}">
-      <label class="chk pick"><input type="checkbox" data-pick="${esc(d.id)}"${picked.has(d.id) ? ' checked' : ''}><span></span></label>
-      <div class="av ${p}">${PLAT[p][1]}</div>
-      <div class="m">${esc(deviceTitle(d))}</div>
-      <div class="c">${esc(country)}<small>${gotSet && gotSet.has(d.id) ? '<b style="color:#16a34a">● يوصلو</b>' : ''}${d.seen ? ' · ظهر ' + ago(d.seen) : ''}</small></div>
-      <div class="s">${esc(details)}${d.screen ? ' · ' + esc(d.screen) : ''}</div>
-      <button class="del" data-del="${esc(d.id)}" title="حذف هذا المشترك">✕</button>
-    </div>`;
-  }).join('');
-  $('rows').innerHTML = html || '<div class="empty">لا يوجد مشتركون بعد</div>';
-  const rest = subList.length - FEW;
-  $('more').classList.toggle('hide', rest <= 0);
-  $('more').textContent = expanded ? '▲ إخفاء' : '▼ عرض المزيد (' + rest + ')';
-  $('sbar').classList.toggle('hide', !subList.length);
-  const nd = manualDuplicates(subList).length;
-  $('dup-del').classList.toggle('hide', !nd);
-  $('dup-del').textContent = '🧹 حذف المكرّر (' + nd + ')';
-  updatePickBar();
-}
-function updatePickBar() {
-  const n = picked.size, all = $('sel-all');
-  all.checked = n > 0 && n === subList.length;
-  all.indeterminate = n > 0 && n < subList.length;
-  $('bulk-del').disabled = !n;
-  $('bulk-del').textContent = n ? '🗑️ حذف المحدّد (' + n + ')' : '🗑️ حذف المحدّد';
-  $('send').textContent = n ? '🎯 إرسال للمحدّد فقط (' + n + ')' : '🚀 إرسال الآن';
-}
-$('more').onclick = () => { expanded = !expanded; renderSubs(); };
-$('sel-all').onchange = (e) => {
-  picked = e.target.checked ? new Set(subList.map((x) => x.id)) : new Set();
-  if (e.target.checked) expanded = true;   // نوريو الكل باش يشوف شنوّة باش يتفسخ
-  renderSubs();
-};
-$('rows').addEventListener('change', (e) => {
-  const c = e.target.closest('[data-pick]'); if (!c) return;
-  if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
-  c.closest('.srow').classList.toggle('sel', c.checked);
-  updatePickBar();
-});
-$('dup-del').onclick = async () => {
-  const ids = manualDuplicates(subList); if (!ids.length) return;
-  if (!window.confirm('حذف ' + ids.length + ' اشتراك مكرّر؟\nيبقى الأحدث من كل تليفون (نفس الموديل والمتصفح والشاشة).\n⚠️ كان زوز ناس عندهم نفس التليفون بالضبط، القديم فيهم يتحذف.')) return;
-  const btn = $('dup-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
-  let ok = 0;
-  unsubTopic(ids);
-  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
-  subList = subList.filter((x) => !ids.includes(x.id));
-  btn.disabled = false;
-  toast(ok === ids.length ? '🧹 تحذف ' + ok + ' مكرّر' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
-  renderSubs(); load();
-};
-$('bulk-del').onclick = async () => {
-  const ids = [...picked]; if (!ids.length) return;
-  if (!window.confirm('حذف ' + ids.length + ' مشترك؟ ما عادش توصلهم الإشعارات.')) return;
-  const btn = $('bulk-del'); btn.disabled = true; btn.textContent = '⏳ جاري الحذف...';
-  let ok = 0;
-  unsubTopic(ids);
-  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => { ok++; picked.delete(id); }).catch(() => {})));
-  subList = subList.filter((x) => !ids.includes(x.id) || picked.has(x.id));
-  toast(ok === ids.length ? '🗑️ تحذف ' + ok + ' مشترك' : '⚠️ تحذف ' + ok + ' من ' + ids.length);
-  renderSubs(); load();
-};
-// حذف مشترك يدويًا
-$('rows').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-del]');
-  if (!b) return;
-  if (!window.confirm('حذف هذا المشترك من القائمة؟ لن تصله إشعاراتك بعد الآن.')) return;
-  const row = b.closest('.srow');
-  row.classList.add('gone');
-  try {
-    await deleteDoc(doc(db, 'subscribers', b.dataset.del));
-    unsubTopic([b.dataset.del]);
-    subList = subList.filter((x) => x.id !== b.dataset.del);
-    picked.delete(b.dataset.del);
-    load();
-  } catch (err) { row.classList.remove('gone'); status('❌ تعذّر الحذف: ' + (err.code || err.message), false); }
-});
-
-function rank(el, map, total, label) {
-  const arr = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  $(el).innerHTML = arr.map(([k, v]) => {
-    const pct = total ? Math.round(v / total * 100) : 0;
-    const l = label(k);
-    return `<div class="rk"><span class="f">${l[0]}</span><span class="nm">${esc(l[1])}</span><span class="v">${fmt(v)} <small style="color:var(--muted);font-weight:500">(${pct}%)</small></span><span class="b"><i style="width:${pct}%"></i></span></div>`;
-  }).join('') || '<div class="empty">لا توجد بيانات بعد</div>';
-}
-
-// ===== حذف التكرار التلقائي =====
-// 1) المشتركين الجدد عندهم did = معرّف عشوائي محفوظ في متصفحهم. نفس did = نفس المتصفح بالضبط
-//    (زوز ناس عندهم نفس التليفون → did مختلف، ما يتحذف حتى واحد). نخلّيو الأحدث ونحذفو القديم.
-// 2) القدامى بلاش did: نحذفو القديم كان فما اشتراك أحدث بنفس الموديل والنظام والمتصفح والشاشة والمنطقة واللغة
-//    تعمل في ظرف OLD_DUP_MINUTES دقيقة. فيه خطر صغير: زوز ناس بنفس التليفون اشتركو في نفس الدقايق → 0 = وقّفها.
-const AUTO_DEDUPE = true;
-const OLD_DUP_MINUTES = 15;
-function devKey(d) {
-  if (!d.model || !d.screen || !d.os || !d.browser) return '';
-  return [d.platform, d.model, d.os, d.browser.replace(' (تطبيق)', ''), d.screen, d.tz || '', d.lang || '', d.src || ''].join('|');
-}
-function msOf(ts) { return ts && ts.toMillis ? ts.toMillis() : 0; }
-/* شكون يوصلو الإشعارات: الـ SW الجديد يكتب الرمز (t) مع كل «وصل». نجمعو رموز آخر LAST_N إشعارات.
-   نورّيو كان «● يوصلو» الأخضر؛ اللي ما عندوش علامة موش معناها ما يوصلوش (الهواتف القديمة ما تبعثش الرمز) */
-const LAST_N = 3;
-let gotSet = null;
-async function loadGot() {
-  try {
-    const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(LAST_N)));
-    const ids = []; snap.forEach((d) => ids.push(d.id));
-    const set = new Set(); let tracked = 0;
-    const all = await Promise.all(ids.map((id) => getDocs(query(collection(db, 'campaigns', id, 'delivered'), limit(1000))).catch(() => null)));
-    all.forEach((sd) => sd && sd.forEach((x) => { const t = x.data().t; if (t) { set.add(t); tracked++; } }));
-    gotSet = tracked ? set : null;
-  } catch (e) { gotSet = null; }
-}
-function findDuplicates(list) {          // list مرتبة من الأحدث للأقدم
-  const dup = [], seenDid = new Set(), newerByKey = {};
-  list.forEach((d) => {
-    if (d.did) {
-      if (seenDid.has(d.did)) { dup.push(d.id); const k = devKey(d), t = msOf(d.created); if (k && t) newerByKey[k] = t; return; }
-      seenDid.add(d.did);
-    } else if (OLD_DUP_MINUTES > 0) {
-      const k = devKey(d), t = msOf(d.created);
-      const newer = k && newerByKey[k];
-      if (newer && t && newer - t <= OLD_DUP_MINUTES * 60000) { dup.push(d.id); newerByKey[k] = t; return; }
-    }
-    const k = devKey(d), t = msOf(d.created);
-    if (k && t) newerByKey[k] = t;        // أقرب اشتراك أحدث من نفس الجهاز
-  });
-  return dup;
-}
-// زر «🧹 حذف المكرّر»: بيدك، بتأكيد. يخلّي أحدث اشتراك لكل تليفون (نفس الموديل والمتصفح والشاشة)
-// مهما كان الفرق في الوقت. المشتركين اللي عندهم did ما يتحذفوش بهذا (هذوما يتحذفو كان بنفس did).
-function manualDuplicates(list) {
-  const dup = new Set(findDuplicates(list)), seen = new Set();
-  list.forEach((d) => {
-    if (dup.has(d.id)) return;
-    const k = devKey(d); if (!k) return;
-    if (seen.has(k) && !d.did) dup.add(d.id); else seen.add(k);
-  });
-  return [...dup];
-}
-async function removeDuplicates(list) {
-  const dup = findDuplicates(list);
-  if (!dup.length) return 0;
-  let n = 0;
-  unsubTopic(dup);
-  await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => n++).catch(() => {})));
-  return n;
-}
-
-let loading = null;
-function load() {
-  if (!loading) loading = loadNow().finally(() => { loading = null; });
-  return loading;
-}
-async function loadNow(again) {
-  loadCampaigns();
-  try {
-    const [total, today, week, month, an, io, de] = await Promise.all([
-      count(subs),
-      count(query(subs, where('created', '>=', since(0)))),
-      count(query(subs, where('created', '>=', since(7)))),
-      count(query(subs, where('created', '>=', since(30)))),
-      count(query(subs, where('platform', '==', 'android'))),
-      count(query(subs, where('platform', '==', 'ios'))),
-      count(query(subs, where('platform', '==', 'desktop')))
-    ]);
-    $('total').textContent = fmt(total); $('today').textContent = fmt(today);
-    $('week').textContent = fmt(week);   $('month').textContent = fmt(month);
-
-    const parts = [['android', an], ['ios', io], ['desktop', de]];
-    const sum = an + io + de || 1;
-    $('dist').innerHTML = parts.map(([k, v]) => `<i style="width:${v / sum * 100}%;background:${PLAT[k][2]}"></i>`).join('');
-    $('legend').innerHTML = parts.map(([k, v]) =>
-      `<div class="lg"><span class="dot" style="background:${PLAT[k][2]}"></span>${PLAT[k][1]} ${PLAT[k][0]}<span class="v">${fmt(v)} <small>(${Math.round(v / sum * 100)}%)</small></span></div>`).join('');
-
-    // آخر 500 مشترك: للقائمة والدول والمتصفحات
-    const snap = await getDocs(query(subs, orderBy('created', 'desc'), limit(500)));
-    subList = [];
-    snap.forEach((d) => subList.push({ id: d.id, ...d.data() }));
-    // القائمة مرتبة من الأحدث، فالأول من كل متصفح هو الذي يبقى (شوف findDuplicates)
-    if (AUTO_DEDUPE && !again) {
-      const removed = await removeDuplicates(subList);
-      if (removed) { toast('🧹 حُذف ' + removed + ' اشتراك مكرّر (نفس المتصفح)'); return loadNow(true); }
-    }
-    $('subs-sub').textContent = fmt(total) + ' مشترك';
-    $('geo-sub').textContent = total > 500 ? 'حسب آخر 500 مشترك' : '';
-    const ctr = {}, br = {};
-    let known = 0;
-    subList.forEach((d) => {
-      if (d.country) { ctr[d.country] = (ctr[d.country] || 0) + 1; known++; }
-      if (d.browser) { const b = d.browser.replace(/ \d+.*$/, '').replace(' (تطبيق)', ''); br[b] = (br[b] || 0) + 1; }
-    });
-    if (subList.length - known > 0) ctr['?'] = subList.length - known;
-    rank('countries', ctr, subList.length, (k) => k === '?' ? ['🌐', 'غير معروف بعد'] : [flag(k), regionName(k)]);
-    rank('browsers', br, subList.length, (k) => ['🧭', k]);
-    await loadGot();
-    renderSubs();
+    const [t, d, w] = await Promise.all([count(subs), count(query(subs, where('created', '>=', Timestamp.fromDate(dayStart(0))))), count(query(subs, where('created', '>=', Timestamp.fromDate(dayStart(7)))))]);
+    $('k-total').textContent = fmt(t); $('k-today').textContent = fmt(d); $('k-week').textContent = fmt(w);
+    return t;
   } catch (e) {
-    console.log(e);
-    if (e.code === 'permission-denied') {
-      await signOut(auth);
-      $('msg').textContent = 'هذا الحساب ليس حساب الأدمن.';
-    } else {
-      $('rows').innerHTML = '<div class="empty">خطأ: ' + esc(e.code || e.message) + '</div>';
-    }
+    if (e.code === 'permission-denied') { await signOut(auth); $('msg').textContent = 'هذا الحساب موش حساب الأدمن.'; }
+    return 0;
   }
 }
 
-// ---------- تسجيل الدخول مع صلاحية الإرسال ----------
+// ================= تسجيل الدخول (مع صلاحية الإرسال) =================
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
-function saveToken(result) {
-  const cred = GoogleAuthProvider.credentialFromResult(result);
-  if (cred && cred.accessToken) {
-    try { sessionStorage.setItem('fcm_at', JSON.stringify({ t: cred.accessToken, exp: Date.now() + 55 * 60000 })); } catch (e) {}
-  }
-}
-function getSavedToken() {
-  try { const o = JSON.parse(sessionStorage.getItem('fcm_at') || 'null'); if (o && o.exp > Date.now()) return o.t; } catch (e) {}
-  return null;
-}
+function getSavedToken() { try { const o = JSON.parse(sessionStorage.getItem('fcm_at') || 'null'); if (o && o.exp > Date.now()) return o.t; } catch (e) {} return null; }
 async function googleLogin() {
-  const p = new GoogleAuthProvider();
-  p.addScope(SCOPE);
-  p.setCustomParameters({ prompt: 'select_account' });
+  const p = new GoogleAuthProvider(); p.addScope(SCOPE); p.setCustomParameters({ prompt: 'select_account' });
   const r = await signInWithPopup(auth, p);
-  saveToken(r);
+  const c = GoogleAuthProvider.credentialFromResult(r);
+  if (c && c.accessToken) try { sessionStorage.setItem('fcm_at', JSON.stringify({ t: c.accessToken, exp: Date.now() + 55 * 60000 })); } catch (e) {}
   return r;
 }
-$('signin').onclick = () => {
-  $('msg').textContent = '';
-  googleLogin().catch((e) => { $('msg').textContent = 'تعذّر تسجيل الدخول: ' + e.code; });
-};
+async function needAt() {
+  let at = getSavedToken(); if (at) return at;
+  try { await googleLogin(); } catch (e) { return null; }
+  return getSavedToken();
+}
+$('signin').onclick = () => { $('msg').textContent = ''; googleLogin().catch((e) => { $('msg').textContent = 'تعذّر الدخول: ' + e.code; }); };
+$('signout').onclick = () => signOut(auth);
+$('refresh').onclick = () => { loadKpis(); refreshTab(true); toast('✅ تحديث'); };
 
-// ---------- نموذج الإرسال + المعاينة ----------
-function status(t, ok) { $('status').style.color = ok === false ? 'var(--bad)' : ok ? 'var(--ok)' : ''; $('status').textContent = t; }
-function syncPreview() {
-  const t = $('f-title').value, b = $('f-body').value, u = $('f-url').value.trim(), im = $('f-img').value.trim();
-  $('p-title').textContent = t || 'العنوان';
-  $('p-body').textContent = b || 'النص';
-  $('p-url').textContent = u || PN_CONFIG.siteUrl;
-  $('c-title').textContent = t.length + '/80';
-  $('c-body').textContent = b.length + '/200';
-  $('w-url').classList.toggle('has', !!u);
-  $('w-img').classList.toggle('has', !!im);
-  const okImg = /^https:\/\//.test(im);
-  $('thumb').classList.toggle('on', okImg);
-  $('p-img').classList.toggle('on', okImg);
-  if (okImg) { if ($('p-img').getAttribute('src') !== im) { $('p-img').src = im; $('thumb-img').src = im; } }
-  else { $('p-img').removeAttribute('src'); $('thumb-img').removeAttribute('src'); }
-}
-['f-title', 'f-body', 'f-url', 'f-img'].forEach((id) => $(id).addEventListener('input', syncPreview));
-document.querySelectorAll('[data-clear]').forEach((b) => b.onclick = () => { $(b.dataset.clear).value = ''; syncPreview(); });
-$('img-del').onclick = () => { $('f-img').value = ''; syncPreview(); status(''); };
-
-// ---------- GitHub Token: يُحفظ في هذا المتصفح بشكل دائم ----------
-const GH_REPO = 'rafrafplage-sketch/push';
-const GH_KEY = 'gh_token';
-function getGh() { try { return localStorage.getItem(GH_KEY) || ''; } catch (e) { return ''; } }
-function tokUI() {
-  const has = !!getGh();
-  $('tok-state').textContent = has ? '🔑 GitHub Token محفوظ في هذا المتصفح' : '🔑 لرفع الصور أضف GitHub Token مرة واحدة';
-  $('tok-edit').textContent = has ? 'تغيير' : 'إضافة';
-}
-$('tok-edit').onclick = () => { $('tokbox').classList.toggle('on'); $('tok-in').value = ''; $('tok-msg').textContent = ''; $('tok-in').focus(); };
-async function checkGh(k) {
-  const r = await fetch('https://api.github.com/repos/' + GH_REPO, { headers: { 'Authorization': 'Bearer ' + k, 'Accept': 'application/vnd.github+json' } });
-  if (r.status === 401) return 'التوكن غير صحيح أو انتهت صلاحيته.';
-  if (!r.ok) return 'التوكن لا يرى المستودع ' + GH_REPO + ' (HTTP ' + r.status + ').';
-  const j = await r.json();
-  if (!j.permissions || !j.permissions.push) return 'التوكن لا يملك صلاحية الكتابة. اختر صلاحية repo عند إنشائه.';
-  return '';
-}
+// ================= GitHub (تصاور + نشر onsite.json) =================
+const getGh = () => { try { return localStorage.getItem(GH_KEY) || ''; } catch (e) { return ''; } };
+function tokUI() { $('tok-state').textContent = getGh() ? '✅ التوكن محفوظ في هذا المتصفح' : '⚠️ ما فماش توكن: التصاور والنشر في الموقع ما يخدموش'; }
 $('tok-save').onclick = async () => {
-  const k = $('tok-in').value.trim();
-  if (!k) return;
-  $('tok-save').disabled = true; $('tok-msg').textContent = '⏳ جاري التحقق...';
+  const k = $('tok-in').value.trim(); if (!k) return;
+  $('tok-state').textContent = '⏳ نثبّت...';
   try {
-    const err = await checkGh(k);
-    if (err) { $('tok-msg').textContent = '❌ ' + err; }
-    else {
-      try { localStorage.setItem(GH_KEY, k); } catch (e) {}
-      if (getGh() === k) { $('tokbox').classList.remove('on'); status('✅ تم حفظ التوكن، لن يُطلب منك مرة أخرى في هذا المتصفح', true); }
-      else $('tok-msg').textContent = '❌ المتصفح يمنع الحفظ (وضع التصفح الخفي؟). افتح اللوحة في Chrome العادي.';
-    }
-  } catch (e) { $('tok-msg').textContent = '❌ تعذّر الاتصال بـ GitHub: ' + e.message; }
-  $('tok-save').disabled = false; tokUI();
+    const r = await fetch('https://api.github.com/repos/' + GH_REPO, { headers: { Authorization: 'Bearer ' + k } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.permissions || !j.permissions.push) { $('tok-state').textContent = '❌ التوكن غالط ولا ما عندوش صلاحية الكتابة (repo)'; return; }
+    localStorage.setItem(GH_KEY, k); $('tok-in').value = ''; tokUI(); toast('✅ تحفظ التوكن');
+  } catch (e) { $('tok-state').textContent = '❌ ' + e.message; }
 };
-
-// تصغير الصورة إلى 1200px وضغطها JPEG (أسرع وأخف)
+async function ghPut(path, b64, message) {
+  const tk = getGh(); if (!tk) throw new Error('زيد GitHub Token في ⚙️');
+  const h = { Authorization: 'Bearer ' + tk, Accept: 'application/vnd.github+json' };
+  let sha;
+  const g = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + path + '?t=' + Date.now(), { headers: h, cache: 'no-store' });
+  if (g.ok) sha = (await g.json()).sha;
+  const r = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + path, { method: 'PUT', headers: h, body: JSON.stringify(Object.assign({ message: message, content: b64 }, sha ? { sha } : {})) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 ? 'التوكن انتهى، بدّلو في ⚙️' : (j.message || 'HTTP ' + r.status)); }
+}
 function compress(file) {
   return new Promise((ok, bad) => {
     const img = new Image();
-    img.onload = () => {
-      const max = 1200, r = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
-    };
-    img.onerror = () => bad(new Error('صورة غير صالحة'));
-    img.src = URL.createObjectURL(file);
+    img.onload = () => { const r = Math.min(1, 1200 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', .85).split(',')[1]); };
+    img.onerror = () => bad(new Error('صورة موش صالحة')); img.src = URL.createObjectURL(file);
   });
 }
-async function uploadImage(file) {
-  if (!file || !/^image\//.test(file.type)) { status('اختر ملف صورة', false); return; }
-  const token = getGh();
-  if (!token) { $('tokbox').classList.add('on'); $('tok-in').focus(); status('أضف GitHub Token مرة واحدة لرفع الصور', false); return; }
-  const btn = $('up-btn');
-  btn.disabled = true; btn.textContent = '⏳ جاري الرفع...';
-  status('جاري تجهيز الصورة...');
+let upTarget = null;
+document.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { upTarget = b; $('up-file').click(); });
+$('up-file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !upTarget) return;
+  const b = upTarget, inp = $(b.dataset.up); b.disabled = true; b.textContent = '⏳';
   try {
-    const b64 = await compress(file);
-    const d = new Date();
-    const name = 'img/' + d.toISOString().slice(0, 10) + '-' + d.getTime().toString(36) + '.jpg';
-    status('جاري رفع الصورة...');
-    const r = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + name, {
-      method: 'PUT',
-      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' },
-      body: JSON.stringify({ message: 'صورة إشعار', content: b64 })
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      // لا نحذف التوكن إلا إذا كان غير صحيح فعلاً
-      if (r.status === 401) { try { localStorage.removeItem(GH_KEY); } catch (x) {} tokUI(); throw new Error('التوكن غير صحيح أو انتهت صلاحيته، أضف توكن جديد'); }
-      if (r.status === 403 || r.status === 404) throw new Error('التوكن لا يملك صلاحية الكتابة في المستودع (اختر صلاحية repo)');
-      throw new Error(j.message || ('HTTP ' + r.status));
-    }
-    $('f-img').value = 'https://raw.githubusercontent.com/' + GH_REPO + '/main/' + name;
-    syncPreview();
-    status('✅ تم رفع الصورة', true);
-  } catch (e) {
-    status('❌ فشل رفع الصورة: ' + e.message, false);
-  }
-  btn.disabled = false; btn.textContent = '📷 رفع صورة';
-}
-$('up-btn').onclick = () => $('up-file').click();
-$('up-file').onchange = (e) => { uploadImage(e.target.files[0]); e.target.value = ''; };
-// سحب وإفلات أو لصق صورة (Ctrl+V) في بطاقة الإرسال
-const card = $('compose');
-card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drop'); });
-card.addEventListener('dragleave', () => card.classList.remove('drop'));
-card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drop'); if (e.dataTransfer.files[0]) uploadImage(e.dataTransfer.files[0]); });
-document.addEventListener('paste', (e) => {
-  const it = [...(e.clipboardData && e.clipboardData.items || [])].find((i) => i.type.startsWith('image/'));
-  if (it) { e.preventDefault(); uploadImage(it.getAsFile()); }
-});
+    const name = 'img/' + new Date().toISOString().slice(0, 10) + '-' + Date.now().toString(36) + '.jpg';
+    await ghPut(name, await compress(f), 'صورة');
+    inp.value = 'https://raw.githubusercontent.com/' + GH_REPO + '/main/' + name; inp.dispatchEvent(new Event('input'));
+    toast('✅ تحطّت الصورة');
+  } catch (err) { toast('❌ ' + err.message, 6000); }
+  b.disabled = false; b.textContent = '📷 رفع';
+};
 
-// ---------- الإرسال ----------
-// الموضوع: العامل rafraf-matches يزيد كل مشترك جديد للموضوع هذا. رسالة وحدة للموضوع = توصل للكل (حتى 20 ألف)
-// بلا ما نقراو المشتركين من Firestore. كان الموضوع فشل → نرجعو للإرسال لكل جهاز وحده.
-const TOPIC = 'rafraf-matches';
-const USE_TOPIC = true;   // false = ديما لكل جهاز وحده (كيف قبل)
-// كي نحذفو مشترك: نخرجوه من الموضوع زادة (وإلا يقعد يوصلو). محاولة برك، بلا ما توقف شي
+// ================= 📤 إشعار push =================
+function syncPush() {
+  $('p-title').textContent = $('f-title').value || 'العنوان';
+  $('p-body').textContent = $('f-body').value || 'النص';
+  const im = $('f-img').value.trim();
+  if (/^https:\/\//.test(im)) { $('p-img').src = im; $('p-img').classList.add('on'); } else $('p-img').classList.remove('on');
+}
+['f-title', 'f-body', 'f-img'].forEach((i) => $(i).addEventListener('input', syncPush));
+
+let campLimit = 10; const campMap = {};
+let cc = {}; try { cc = JSON.parse(localStorage.getItem('pn_cc') || '{}'); } catch (e) {}
+async function campCounts(c) {
+  const old = c.created && Date.now() - ms(c.created) > 2 * 3600e3;
+  if (old && cc[c.id]) return cc[c.id];
+  const r = await Promise.all(['delivered', 'clicks'].map((k) => count(collection(db, 'campaigns', c.id, k)).catch(() => null)));
+  if (old && r[0] !== null && r[1] !== null) { cc[c.id] = r; try { localStorage.setItem('pn_cc', JSON.stringify(cc)); } catch (e) {} }
+  return r;
+}
+async function getCampaigns(n) {
+  const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(n)));
+  const list = []; snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+  await Promise.all(list.map(async (c) => { [c.dl, c.cl] = await campCounts(c); c.sent = typeof c.ok === 'number' ? c.ok : null; campMap[c.id] = c; }));
+  return list;
+}
+async function loadCampaigns() {
+  try {
+    const list = await getCampaigns(campLimit + 1);
+    $('camp-more').classList.toggle('hide', list.length <= campLimit); list.length = Math.min(list.length, campLimit);
+    $('camps').innerHTML = list.map((c) => {
+      const s = c.sent;
+      return `<div class="it"><div class="h"><div class="t">${esc(c.title || '-')}<div class="d">${when(c.created)}${c.via === 'topic' ? '' : ''}</div></div>
+        <b style="font-size:20px">${s && c.cl != null ? pct(c.cl, s) + '%' : '-'}</b></div>
+        <div class="meter" title="وصل / ضغط"><i style="width:${s ? Math.min(100, pct(c.cl || 0, s)) : 0}%;background:var(--brand)"></i><i style="width:${s ? Math.max(0, Math.min(100, pct(c.dl || 0, s)) - pct(c.cl || 0, s)) : 0}%;background:var(--brand);opacity:.35"></i></div>
+        <div class="pills"><span class="pill">📤 أُرسل <b>${fmt(s)}</b></span><span class="pill">📬 وصل <b>${fmt(c.dl)}</b></span><span class="pill">👆 ضغط <b>${fmt(c.cl)}</b></span></div>
+        <div class="acts"><button class="btn gray sm" data-reuse="${esc(c.id)}">🔁 عاود استعمل</button><button class="btn gray sm" data-cdel="${esc(c.id)}">🗑️</button></div></div>`;
+    }).join('') || '<div class="empty">ما بعثت حتى إشعار</div>';
+    $('camp-sub').textContent = 'تحديث ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { $('camps').innerHTML = '<div class="empty">خطأ: ' + esc(e.code || e.message) + '</div>'; }
+}
+$('camp-more').onclick = () => { campLimit += 10; loadCampaigns(); };
+$('camps').onclick = async (e) => {
+  const r = e.target.closest('[data-reuse]');
+  if (r) { const c = campMap[r.dataset.reuse]; $('f-title').value = c.title || ''; $('f-body').value = c.body || ''; $('f-url').value = c.url && c.url !== PN_CONFIG.siteUrl ? c.url : ''; $('f-img').value = c.image || ''; syncPush(); $('compose').scrollIntoView({ behavior: 'smooth' }); return; }
+  const d = e.target.closest('[data-cdel]');
+  if (d && confirm('نحذفو هذا الإشعار من السجل؟ (ما يتفسخش من التليفونات)')) {
+    d.closest('.it').style.opacity = .4;
+    try { const id = d.dataset.cdel; for (const k of ['delivered', 'clicks']) { const sn = await getDocs(collection(db, 'campaigns', id, k)); await Promise.all(sn.docs.map((x) => deleteDoc(x.ref))); } await deleteDoc(doc(db, 'campaigns', id)); loadCampaigns(); }
+    catch (err) { toast('❌ ' + (err.code || err.message)); loadCampaigns(); }
+  }
+};
+
 function unsubTopic(ids) {
-  const at = getSavedToken(); if (!at || !ids.length) return;
-  ids.slice(0, 200).forEach((t) => fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/registrations/' + encodeURIComponent(t) + '/topicSubscriptions/' + TOPIC, {
-    method: 'DELETE', headers: { 'Authorization': 'Bearer ' + at }
-  }).catch(() => {}));
+  const at = getSavedToken(); if (!at) return;
+  ids.slice(0, 200).forEach((t) => fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/registrations/' + encodeURIComponent(t) + '/topicSubscriptions/' + TOPIC, { method: 'DELETE', headers: { Authorization: 'Bearer ' + at } }).catch(() => {}));
 }
-async function sendTopicMsg(accessToken, msg) {
-  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/messages:send', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: Object.assign({ topic: TOPIC }, msg) })
-  });
-  if (r.ok) return true;
-  if (r.status === 401 || r.status === 403) { let err = {}; try { err = await r.json(); } catch (e) {} throw { auth: true, code: (err.error && err.error.status) || r.status }; }
-  return false;
-}
-async function sendOne(accessToken, token, msg, validateOnly) {
-  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/messages:send', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign(validateOnly ? { validate_only: true } : {}, { message: Object.assign({ token: token }, msg) }))
-  });
+async function fcm(at, body) {
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + PN_CONFIG.firebase.projectId + '/messages:send', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (r.ok) return 'ok';
-  let err = {};
-  try { err = await r.json(); } catch (e) {}
+  const err = await r.json().catch(() => ({}));
   const code = (err.error && err.error.details && err.error.details[0] && err.error.details[0].errorCode) || (err.error && err.error.status) || r.status;
-  if (r.status === 401 || r.status === 403) throw { auth: true, code: code, msg: err.error && err.error.message };
+  if (r.status === 401 || r.status === 403) throw { auth: true, code };
   return (code === 'UNREGISTERED' || code === 'INVALID_ARGUMENT' || r.status === 404) ? 'dead' : 'fail';
 }
-
-$('send').onclick = async () => {
-  const title = $('f-title').value.trim();
-  const body = $('f-body').value.trim();
+async function sendPush(picked) {
+  const title = $('f-title').value.trim(), body = $('f-body').value.trim(), image = $('f-img').value.trim();
   let url = $('f-url').value.trim();
-  const image = $('f-img').value.trim();
-  if (!title) { status('اكتب العنوان أولًا', false); $('f-title').focus(); return; }
-  if (url && !/^https:\/\//.test(url)) { status('الرابط يجب أن يبدأ بـ https://', false); return; }
-  if (image && !/^https:\/\//.test(image)) { status('رابط الصورة يجب أن يبدأ بـ https://', false); return; }
-  if (!url) url = PN_CONFIG.siteUrl;
-
-  let at = getSavedToken();
-  if (!at) {
-    status('سجّل الدخول من جديد لتأكيد صلاحية الإرسال...');
-    try { await googleLogin(); at = getSavedToken(); } catch (e) { status('تم إلغاء تسجيل الدخول', false); return; }
-    if (!at) { status('لم يتم منح صلاحية الإرسال', false); return; }
-  }
-
-  const btn = $('send');
-  btn.disabled = true;
-  status('جاري جلب المشتركين...');
-  let tokens = [], viaTopic = USE_TOPIC && !picked.size, total = 0;
-  try {
-    if (picked.size) tokens = [...picked];          // مشتركين محدّدين (✓) → نبعثو ليهم برك (تجربة)
-    else if (viaTopic) total = await count(subs);   // للموضوع: العدد برك (بلا قراءة المشتركين)
-    else { const snap = await getDocs(subs); snap.forEach((d) => tokens.push(d.id)); }
-  } catch (e) { status('خطأ في جلب المشتركين: ' + e.code, false); btn.disabled = false; return; }
-  if (!viaTopic) total = tokens.length;
-  if (!total) { status('لا يوجد مشتركون بعد', false); btn.disabled = false; return; }
-  if (!window.confirm((picked.size ? '🎯 إرسال للمحدّدين فقط: ' : 'إرسال الإشعار إلى ') + total + ' مشترك؟')) { btn.disabled = false; status(''); return; }
-
-  // سجل جديد لهذا الإشعار لحساب من وصله ومن ضغط عليه
+  if (!title) { openTab('push'); st('status', 'اكتب العنوان', false); $('f-title').focus(); return; }
+  if ((url && !/^https:\/\//.test(url)) || (image && !/^https:\/\//.test(image))) { st('status', 'الروابط لازم تبدا بـ https://', false); return; }
+  url = url || PN_CONFIG.siteUrl;
+  const at = await needAt(); if (!at) { st('status', 'لازم تسجّل الدخول باش تبعث', false); return; }
+  const btn = $('send'); btn.disabled = true;
+  let tokens = picked ? picked.slice() : [], total = picked ? tokens.length : 0, viaTopic = USE_TOPIC && !picked;
+  try { if (!picked) { if (viaTopic) total = await count(subs); else { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); total = tokens.length; } } }
+  catch (e) { st('status', 'خطأ: ' + e.code, false); btn.disabled = false; return; }
+  if (!total) { st('status', 'ما فماش مشتركين', false); btn.disabled = false; return; }
+  if (!confirm((picked ? '🎯 للمحدّدين برك: ' : 'نبعثو الإشعار لـ ') + total + ' مشترك؟')) { btn.disabled = false; return; }
   let camp = null;
+  try { camp = await addDoc(camps, { title, body, url, image, created: serverTimestamp(), total, via: viaTopic ? 'topic' : 'direct' }); } catch (e) {}
+  const notification = { title, body }; if (image) notification.image = image;
+  const msg = { notification, data: Object.assign({ url }, camp ? { nid: camp.id } : {}), webpush: { headers: { Urgency: 'high', TTL: '86400' }, notification: { icon: ICON, dir: 'rtl', lang: 'ar' }, fcm_options: { link: url } } };
   try {
-    camp = await addDoc(camps, { title: title, body: body, url: url, image: image, created: serverTimestamp(), total: total, via: viaTopic ? 'topic' : 'direct' });
-  } catch (e) { console.log('campaigns', e); }
-
-  const notification = { title: title, body: body };
-  if (image) notification.image = image;
-  const data = { url: url };
-  if (camp) data.nid = camp.id;
-  const msg = {
-    notification: notification,
-    data: data,
-    webpush: {
-      headers: { Urgency: 'high', TTL: '86400' },
-      notification: { icon: ICON, dir: 'rtl', lang: 'ar' },
-      fcm_options: { link: url }
-    }
-  };
-
-  if (viaTopic) {
-    status('جاري الإرسال للموضوع...');
-    let sentOk = false;
-    try { sentOk = await sendTopicMsg(at, msg); }
-    catch (e) { try { sessionStorage.removeItem('fcm_at'); } catch (x) {} status('❌ لا توجد صلاحية الإرسال (' + (e.code || '') + '). اضغط «إرسال الآن» مرة أخرى وسجّل الدخول.', false); btn.disabled = false; return; }
-    if (sentOk) {
-      if (camp) { await updateDoc(camp, { ok: total, dead: 0, fail: 0 }).catch(() => {}); loadCampaigns(); }
-      status('✅ تبعث للموضوع (' + total + ' مشترك). «وصل» يتحسب في الجدول في الدقايق الجاية.', true);
-      btn.disabled = false; return;
-    }
-    // الموضوع فشل → لكل جهاز وحده (كيف قبل)
-    status('⚠️ الموضوع ما خدمش، نبعثو لكل جهاز وحده...');
-    try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { status('خطأ في جلب المشتركين: ' + e.code, false); btn.disabled = false; return; }
-    if (camp) updateDoc(camp, { via: 'direct', total: tokens.length }).catch(() => {});
-  }
-  let ok = 0, dead = 0, fail = 0, done = 0;
-  const dels = [];
-  $('bar').style.display = 'block';
-  const queue = tokens.slice();
-  async function worker() {
-    while (queue.length) {
-      const t = queue.shift();
-      let res;
-      try { res = await sendOne(at, t, msg); }
-      catch (e) {
-        if (e.auth) { queue.length = 0; throw e; }
-        res = 'fail';
+    if (viaTopic) {
+      st('status', '⏳ نبعثو...');
+      if (await fcm(at, { message: Object.assign({ topic: TOPIC }, msg) }) === 'ok') {
+        if (camp) await updateDoc(camp, { ok: total, dead: 0, fail: 0 }).catch(() => {});
+        st('status', '✅ تبعث لـ ' + fmt(total) + ' مشترك. «وصل» يتحسب في الدقايق الجاية.', true); loadCampaigns(); btn.disabled = false; return;
       }
-      if (res === 'ok') ok++;
-      else if (res === 'dead') { dead++; dels.push(deleteDoc(doc(db, 'subscribers', t)).catch(() => {})); }
-      else fail++;
-      done++;
-      $('bar-i').style.width = Math.round(done / tokens.length * 100) + '%';
-      status('جاري الإرسال... ' + done + ' / ' + tokens.length);
+      st('status', '⚠️ الموضوع ما خدمش، نبعثو لكل جهاز وحدو...');
+      (await getDocs(subs)).forEach((d) => tokens.push(d.id));
+      if (camp) updateDoc(camp, { via: 'direct', total: tokens.length }).catch(() => {});
     }
-  }
-  try {
+    let ok = 0, dead = 0, fail = 0, done = 0; const q = tokens.slice();
+    $('bar').style.display = 'block';
+    const worker = async () => { while (q.length) { const t = q.shift(); let r; try { r = await fcm(at, { message: Object.assign({ token: t }, msg) }); } catch (e) { if (e.auth) { q.length = 0; throw e; } r = 'fail'; }
+      if (r === 'ok') ok++; else if (r === 'dead') { dead++; deleteDoc(doc(db, 'subscribers', t)).catch(() => {}); } else fail++;
+      done++; $('bar-i').style.width = pct(done, tokens.length) + '%'; st('status', '⏳ ' + done + ' / ' + tokens.length); } };
     await Promise.all(Array.from({ length: Math.min(10, tokens.length) }, worker));
-    if (camp) { await updateDoc(camp, { ok: ok, dead: dead, fail: fail }).catch(() => {}); loadCampaigns(); }
-    status('✅ تم الإرسال إلى ' + ok + ' مشترك' + (dead ? ' — حُذف ' + dead + ' مشترك ألغى الإشعارات' : '') + (fail ? ' — فشل ' + fail : ''), true);
-    if (dead) { await Promise.all(dels); load(); }
+    if (camp) await updateDoc(camp, { ok, dead, fail }).catch(() => {});
+    st('status', '✅ وصل لـ ' + ok + (dead ? ' · تحذف ' + dead + ' ألغاو' : '') + (fail ? ' · فشل ' + fail : ''), true);
   } catch (e) {
-    if (camp) updateDoc(camp, { ok: ok, dead: dead, fail: tokens.length - ok - dead }).catch(() => {});
     try { sessionStorage.removeItem('fcm_at'); } catch (x) {}
-    status('❌ لا توجد صلاحية الإرسال (' + (e.code || '') + '). اضغط «إرسال الآن» مرة أخرى وسجّل الدخول.', false);
+    st('status', '❌ ما فماش صلاحية الإرسال. عاود اضغط وسجّل الدخول.', false);
   }
-  btn.disabled = false;
+  $('bar').style.display = 'none'; btn.disabled = false; loadCampaigns();
+}
+
+// ================= 🪟 Popup / 🔔 تنبيه / ⭐ تقييم =================
+let kind = 'popup', rmode = 'stars';
+const KINDS = {
+  popup: ['🪟 Popup جديد', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. مثلاً: «المباراة بدات، اضغط باش تتفرّج».'],
+  alert: ['🔔 تنبيه جديد', 'بطاقة صغيرة تطيح فوق الصفحة كيف الإشعار، وتختفي وحدها. ما تسكّرش الصفحة على الزائر.'],
+  rate: ['⭐ تقييم جديد', 'سؤال للزوّار بالنجوم (1-5) ولا باختيارات (سبر آراء). النتائج تظهر لوطا.']
+};
+function setKind(k) {
+  kind = k;
+  $('os-h').textContent = KINDS[k][0]; $('os-help').textContent = KINDS[k][1];
+  $('os-list-h').firstChild.textContent = { popup: '📋 الـ Popup', alert: '📋 التنبيهات', rate: '📋 التقييمات' }[k] + ' ';
+  $('o-rate').classList.toggle('hide', k !== 'rate');
+  $('o-btnw').classList.toggle('hide', k !== 'popup');
+  $('o-urlw').classList.toggle('hide', k === 'rate');
+  $('o-alw').classList.toggle('hide', k !== 'alert');
+  $('o-imgw').classList.toggle('hide', k === 'rate');
+  $('o-title').placeholder = { popup: '⚽ الماتش بدا!', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', rate: 'شنوّة رأيك في الموقع الجديد؟' }[k];
+  $('o-body').placeholder = { popup: 'اضغط باش تتفرّج مباشرة', alert: 'اضغط باش تشوف التفاصيل', rate: 'عاوننا باش نحسّنو' }[k];
+  preview();
+}
+$('o-mode').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; rmode = b.dataset.v; $('o-mode').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); $('o-chw').classList.toggle('hide', rmode !== 'choices'); preview(); };
+$('o-pagek').onchange = () => $('o-page').classList.toggle('hide', $('o-pagek').value !== 'has');
+function formItem() {
+  const days = +$('o-until').value;
+  const it = { kind, title: $('o-title').value.trim(), body: $('o-body').value.trim(), who: $('o-who').value, dev: $('o-dev').value, freq: $('o-freq').value, delay: +$('o-delay').value,
+    page: $('o-pagek').value === 'has' ? $('o-page').value.trim() : $('o-pagek').value, color: $('o-color').value, until: days ? Date.now() + days * 86400e3 : 0 };
+  if (kind !== 'rate') { it.image = $('o-img').value.trim(); it.url = $('o-url').value.trim(); }
+  if (kind === 'popup') it.btn = $('o-btn').value.trim();
+  if (kind === 'alert') { it.pos = $('o-pos').value; it.dur = +$('o-dur').value; }
+  if (kind === 'rate') { it.mode = rmode; it.choices = rmode === 'choices' ? $('o-choices').value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5) : []; it.thanks = $('o-thanks').value.trim(); }
+  return it;
+}
+let pvT;
+function preview(it) {
+  clearTimeout(pvT);
+  pvT = setTimeout(() => {
+    const ph = $('o-phone'); ph.querySelectorAll('.rpos').forEach((x) => x.remove());
+    if (!window.rpOnsite) return;
+    const x = it || formItem();
+    if (!x.title && !x.body) { x.title = $('o-title').placeholder; x.body = $('o-body').placeholder; }
+    if (kind === 'rate' && x.mode === 'choices' && !x.choices.length) x.choices = $('o-choices').placeholder.split('\n');
+    window.rpOnsite.show(Object.assign({ dur: 0 }, x), ph);
+  }, 120);
+}
+['o-title', 'o-body', 'o-img', 'o-btn', 'o-url', 'o-choices', 'o-thanks', 'o-color'].forEach((i) => $(i).addEventListener('input', () => preview()));
+['o-pos', 'o-dur'].forEach((i) => $(i).addEventListener('change', () => preview()));
+$('o-replay').onclick = () => preview();
+
+// النشر: Firestore (السجل + الإحصائيات) + onsite.json في GitHub (الزوّار يقراوه من غادي = بلاش قراءات Firestore)
+async function publishJson() {
+  const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
+  const now = Date.now(), items = [];
+  snap.forEach((d) => { const x = d.data(); if (x.off || (x.until && x.until < now)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
+  const json = JSON.stringify({ updated: now, items }, null, 1);
+  await ghPut('onsite.json', btoa(unescape(encodeURIComponent(json))), 'رسائل الموقع (' + items.length + ')');
+  return items.length;
+}
+$('o-pub').onclick = async () => {
+  const it = formItem();
+  if (!it.title && !it.body) { st('o-status', 'اكتب العنوان ولا النص', false); return; }
+  if (it.url && !/^https:\/\//.test(it.url)) { st('o-status', 'الرابط لازم يبدا بـ https://', false); return; }
+  if (it.image && !/^https:\/\//.test(it.image)) { st('o-status', 'رابط الصورة لازم يبدا بـ https://', false); return; }
+  if (kind === 'rate' && rmode === 'choices' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل', false); return; }
+  if (!getGh()) { st('o-status', '⚠️ زيد GitHub Token في ⚙️ قبل', false); return; }
+  const b = $('o-pub'); b.disabled = true; st('o-status', '⏳ ننشرو...');
+  try {
+    await addDoc(onsite, Object.assign({}, it, { created: serverTimestamp(), off: false }));
+    const n = await publishJson();
+    st('o-status', '✅ تنشر! يظهر في الموقع في ظرف 5 دقايق (' + n + ' رسالة شغّالة).', true);
+    loadOnsite();
+  } catch (e) { st('o-status', '❌ ' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة (firestore.rules) قبل' : (e.code || e.message)), false); }
+  b.disabled = false;
 };
 
-// ---------- تنظيف: حذف من ألغى الإشعارات (فحص بدون إرسال أي إشعار) ----------
-let toastT = null;
-function toast(t, ms) {
-  const el = $('toast'); el.textContent = t; el.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3500);
+const osMap = {};
+async function osStats(x) {
+  const ev = collection(db, 'onsite', x.id, 'ev');
+  const c = (w) => count(query(ev, where('k', '==', w))).catch(() => null);
+  const [v, cl, cx, r] = await Promise.all([c('v'), c('c'), c('x'), x.kind === 'rate' ? c('r') : 0]);
+  let dist = null;
+  if (x.kind === 'rate' && r) dist = await Promise.all([1, 2, 3, 4, 5].map((n) => count(query(ev, where('r', '==', n))).catch(() => 0)));
+  return { v, cl, cx, r, dist };
 }
-async function cleanup(silent) {
-  let at = getSavedToken();
-  if (!at) {
-    if (silent) return;
-    toast('سجّل الدخول لتأكيد الصلاحية...');
-    try { await googleLogin(); at = getSavedToken(); } catch (e) { toast('تم إلغاء تسجيل الدخول'); return; }
-    if (!at) return;
-  }
-  const btn = $('clean');
-  btn.disabled = true; btn.classList.add('busy');
-  if (!silent) toast('🧹 جاري فحص المشتركين...', 60000);
-  let tokens = [];
-  try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { btn.disabled = false; btn.classList.remove('busy'); toast('❌ خطأ: ' + (e.code || e.message)); return; }
-  let dead = 0;
-  const queue = tokens.slice();
-  async function worker() {
-    while (queue.length) {
-      const t = queue.shift();
-      try {
-        const r = await sendOne(at, t, { data: { ping: '1' } }, true);
-        if (r === 'dead') { dead++; await deleteDoc(doc(db, 'subscribers', t)).catch(() => {}); }
-      } catch (e) { if (e.auth) { queue.length = 0; try { sessionStorage.removeItem('fcm_at'); } catch (x) {} } }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(10, tokens.length || 1) }, worker));
-  btn.disabled = false; btn.classList.remove('busy');
-  if (dead) load();
-  if (!silent) toast(dead
-    ? '🧹 حُذف ' + dead + ' مشترك ألغى الإشعارات'
-    : '✅ فحصت ' + tokens.length + ' مشترك: لا يوجد جديد. من ألغى الإشعارات بعد آخر إرسال تكتشفه Google عند الإرسال القادم.', 7000);
+async function loadOnsite() {
+  const k = kind;
+  try {
+    const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
+    const list = []; snap.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.kind === k) list.push(x); });
+    list.length = Math.min(list.length, 10);
+    $('os-sub').textContent = list.length ? '' : '';
+    if (!list.length) { $('os-list').innerHTML = '<div class="empty">ما فماش حتى وحدة. اعمل الأولى من الفوق 👆</div>'; return; }
+    await Promise.all(list.map(async (x) => { x.s = await osStats(x); osMap[x.id] = x; }));
+    if (k !== kind) return;
+    const now = Date.now();
+    $('os-list').innerHTML = list.map((x) => {
+      const s = x.s, live = !x.off && !(x.until && x.until < now);
+      const chip = x.off ? '<span class="chip off">⏸️ موقوف</span>' : live ? '<span class="chip on">🟢 شغّال</span>' : '<span class="chip end">⌛ وفى</span>';
+      let res;
+      if (x.kind === 'rate') {
+        const tot = s.r || 0;
+        if (x.mode === 'choices') {
+          const ch = x.choices || [];
+          res = `<div class="dist">${ch.map((c, i) => { const n = s.dist ? s.dist[i] : 0; return `<div class="r"><span>${esc(c)}</span><span class="b"><i style="width:${pct(n, tot)}%;background:var(--brand)"></i></span><span class="v">${pct(n, tot)}% · ${fmt(n)}</span></div>`; }).join('')}</div>`;
+        } else {
+          const avg = tot && s.dist ? (s.dist.reduce((a, n, i) => a + n * (i + 1), 0) / tot).toFixed(1) : '-';
+          res = `<div style="font-size:22px;font-weight:800;margin-top:6px">⭐ ${avg} <small style="font-size:13px;color:var(--muted);font-weight:500">/ 5 · ${fmt(tot)} صوت</small></div>
+            <div class="dist">${[5, 4, 3, 2, 1].map((n) => { const v = s.dist ? s.dist[n - 1] : 0; return `<div class="r"><span>${'★'.repeat(n)}</span><span class="b"><i style="width:${pct(v, tot)}%"></i></span><span class="v">${fmt(v)}</span></div>`; }).join('')}</div>`;
+        }
+        res += `<div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">✍️ جاوبو <b>${fmt(tot)}</b> (${pct(tot, s.v)}%)</span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`;
+      } else {
+        res = `<div class="pills"><span class="pill">👁️ شافو <b>${fmt(s.v)}</b></span><span class="pill">👆 ضغطو <b>${fmt(s.cl)}</b></span><span class="pill">📈 النسبة <b>${pct(s.cl, s.v)}%</b></span><span class="pill">✕ سكّرو <b>${fmt(s.cx)}</b></span></div>`;
+      }
+      const who = { all: 'الكل', subs: 'المشتركين', nosubs: 'موش مشتركين' }[x.who] || 'الكل';
+      return `<div class="it"><div class="h"><div class="t">${esc(x.title || x.body || '-')}<div class="d">${when(x.created)} · ${who}${x.until ? ' · حتى ' + new Date(x.until).toLocaleDateString('ar-TN', { day: 'numeric', month: 'short' }) : ''}</div></div>${chip}</div>
+        ${res}
+        <div class="acts"><button class="btn gray sm" data-os-pv="${esc(x.id)}">👁️ معاينة</button>
+        ${live || x.off ? `<button class="btn gray sm" data-os-tg="${esc(x.id)}">${x.off ? '▶️ شغّل' : '⏸️ وقّف'}</button>` : ''}
+        <button class="btn gray sm" data-os-cp="${esc(x.id)}">🔁 نسخة</button><button class="btn gray sm" data-os-del="${esc(x.id)}">🗑️</button></div></div>`;
+    }).join('');
+  } catch (e) { $('os-list').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة (firestore.rules) باش يخدم.' : 'خطأ: ' + esc(e.code || e.message)) + '</div>'; }
 }
-$('clean').onclick = () => cleanup(false);
-$('signout').onclick = () => signOut(auth);
-$('refresh').onclick = async () => {
-  const b = $('refresh'); b.classList.add('busy'); b.disabled = true;
-  await Promise.all([load(), loadCampaigns()]).catch(() => {});
-  b.classList.remove('busy'); b.disabled = false;
-  toast('✅ تم التحديث · ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' }));
+function fillForm(x) {
+  $('o-title').value = x.title || ''; $('o-body').value = x.body || ''; $('o-img').value = x.image || ''; $('o-url').value = x.url || ''; $('o-btn').value = x.btn || '';
+  $('o-who').value = x.who || 'all'; $('o-dev').value = x.dev || 'all'; $('o-freq').value = x.freq || 'once'; $('o-color').value = x.color || '#0077b6';
+  if (x.pos) $('o-pos').value = x.pos; if (x.dur != null) $('o-dur').value = String(x.dur);
+  if (x.kind === 'rate') { rmode = x.mode || 'stars'; $('o-mode').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === rmode)); $('o-chw').classList.toggle('hide', rmode !== 'choices'); $('o-choices').value = (x.choices || []).join('\n'); $('o-thanks').value = x.thanks || ''; }
+  preview();
+}
+$('os-list').onclick = async (e) => {
+  const g = (a) => { const b = e.target.closest('[' + a + ']'); return b ? osMap[b.getAttribute(a)] : null; };
+  let x;
+  if ((x = g('data-os-pv'))) { fillForm(x); $('o-phone').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if ((x = g('data-os-cp'))) { fillForm(x); $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('✏️ بدّل اللي تحب واضغط «نشر»'); return; }
+  if ((x = g('data-os-tg'))) {
+    if (!getGh()) { toast('⚠️ زيد GitHub Token في ⚙️'); return; }
+    try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم (في ظرف 5 دقايق)' : '⏸️ توقّف (في ظرف 5 دقايق)'); loadOnsite(); }
+    catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
+    return;
+  }
+  if ((x = g('data-os-del'))) {
+    if (!confirm('نحذفوها مع الإحصائيات متاعها؟')) return;
+    try {
+      const sn = await getDocs(collection(db, 'onsite', x.id, 'ev'));
+      await Promise.all(sn.docs.map((d) => deleteDoc(d.ref)));
+      await deleteDoc(doc(db, 'onsite', x.id));
+      if (getGh()) await publishJson().catch(() => {});
+      toast('🗑️ تحذفت'); loadOnsite();
+    } catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
+  }
 };
 
-tokUI();
-syncPreview();
+// ================= 📊 الإحصائيات =================
+const tip = $('tip');
+document.addEventListener('mousemove', (e) => { const c = e.target.closest('[data-tip]'); if (!c) { tip.style.display = 'none'; return; } tip.textContent = c.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 36) + 'px'; });
+async function loadStats() {
+  // 1) مشتركين جدد في النهار (14 count = 14 قراءة برك)
+  try {
+    const days = Array.from({ length: 14 }, (_, i) => 13 - i);
+    const vals = await Promise.all(days.map((d) => count(query(subs, where('created', '>=', Timestamp.fromDate(dayStart(d))), where('created', '<', Timestamp.fromDate(dayStart(d - 1)))))));
+    const mx = Math.max(1, ...vals), sum = vals.reduce((a, b) => a + b, 0);
+    $('st-sum').textContent = 'المجموع ' + fmt(sum);
+    $('ch-subs').innerHTML = vals.map((v, i) => { const d = dayStart(days[i]); const lbl = d.toLocaleDateString('ar-TN', { weekday: 'short', day: 'numeric', month: 'short' });
+      return `<div class="c" data-tip="${esc(lbl)}: ${fmt(v)} مشترك"><i style="height:${v / mx * 100}%"></i>${v === mx || i === 13 ? `<em>${fmt(v)}</em>` : ''}</div>`; }).join('');
+    $('ch-subs-x').innerHTML = days.map((d, i) => `<span>${i % 2 ? '' : dayStart(d).getDate()}</span>`).join('');
+  } catch (e) { $('ch-subs').innerHTML = '<div class="empty" style="width:100%">خطأ: ' + esc(e.code || e.message) + '</div>'; }
+  // 2) أداء آخر 10 إشعارات
+  getCampaigns(10).then((list) => {
+    let S = 0, D = 0, C = 0; list.forEach((c) => { S += c.sent || 0; D += c.dl || 0; C += c.cl || 0; });
+    $('st-push').innerHTML = `<div class="pills" style="margin-top:0"><span class="pill">📬 يوصل <b>${pct(D, S)}%</b></span><span class="pill">👆 يضغطو <b>${pct(C, S)}%</b></span><span class="pill">📤 ${fmt(list.length)} إشعار</span></div>
+      <table class="t" style="margin-top:10px"><thead><tr><th>الإشعار</th><th class="n">وصل</th><th class="n">ضغط</th></tr></thead><tbody>
+      ${list.map((c) => `<tr><td>${esc((c.title || '-').slice(0, 34))}</td><td class="n">${c.sent ? pct(c.dl || 0, c.sent) + '%' : '-'}</td><td class="n">${c.sent ? pct(c.cl || 0, c.sent) + '%' : '-'}</td></tr>`).join('')}</tbody></table>`;
+  }).catch((e) => { $('st-push').innerHTML = '<div class="empty">خطأ</div>'; });
+  // 3) الأجهزة
+  Promise.all(['android', 'ios', 'desktop'].map((p) => count(query(subs, where('platform', '==', p))))).then((v) => {
+    const t = v[0] + v[1] + v[2];
+    $('st-dev').innerHTML = '<div class="dist">' + ['android', 'ios', 'desktop'].map((p, i) => `<div class="r"><span>${PLAT[p][1]} ${PLAT[p][0]}</span><span class="b"><i style="width:${pct(v[i], t)}%;background:var(--brand)"></i></span><span class="v">${pct(v[i], t)}% · ${fmt(v[i])}</span></div>`).join('') + '</div>';
+  }).catch(() => { $('st-dev').innerHTML = '<div class="empty">خطأ</div>'; });
+  // 4) رسائل الموقع الشغّالة
+  getDocs(query(onsite, orderBy('created', 'desc'), limit(40))).then(async (snap) => {
+    const now = Date.now(), live = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.off && !(x.until && x.until < now)).slice(0, 6);
+    if (!live.length) { $('st-os').innerHTML = '<div class="empty">ما فماش رسائل شغّالة توّا</div>'; return; }
+    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '🪟', alert: '🔔', rate: '⭐' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${x.kind === 'rate' ? fmt(s.r) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
+    $('st-os').innerHTML = `<table class="t"><thead><tr><th>الرسالة</th><th class="n">شافو</th><th class="n">ضغط/جاوب</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }).catch((e) => { $('st-os').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة' : 'خطأ') + '</div>'; });
+}
+
+// ================= 👥 المشتركين =================
+let subN = 30, subList = [], picked = new Set(), gotSet = null, gotAt = 0;
+async function loadGot() {
+  if (Date.now() - gotAt < 30 * 60e3) return; gotAt = Date.now();
+  try {
+    const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(3)));
+    const set = new Set();
+    const all = await Promise.all(snap.docs.map((d) => getDocs(query(collection(db, 'campaigns', d.id, 'delivered'), limit(300))).catch(() => null)));
+    all.forEach((sd) => sd && sd.forEach((x) => { const t = x.data().t; if (t) set.add(t); }));
+    gotSet = set.size ? set : null;
+  } catch (e) { gotSet = null; }
+}
+async function loadSubs() {
+  try {
+    const snap = await getDocs(query(subs, orderBy('created', 'desc'), limit(subN + 1)));
+    subList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    $('more').classList.toggle('hide', subList.length <= subN); subList.length = Math.min(subList.length, subN);
+    // نفس المتصفح (did) مسجّل زوز مرات → نخلّيو الأحدث
+    const seen = new Set(), dup = [];
+    subList.forEach((d) => { if (!d.did) return; if (seen.has(d.did)) dup.push(d.id); else seen.add(d.did); });
+    if (dup.length) { unsubTopic(dup); await Promise.all(dup.map((id) => deleteDoc(doc(db, 'subscribers', id)).catch(() => {}))); subList = subList.filter((d) => !dup.includes(d.id)); toast('🧹 تحذف ' + dup.length + ' مكرّر'); }
+    await loadGot();
+    renderSubs();
+  } catch (e) { $('rows').innerHTML = '<div class="empty">خطأ: ' + esc(e.code || e.message) + '</div>'; }
+}
+function renderSubs() {
+  $('rows').innerHTML = subList.map((d) => {
+    const p = PLAT[d.platform] ? d.platform : 'desktop';
+    const det = [d.os, d.browser, d.country].filter(Boolean).join(' · ') || 'مشترك قديم';
+    const ago = d.created ? when(d.created) : '';
+    return `<div class="srow"><input type="checkbox" data-pick="${esc(d.id)}"${picked.has(d.id) ? ' checked' : ''}>
+      <div><div class="m">${PLAT[p][1]} ${esc(d.model || PLAT[p][0])} ${gotSet && gotSet.has(d.id) ? '<b style="color:var(--ok)">●</b>' : ''}</div><div class="s">${esc(det)} · ${ago}</div></div>
+      <button class="del" data-del="${esc(d.id)}" title="حذف">✕</button></div>`;
+  }).join('') || '<div class="empty">ما فماش مشتركين</div>';
+  pickBar();
+}
+function pickBar() {
+  const n = picked.size;
+  $('sel-all').checked = n > 0 && n === subList.length;
+  $('bulk-del').disabled = $('send-picked').disabled = !n;
+  $('bulk-del').textContent = '🗑️ حذف' + (n ? ' (' + n + ')' : '');
+  $('send-picked').textContent = '🎯 إشعار للمحدّد' + (n ? ' (' + n + ')' : '');
+  $('push-to').textContent = n ? '🎯 ' + n + ' محدّدين (من 👥)' : 'لكل المشتركين';
+  $('send').textContent = n ? '🎯 إرسال للمحدّد (' + n + ')' : '🚀 إرسال الآن';
+}
+$('more').onclick = () => { subN += 30; loadSubs(); };
+$('sel-all').onchange = (e) => { picked = e.target.checked ? new Set(subList.map((x) => x.id)) : new Set(); renderSubs(); };
+$('rows').onchange = (e) => { const c = e.target.closest('[data-pick]'); if (!c) return; c.checked ? picked.add(c.dataset.pick) : picked.delete(c.dataset.pick); pickBar(); };
+$('rows').onclick = async (e) => {
+  const b = e.target.closest('[data-del]'); if (!b || !confirm('نحذفو هذا المشترك؟')) return;
+  try { await deleteDoc(doc(db, 'subscribers', b.dataset.del)); unsubTopic([b.dataset.del]); picked.delete(b.dataset.del); subList = subList.filter((x) => x.id !== b.dataset.del); renderSubs(); loadKpis(); }
+  catch (err) { toast('❌ ' + (err.code || err.message)); }
+};
+$('bulk-del').onclick = async () => {
+  const ids = [...picked]; if (!ids.length || !confirm('نحذفو ' + ids.length + ' مشترك؟')) return;
+  unsubTopic(ids);
+  let ok = 0; await Promise.all(ids.map((id) => deleteDoc(doc(db, 'subscribers', id)).then(() => ok++).catch(() => {})));
+  picked.clear(); toast('🗑️ تحذف ' + ok); loadSubs(); loadKpis();
+};
+$('send-picked').onclick = () => { openTab('push'); $('f-title').focus(); toast('🎯 اكتب الإشعار واضغط «إرسال للمحدّد»'); };
+$('send').onclick = () => sendPush(picked.size ? [...picked] : null);
+
+// ================= 🧹 تنظيف =================
+$('clean').onclick = async () => {
+  const at = await needAt(); if (!at) return;
+  const b = $('clean'); b.disabled = true; st('clean-st', '⏳ نقراو المشتركين...');
+  let tokens = []; try { (await getDocs(subs)).forEach((d) => tokens.push(d.id)); } catch (e) { st('clean-st', '❌ ' + e.code, false); b.disabled = false; return; }
+  let dead = 0, done = 0; const q = tokens.slice();
+  const w = async () => { while (q.length) { const t = q.shift(); try { if (await fcm(at, { validate_only: true, message: { token: t, data: { ping: '1' } } }) === 'dead') { dead++; await deleteDoc(doc(db, 'subscribers', t)).catch(() => {}); } } catch (e) { if (e.auth) q.length = 0; } done++; if (done % 20 === 0) st('clean-st', '⏳ ' + done + ' / ' + tokens.length); } };
+  await Promise.all(Array.from({ length: Math.min(10, tokens.length || 1) }, w));
+  st('clean-st', dead ? '🧹 تحذف ' + dead + ' مشترك ألغى' : '✅ فحصت ' + tokens.length + ': كلهم باهين', true);
+  b.disabled = false; if (dead) loadKpis();
+};
+
+// ================= البداية =================
+syncPush();
 onAuthStateChanged(auth, (user) => {
-  $('login').classList.toggle('hide', !!user);
-  $('panel').classList.toggle('hide', !user);
-  if (user) { $('who').textContent = user.email || ''; load(); }   // التنظيف بالزر برك (يقرا كل المشتركين)
+  $('login').classList.toggle('hide', !!user); $('panel').classList.toggle('hide', !user);
+  if (user) { $('who').textContent = user.email || ''; loadKpis(); openTab(tab); }
 });
-
-// تحديث تلقائي: النتائج كل 20 ثانية، والمشتركون كل 5 دقايق (فقط والصفحة مفتوحة أمامك) — باش ما نكملوش 50 ألف قراءة في النهار
-let tick = 0;
+// تحديث خفيف: التبويب المفتوح برك، كل دقيقة، والصفحة قدّامك
 setInterval(() => {
   if (document.hidden || !auth.currentUser || $('send').disabled) return;
-  tick++;
-  if (tick % 15 === 0) load(); else loadCampaigns();
-}, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && auth.currentUser) load(); });
+  if (tab === 'push') loadCampaigns();
+}, 60000);
 </script>
 </body>
 </html>
