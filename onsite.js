@@ -4,7 +4,7 @@
    - يتحمّل من widget-direct.js (ما يلزم حتى تبديل في الثيم) */
 (function () {
   if (window.rpOnsite) return;
-  var SRC = 'https://raw.githubusercontent.com/rafrafplage-sketch/push/main/onsite.json';
+  var SRC = 'https://push.rafrafplage.tn/onsite.json';   /* العامل rafraf-push يقراها من Firebase (onsite/_live) ويخزّنها 30 ثانية */
   var FS = 'https://firestore.googleapis.com/v1/projects/rafrafplage-push/databases/(default)/documents/onsite/';
   var KEY = 'AIzaSyCA0cr8o_nQi6wkZMayR-u7NgWmelwMTYQ';
   var Z = 2147483000;
@@ -218,25 +218,24 @@
       if (isAlert) alertDone = true; else modalDone = true;
       setTimeout(function () {
         if (!eligible(it)) return;
-        /* نثبّتو في Firestore إنها مازالت موجودة وموش موقوفة (الحذف يوصل طول، بلا ما نستناو GitHub) */
-        fetch(FS + encodeURIComponent(it.id) + '?key=' + KEY + '&mask.fieldPaths=off', { cache: 'no-store' }).then(function (r) {
-          if (r.status === 404) return false;
-          if (!r.ok) return true;   /* قواعد قديمة → نورّيوها كيف قبل */
-          return r.json().then(function (j) { return !(j.fields && j.fields.off && j.fields.off.booleanValue); });
-        }).catch(function () { return false; }).then(function (ok) {
-          if (!ok || !eligible(it)) return;
-          remember(it.id, 's');
-          try { sessionStorage.setItem('rp_os_' + it.id, '1'); } catch (e) {}
-          show(it);
-        });
+        remember(it.id, 's');
+        try { sessionStorage.setItem('rp_os_' + it.id, '1'); } catch (e) {}
+        show(it);
       }, Math.min(120, Math.max(0, +it.delay || 0)) * 1000);
     });
   }
 
   window.rpOnsite = { show: function (it, root) { it = Object.assign({ __preview: true }, it); return show(it, root); } };
   if (window.rpOnsiteNoAuto) return;   /* اللوحة: معاينة برك */
-  var minute = Math.floor(Date.now() / 60000);
-  fetch(SRC + '?m=' + minute, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+  function live() {
+    return fetch(SRC, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .then(function (j) { if (!j || !j.fs) throw 'old'; return j; })   /* العامل القديم يرجّع ملف GitHub → Firebase مباشرة */
+      .catch(function () {   /* العامل ما جاوبش → Firebase مباشرة */
+        return fetch(FS + '_live?key=' + KEY, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { return j && j.fields && j.fields.json ? JSON.parse(j.fields.json.stringValue) : null; });
+      });
+  }
+  live()
     .then(function (j) { if (j && j.items && j.items.length) { if (document.body) run(j.items); else document.addEventListener('DOMContentLoaded', function () { run(j.items); }); } })
     .catch(function () {});
 })();
