@@ -1,4 +1,5 @@
 rules_version = '2';
+// ⚠️ هذا الملف فيه الكل: إشعارات push + عقارات رفراف + الدردشة. انشر هذا برك (ملفات rules القدم تفسخ العقارات)
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
@@ -13,16 +14,19 @@ service cloud.firestore {
           && (!('country' in d) || (d.country is string && d.country.size() <= 2))
           && (!('tz' in d) || (d.tz is string && d.tz.size() <= 60))
           && (!('screen' in d) || (d.screen is string && d.screen.size() <= 20))
-          && (!('src' in d) || (d.src is string && d.src.size() <= 60));
+          && (!('src' in d) || (d.src is string && d.src.size() <= 60))
+          && (!('did' in d) || (d.did is string && d.did.size() <= 40));
     }
 
     match /subscribers/{token} {
       // الزائر يضيف اشتراكه فقط (إعادة الإضافة ممنوعة → يرجع permission-denied إذا كان موجوداً، وهذا عادي)
-      allow create: if request.resource.data.keys().hasOnly(['created', 'platform', 'lang', 'model', 'os', 'browser', 'country', 'tz', 'screen', 'src'])
-                    && okInfo(request.resource.data);
+      allow create: if request.resource.data.keys().hasOnly(['created', 'platform', 'lang', 'model', 'os', 'browser', 'country', 'tz', 'screen', 'src', 'did', 'seen'])
+                    && okInfo(request.resource.data)
+                    && (!('seen' in request.resource.data) || request.resource.data.seen == request.time);
       // المشترك القديم يضيف تفاصيل جهازه فقط
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['model', 'os', 'browser', 'country', 'tz', 'screen'])
-                    && okInfo(request.resource.data);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['model', 'os', 'browser', 'country', 'tz', 'screen', 'did', 'seen'])
+                    && okInfo(request.resource.data)
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seen']) || request.resource.data.seen == request.time);
       // القراءة والحذف للأدمن فقط
       allow read, delete: if isAdmin();
     }
@@ -34,10 +38,30 @@ service cloud.firestore {
       // الأجهزة تسجّل "وصل" و"ضغط" فقط (إضافة بدون تعديل أو قراءة)
       match /{kind}/{id} {
         allow create: if (kind == 'delivered' || kind == 'clicks')
-                      && request.resource.data.keys().hasOnly(['p'])
+                      && request.resource.data.keys().hasOnly(['p', 't'])
                       && request.resource.data.p in ['android', 'ios', 'desktop']
+                      && (!('t' in request.resource.data) || (request.resource.data.t is string && request.resource.data.t.size() <= 300))
                       && exists(/databases/$(database)/documents/campaigns/$(nid));
         allow read, delete: if isAdmin();
+      }
+    }
+
+    // رسائل داخل الموقع (popup / تنبيه / تقييم): الأدمن يكتب. الزوّار يقراوها من onsite.json في GitHub
+    match /onsite/{id} {
+      // الزائر يثبّت إنها مازالت موجودة وموش موقوفة قبل ما تطلعلو (الحذف يوصل طول)
+      allow get: if true;
+      allow list, write: if isAdmin();
+      // الزائر يسجّل: v شاف / c ضغط / x سكّر / r قيّم (r = 1..5). إضافة برك
+      match /ev/{e} {
+        allow create: if request.resource.data.keys().hasOnly(['k', 'p', 'r'])
+                      && request.resource.data.k in ['v', 'c', 'x', 'r']
+                      && request.resource.data.p in ['android', 'ios', 'desktop']
+                      && (request.resource.data.k == 'r') == ('r' in request.resource.data)
+                      && (!('r' in request.resource.data) || (request.resource.data.r is int && request.resource.data.r >= 1 && request.resource.data.r <= 5))
+                      && exists(/databases/$(database)/documents/onsite/$(id));
+        // list = نتيجة التصويت للزوّار (count). ما فيها حتى معلومة شخصية (k, p, r برك)
+        allow list: if true;
+        allow get, delete: if isAdmin();
       }
     }
 
@@ -95,7 +119,8 @@ service cloud.firestore {
     // طلب تبديل من صاحب الإعلان: لازمو المفتاح الخاص اللي وصلو في الإيميل
     function okEdit(d) {
       return d.keys().hasOnly(['ad', 'key', 'action', 'created', 'type', 'title', 'place', 'phone', 'wa', 'price', 'unit',
-                               'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'deal', 'baths', 'kitchens', 'lat', 'lng'])
+                               'rooms', 'area', 'sea', 'feats', 'desc', 'name', 'deal', 'baths', 'kitchens', 'lat', 'lng', 'email'])
+          && (!('email' in d) || (d.email is string && d.email.size() <= 100 && d.email.matches('[^ @]+@[^ @]+[.][^ @]+')))
           && d.ad is string && d.key is string && d.created == request.time
           && exists(/databases/$(database)/documents/adKeys/$(d.ad))
           && get(/databases/$(database)/documents/adKeys/$(d.ad)).data.key == d.key
@@ -153,11 +178,23 @@ service cloud.firestore {
       return request.auth != null && (c.vuid == request.auth.uid || (c.ouid != '' && c.ouid == request.auth.uid));
     }
     // محادثة = إعلان + زائر. الـ id = {ad}_{uid الزائر}
+    // حظر من الدردشة: bans/{uid} و banMails/{email}. الأدمن وحدو يكتب
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+    }
+    match /bans/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, write: if isAdmin();
+    }
+    match /banMails/{em} {
+      allow read, write: if isAdmin();
+    }
     match /chats/{cid} {
       allow create: if request.auth != null
         && cid == request.resource.data.ad + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['ad', 'vuid', 'ouid', 'vname', 'vphoto', 'vemail', 'title', 'thumb', 'created', 'lastAt', 'lastText', 'lastFrom', 'vRead', 'oRead'])
-        && request.resource.data.vuid == request.auth.uid
+        && request.resource.data.vuid == request.auth.uid && notBanned()
+        && !exists(/databases/$(database)/documents/banMails/$(request.resource.data.vemail.lower()))
         && request.resource.data.ouid == ownerOf(request.resource.data.ad)
         && request.resource.data.ouid != request.auth.uid
         && exists(/databases/$(database)/documents/ads/$(request.resource.data.ad))
@@ -168,7 +205,7 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 80
         && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 60000
         && request.resource.data.created == request.time && request.resource.data.lastAt == request.time;
-      allow get, list: if inChat(resource.data);
+      allow get, list: if inChat(resource.data) || isAdmin();   // الأدمن يقرا ضد السبام و التحيّل
       allow update: if inChat(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastText', 'lastFrom', 'vRead', 'oRead'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastAt', 'lastFrom'])
@@ -177,19 +214,60 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /msgs/{m} {
-        allow read: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data);
-        allow create: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data)
+        allow read: if isAdmin() || inChat(get(/databases/$(database)/documents/chats/$(cid)).data);
+        allow create: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data) && notBanned()
           && request.resource.data.keys().hasOnly(['from', 't', 'media', 'at'])
           && request.resource.data.from == request.auth.uid
           && request.resource.data.at == request.time
           && request.resource.data.t is string && request.resource.data.t.size() <= 2000
           && (!('media' in request.resource.data) || (request.resource.data.media is map
-              && request.resource.data.media.keys().hasOnly(['url', 'type', 'w', 'h'])
-              && request.resource.data.media.type in ['image', 'video']
+              && request.resource.data.media.keys().hasOnly(['url', 'type', 'w', 'h', 'd'])
+              && request.resource.data.media.type in ['image', 'video', 'audio']
               && request.resource.data.media.url.matches('https://rafraf-chat[.][a-z0-9-]+[.]workers[.]dev/m/[A-Za-z0-9]{16,40}')));
         allow update: if false;
         allow delete: if isAdmin();
       }
+    }
+
+    // مكالمات صوتية (WebRTC): الإشارات برك، الصوت يمشي مباشرة بين الزوز
+    match /calls/{cid} {
+      function chat() { return get(/databases/$(database)/documents/chats/$(cid)).data; }
+      function okCall(d) {
+        return d.keys().hasOnly(['from', 'to', 'st', 'sid', 'offer', 'answer', 'name', 'title', 'at'])
+          && d.st in ['ring', 'ok', 'end', 'no'] && d.sid is string && d.sid.size() <= 20
+          && d.offer is string && d.offer.size() <= 20000 && d.answer is string && d.answer.size() <= 20000
+          && d.name is string && d.name.size() <= 60 && d.title is string && d.title.size() <= 80;
+      }
+      allow get: if inChat(chat());
+      allow list: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      // يعيّط: من واحد في المحادثة للآخر
+      allow create, update: if inChat(chat()) && notBanned() && okCall(request.resource.data)
+        && (
+          (request.resource.data.st == 'ring' && request.resource.data.at == request.time
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.to == (chat().vuid == request.auth.uid ? chat().ouid : chat().vuid))
+          || (resource != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'answer'])
+            && request.resource.data.st != 'ring')
+        );
+      allow delete: if inChat(chat());
+      match /c/{x} {
+        allow read: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data);
+        allow create: if inChat(get(/databases/$(database)/documents/chats/$(cid)).data)
+          && request.resource.data.keys().hasOnly(['from', 'sid', 'c'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.sid is string && request.resource.data.sid.size() <= 20
+          && request.resource.data.c is string && request.resource.data.c.size() <= 2000;
+      }
+    }
+
+    // متصل / يكتب: كل واحد يكتب كان متاعو، أي واحد داخل للدردشة يقرا
+    match /presence/{uid} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at', 'off', 'typ'])
+        && request.resource.data.at == request.time
+        && request.resource.data.off is bool
+        && request.resource.data.typ is string && request.resource.data.typ.size() <= 80;
     }
 
     // إعدادات (رابط سكريبت الإيميلات): الكل يقرا، الأدمن يكتب
