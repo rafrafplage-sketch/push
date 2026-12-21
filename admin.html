@@ -731,7 +731,7 @@ $('clean').onclick = async () => {
 syncPush();
 onAuthStateChanged(auth, (user) => {
   $('login').classList.toggle('hide', !!user); $('panel').classList.toggle('hide', !user);
-  if (user) { $('who').textContent = user.email || ''; loadKpis(); openTab(tab); }
+  if (user) { $('who').textContent = user.email || ''; loadKpis(); openTab(tab); publishJson().catch(() => {}); }   // ينظّف الموقع من الرسائل القديمة (التنبيهات الشغّالة برك)
 });
 // تحديث خفيف: التبويب المفتوح برك، كل دقيقة، والصفحة قدّامك
 setInterval(() => {
