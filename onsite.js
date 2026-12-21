@@ -190,7 +190,7 @@
   /* ---------- شكون يشوف شنوّة ---------- */
   function eligible(it) {
     var now = Date.now();
-    if (!it || !it.id || it.off || !{ popup: 1, alert: 1, telegram: 1, vote: 1 }[it.kind]) return false;
+    if (!it || !it.id || it.off || !{ alert: 1 }[it.kind]   /* التنبيه برك (الإعلان/التصويت/تيليغرام تنحّاو) */) return false;
     if (it.until && now > it.until) return false;
     if (it.from && now < it.from) return false;
     var mob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
