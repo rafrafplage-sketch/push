@@ -121,7 +121,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '15';
+const ADMIN_VER = '16';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -408,7 +408,7 @@ function draw() {
     const T = tagOf(a);
     const live = S.tab === 'live';
     return '<div class="item" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms" data-id="' + esc(a.id) + '">' +
-      '<div class="ph" data-view>' + (a.thumb ? '<img src="' + esc(a.thumb) + '" alt="">' : '') + (a.nPhotos > 1 ? '<span>📷 ' + a.nPhotos + '</span>' : '') + '</div>' +
+      '<div class="ph" data-view>' + (a.thumb ? '<img src="' + esc(a.thumb) + '" alt="">' : '') + (a.nPhotos > 1 || a.video ? '<span>📷 ' + a.nPhotos + (a.video ? ' 🎬' : '') + '</span>' : '') + '</div>' +
       '<div><span class="tag" style="background:' + T[1] + '">' + T[0] + '</span>' +
         (a.featured ? '<span class="badge f">⭐ مميّز</span>' : '') + (a.sold ? '<span class="badge s">تكرا/تباع</span>' : '') +
         (a.fix ? '<span class="badge s" style="background:#ffedd5;color:#9a3412">🛠 يستنّى تصليح</span>' : a.hidden ? '<span class="badge s">🙈 مخبّي</span>' : '') +
@@ -531,6 +531,7 @@ function openEdit(it) {
   const opt = (o, v) => Object.entries(o).map(([k, l]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + (Array.isArray(l) ? l[0] : l) + '</option>').join('');
   $('m-body').innerHTML =
     '<div class="gal" id="gal">' + (it.thumb ? '<img src="' + esc(it.thumb) + '">' : '') + '</div>' +
+    (it.video ? '<div id="e-vid" style="padding:12px"><video controls playsinline preload="metadata" src="' + esc(it.video) + '" style="width:100%;max-height:60vh;border-radius:14px;background:#0b2239"></video><button type="button" class="btn no" id="e-vrm" style="width:100%;margin-top:8px">🗑 نحّي الفيديو (يتنحّى كي تسجّل)</button></div>' : '') +
     '<div class="mb">' +
       '<label>العنوان</label><input class="in" id="e-title" maxlength="80" value="' + esc(it.title) + '">' +
       '<div class="row"><div><label>النوع</label><select class="in" id="e-type">' + opt(TYPES, catOf(it)) + '</select></div>' +
@@ -551,6 +552,8 @@ function openEdit(it) {
     '<div class="mfoot">' + (live ? '<button class="btn ok" id="e-save">💾 سجّل</button>' : '<button class="btn ok" id="e-save">✓ سجّل و انشر</button><button class="btn no" id="e-no">✕ ارفض</button>') + '</div>';
   $('modal').classList.add('on');
   api.photos(live ? 'ads' : 'submissions', it.id).then((ph) => { if (ph.length) $('gal').innerHTML = ph.map((d) => '<img src="' + esc(d) + '">').join(''); }).catch(() => {});
+  let noVid = false;
+  if (it.video) $('e-vrm').onclick = () => { noVid = true; $('e-vid').remove(); };
   $('e-save').onclick = async () => {
     const n = (id) => { const v = $(id).value.replace(/\D/g, ''); return v ? +v : undefined; };
     const ed = {
@@ -558,6 +561,7 @@ function openEdit(it) {
       price: n('e-price'), unit: n('e-price') != null ? $('e-unit').value : undefined, rooms: n('e-rooms'), area: n('e-area'),
       sea: $('e-sea').value || undefined, desc: $('e-desc').value.trim() || undefined, name: $('e-name').value.trim() || undefined, phone: $('e-phone').value.trim()
     };
+    if (noVid) ed.video = undefined;
     $('e-save').disabled = true;
     try {
       if (live) { await api.update(it.id, { ...ed }); Object.assign(it, ed); toast('تسجّل ✓'); }
