@@ -121,7 +121,7 @@ textarea.in{min-height:110px;resize:vertical}
 // رابط صفحة العقارات في Blogger (بدّلو إذا الرابط متاعك مختلف)
 const PAGE_URL = 'https://www.rafrafplage.tn/p/immo.html';
 // تحديث وحدو: كان النسخة في GitHub أجدد من اللي في الكاش، نحلّو الجديدة
-const ADMIN_VER = '16';
+const ADMIN_VER = '17';
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const m = /const ADMIN_VER = '(\d+)'/.exec(t);
   if (m && m[1] !== ADMIN_VER && !sessionStorage.getItem('rfav' + m[1])) { sessionStorage.setItem('rfav' + m[1], '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash); }
@@ -178,6 +178,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     setMail: (url) => F.setDoc(F.doc(db, 'config', 'mail'), { url }),
     getAd: async () => { const s = await F.getDoc(F.doc(db, 'config', 'ad')); return s.exists() ? s.data() : null; },
     setAd: (d) => F.setDoc(F.doc(db, 'config', 'ad'), d),
+    views: async () => { const o = {}; (await F.getDocs(F.collection(db, 'views'))).docs.forEach((d) => { o[d.id] = d.data(); }); return o; },
     pending: async () => rows(await F.getDocs(F.query(F.collection(db, 'submissions'), F.orderBy('created', 'desc'), F.limit(100)))),
     live: async () => rows(await F.getDocs(F.query(F.collection(db, 'ads'), F.orderBy('approvedAt', 'desc'), F.limit(300)))),
     photos: (col, id) => photos(col, id).then((p) => p.map((x) => x.d)),
@@ -203,6 +204,7 @@ const api = window.RFIMMO_ADMIN_MOCK || await (async () => {
     remove: async (id) => {
       const r = await F.getDocs(F.collection(db, 'ads', id, 'photos'));
       const b = F.writeBatch(db); r.docs.forEach((s) => b.delete(s.ref)); b.delete(F.doc(db, 'ads', id)); b.delete(F.doc(db, 'adKeys', id)); b.delete(F.doc(db, 'fixes', id)); await b.commit();
+      F.deleteDoc(F.doc(db, 'views', id)).catch(() => {});
       // الدردشات متاع الإعلان تتفسخ معاه
       const cs = await F.getDocs(F.query(F.collection(db, 'chats'), F.where('ad', '==', id)));
       for (const c of cs.docs) { try { await api.delChat(c.id); } catch (e) { console.warn('delChat', e); } }
@@ -226,7 +228,7 @@ const when = (t) => { if (!t) return ''; const d = t.toDate ? t.toDate() : new D
 const waNum = (p) => { let d = String(p || '').replace(/\D/g, '').replace(/^00/, ''); if (d.length === 8) d = '216' + d; return d; };
 function toast(t, bad) { const e = $('toast'); e.textContent = t; e.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2600); }
 
-const S = { tab: 'pending', pending: [], live: [], edits: [], chats: [], banned: new Set(), q: '' };
+const S = { tab: 'pending', pending: [], live: [], edits: [], chats: [], banned: new Set(), views: null, q: '' };
 
 /* ---------- الإيميلات ---------- */
 let MAIL_URL = null;
@@ -379,6 +381,7 @@ async function refresh() {
   try {
     const [p, l, e] = await Promise.all([api.pending(), api.live(), api.edits()]);
     S.pending = p; S.live = l; S.edits = e; draw();
+    if (api.views) api.views().then((v) => { S.views = v; draw(); }).catch((x) => { S.views = null; console.warn('views', x); });
     if (api.bans) api.bans().then((b) => { S.banned = new Set(b.map((x) => x.id)); draw(); }).catch(() => {});
     if (api.chats) api.chats().then(async (c) => { S.chats = c; draw(); const n = api.cleanChats ? await api.cleanChats(c).catch(() => 0) : 0; if (n) { S.chats = await api.chats(); draw(); toast('🧹 تفسخو ' + n + ' دردشات متاع إعلانات مفسوخة'); } }).catch((e) => { console.warn('chats', e); S.chatsErr = e.code || e.message; });
   } catch (e) {
@@ -415,6 +418,7 @@ function draw() {
         (!a.fix && a.fixedAt && Date.now() - (a.fixedAt.toMillis ? a.fixedAt.toMillis() : 0) < 3 * 864e5 ? '<span class="badge s" style="background:#dcfce7;color:#166534">✅ تصلّح ' + when(a.fixedAt) + '</span>' : '') +
         '<h3>' + esc(a.title) + '</h3>' +
         '<div class="price">' + price(a) + '</div>' +
+        (S.tab === 'live' && S.views ? ((v) => '<div class="meta cnt" style="margin:4px 0"><span>👁 <b>' + num(v.n || 0) + '</b> زائر</span><span>📞 <b>' + num(v.c || 0) + '</b> اتصل</span><span>🟢 <b>' + num(v.w || 0) + '</b> واتساب</span><span>💬 <b>' + num(v.d || 0) + '</b> دردشة</span></div>')(S.views[a.id] || {}) : '') +
         '<div class="meta"><span>📍 <b>' + esc(a.place || 'رفراف') + '</b></span>' + (a.rooms ? '<span>🛏 S+' + a.rooms + '</span>' : '') + (a.avail && a.avail.length ? '<span>📅 ' + a.avail.length + ' يوم فارغ</span>' : '') + (a.baths ? '<span>🛁 ' + a.baths + '</span>' : '') + (a.kitchens ? '<span>🍳 ' + a.kitchens + '</span>' : '') + (a.lat != null ? '<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + a.lat + ',' + a.lng + '">🗺 الخريطة</a>' : '') + (a.area ? '<span>📐 ' + num(a.area) + ' م²</span>' : '') +
         (a.sea ? '<span>🌊 ' + SEA[a.sea] + '</span>' : '') + '<span>🕒 ' + when(live ? a.approvedAt : a.created) + '</span></div>' +
         '<div class="meta" style="margin-top:4px"><span>👤 <b>' + esc(a.name || '—') + '</b></span><span dir="ltr">📞 ' + esc(a.phone) + '</span>' + (a.email ? '<span dir="ltr">📧 ' + esc(a.email) + '</span>' : '') + '</div>' +
