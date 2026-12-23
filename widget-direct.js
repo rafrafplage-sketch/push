@@ -36,6 +36,13 @@
   }
 
   /* تسجيل الـ Service Worker + أخذ الرمز + حفظه في Firestore (لوحة الأدمن) */
+  /* عنوان اشتراك push الحالي في هذا المتصفح ('' = ما فماش) */
+  function curEp(){
+    try {
+      return navigator.serviceWorker.getRegistration('/').then(function(r){ return r ? r.pushManager.getSubscription() : null; })
+        .then(function(sub){ return sub ? sub.endpoint : ''; }).catch(function(){ return ''; });
+    } catch(e){ return Promise.resolve(''); }
+  }
   function subscribe(){
     return loadLibs().then(function(){
       /* updateViaCache none + update(): التليفون ياخو ديما آخر نسخة من الـ SW (القديمة تخبّي الإشعار كي السيت/التطبيق محلول) */
@@ -472,14 +479,22 @@
       var has = null, inf = null; try{ has = localStorage.getItem('pn_fs'); inf = localStorage.getItem('pn_info'); }catch(e){}
       /* مرة في النهار: getToken (Firebase يجدّد الرمز كي يتبدّل) + نثبتو إنو محفوظ. قبل كان يتعمل مرة وحدة برك → رموز قديمة ما يوصلهاش شي */
       if (has) { try { caches.open('rp-meta').then(function(c){ return c.put('/__rp_tok', new Response(has)); }).catch(function(){}); } catch(e){} }
-      var chk = 0; try{ chk = +localStorage.getItem('pn_chk') || 0; }catch(e){}
-      if (!has || Date.now() - chk > 86400000) {
+      var chk = 0, ep0 = null; try{ chk = +localStorage.getItem('pn_chk') || 0; ep0 = localStorage.getItem('pn_ep'); }catch(e){}
+      /* بعد حذف التطبيق وتنصيبو، ولا كي يتسكّر الإذن ويرجع، Chrome يعمل اشتراك push جديد = رمز جديد، أما localStorage يقعد بالرمز القديم.
+         قبل كنا نستناو الفحص اليومي (حتى 24 ساعة بلا إشعارات). توّا نقارنو عنوان الاشتراك (endpoint) في كل زيارة، بلا إنترنت:
+         تبدّل ولا ما فماش → نسجّلو الرمز الجديد توّا (والعامل يزيدو للموضوع في ظرف دقيقة). */
+      var go = function(ms){
         setTimeout(function(){
           try{ localStorage.setItem('pn_chk', String(Date.now())); }catch(e){}
-          subscribe().catch(function(){ try{ localStorage.removeItem('pn_chk'); }catch(x){} }); /* فشل → نعاودو في الزيارة الجاية */
-        }, has ? 4000 : 0);
-      }
-      else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
+          subscribe().then(function(){ return curEp().then(function(ep){ try{ localStorage.setItem('pn_ep', ep || ''); }catch(e){} }); })
+            .catch(function(){ try{ localStorage.removeItem('pn_chk'); }catch(x){} }); /* فشل → نعاودو في الزيارة الجاية */
+        }, ms);
+      };
+      if (!has || Date.now() - chk > 86400000) go(has ? 4000 : 0);
+      else curEp().then(function(ep){
+        if (ep !== ep0) go(0);
+        else if (inf !== has + '#d') loadLibs().then(function(){ return pnSaveInfo(firebase.firestore(), has); }).catch(function(){});
+      });
       return;
     }
     if (Notification.permission === 'denied') { if (!isMobile() && !NATIVE_ONLY) blockedCard(); return; }
@@ -597,8 +612,6 @@
       show();
     });
   }, 2500);
-  /* رسائل داخل الموقع (popup / تنبيه / تقييم) من اللوحة — ملف وحدو باش ما يثقّلش */
-  try { var os = document.createElement('script'); os.async = true; os.src = 'https://push.rafrafplage.tn/onsite.js'; (document.head || document.documentElement).appendChild(os); } catch (e) {}
   /* نبدأ فوراً (لا ننتظر تحميل كل سكربتات الصفحة والإعلانات) */
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
