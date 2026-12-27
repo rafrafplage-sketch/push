@@ -389,10 +389,22 @@ async function campCounts(c) {
   if (old && r[0] !== null && r[1] !== null) { cc[c.id] = r; try { localStorage.setItem('pn_cc', JSON.stringify(cc)); } catch (e) {} }
   return r;
 }
+// 📱 جهازي: تختار تليفونك من 👥 المشتركين (زر 📱). في كل إشعار نثبتو كان الـ SW متاع تليفونك سجّل «وصل» بالرمز متاعو
+// (قراءة وحدة لكل إشعار). ✅ = الإشعار وصل للتليفون (يعني لو ما ظهرش، أندرويد خبّاه). ❌ = ما وصلش للتليفون أصلاً.
+let me = ''; try { me = localStorage.getItem('pn_me') || ''; } catch (e) {}
+let mc = {}; try { mc = JSON.parse(localStorage.getItem('pn_mc') || '{}'); } catch (e) {}
+async function mineGot(c) {
+  if (!me) return null;
+  const k = c.id + '|' + me.slice(-12);
+  if (mc[k]) return true;   // ✅ ما يتبدّلش
+  const n = await count(query(collection(db, 'campaigns', c.id, 'delivered'), where('t', '==', me))).catch(() => null);
+  if (n) { mc[k] = 1; try { localStorage.setItem('pn_mc', JSON.stringify(mc)); } catch (e) {} }
+  return n === null ? null : n > 0;
+}
 async function getCampaigns(n) {
   const snap = await getDocs(query(camps, orderBy('created', 'desc'), limit(n)));
   const list = []; snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-  await Promise.all(list.map(async (c) => { [c.dl, c.cl] = await campCounts(c); c.sent = typeof c.ok === 'number' ? c.ok : null; campMap[c.id] = c; }));
+  await Promise.all(list.map(async (c) => { [[c.dl, c.cl], c.mine] = await Promise.all([campCounts(c), mineGot(c)]); c.sent = typeof c.ok === 'number' ? c.ok : null; campMap[c.id] = c; }));
   return list;
 }
 async function loadCampaigns() {
@@ -404,7 +416,7 @@ async function loadCampaigns() {
       return `<div class="it"><div class="h"><div class="t">${esc(c.title || '-')}<div class="d">${when(c.created)}${c.via === 'topic' ? '' : ''}</div></div>
         <b style="font-size:20px">${s && c.cl != null ? pct(c.cl, s) + '%' : '-'}</b></div>
         <div class="meter" title="وصل / ضغط"><i style="width:${s ? Math.min(100, pct(c.cl || 0, s)) : 0}%;background:var(--brand)"></i><i style="width:${s ? Math.max(0, Math.min(100, pct(c.dl || 0, s)) - pct(c.cl || 0, s)) : 0}%;background:var(--brand);opacity:.35"></i></div>
-        <div class="pills"><span class="pill">📤 أُرسل <b>${fmt(s)}</b></span><span class="pill">📬 وصل <b>${fmt(c.dl)}</b></span><span class="pill">👆 ضغط <b>${fmt(c.cl)}</b></span></div>
+        <div class="pills"><span class="pill">📤 أُرسل <b>${fmt(s)}</b></span><span class="pill">📬 وصل <b>${fmt(c.dl)}</b></span><span class="pill">👆 ضغط <b>${fmt(c.cl)}</b></span>${me && c.mine !== null ? `<span class="pill" title="تليفونك …${esc(me.slice(-8))}">📱 جهازي <b>${c.mine ? '✅ وصل' : '❌ ما وصلش'}</b></span>` : ''}</div>
         <div class="acts"><button class="btn gray sm" data-reuse="${esc(c.id)}">🔁 عاود استعمل</button><button class="btn gray sm" data-cdel="${esc(c.id)}">🗑️</button></div></div>`;
     }).join('') || '<div class="empty">ما بعثت حتى إشعار</div>';
     $('camp-sub').textContent = 'تحديث ' + new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' });
@@ -706,6 +718,7 @@ function renderSubs() {
     const ago = d.created ? when(d.created) : '';
     return `<div class="srow"><input type="checkbox" data-pick="${esc(d.id)}"${picked.has(d.id) ? ' checked' : ''}>
       <div><div class="m">${PLAT[p][1]} ${esc(d.model || PLAT[p][0])} ${gotSet && gotSet.has(d.id) ? '<b style="color:var(--ok)">●</b>' : ''}</div><div class="s">${esc(det)} · ${ago}</div></div>
+      <button class="del" data-me="${esc(d.id)}" title="هذا تليفوني (📱 جهازي في الإشعارات)" style="background:${me === d.id ? 'var(--ok-soft)' : 'var(--soft)'};${me === d.id ? '' : 'opacity:.4;filter:grayscale(1)'}">📱</button>
       <button class="del" data-del="${esc(d.id)}" title="حذف">✕</button></div>`;
   }).join('') || '<div class="empty">ما فماش مشتركين</div>';
   pickBar();
@@ -723,6 +736,8 @@ $('more').onclick = () => { subN += 30; loadSubs(); };
 $('sel-all').onchange = (e) => { picked = e.target.checked ? new Set(subList.map((x) => x.id)) : new Set(); renderSubs(); };
 $('rows').onchange = (e) => { const c = e.target.closest('[data-pick]'); if (!c) return; c.checked ? picked.add(c.dataset.pick) : picked.delete(c.dataset.pick); pickBar(); };
 $('rows').onclick = async (e) => {
+  const m = e.target.closest('[data-me]');
+  if (m) { me = me === m.dataset.me ? '' : m.dataset.me; try { me ? localStorage.setItem('pn_me', me) : localStorage.removeItem('pn_me'); } catch (x) {} toast(me ? '📱 تحفظ جهازك. شوف «📱 جهازي» في كل إشعار' : 'تنحّى'); renderSubs(); loadCampaigns(); return; }
   const b = e.target.closest('[data-del]'); if (!b || !confirm('نحذفو هذا المشترك؟')) return;
   try { await deleteDoc(doc(db, 'subscribers', b.dataset.del)); unsubTopic([b.dataset.del]); picked.delete(b.dataset.del); subList = subList.filter((x) => x.id !== b.dataset.del); renderSubs(); loadKpis(); }
   catch (err) { toast('❌ ' + (err.code || err.message)); }
