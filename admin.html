@@ -155,7 +155,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
               <img class="big" id="p-img" alt=""></div></div>
         </div>
       </div>
-      <div class="card"><h2>📬 آخر الإشعارات <span class="sub" id="camp-sub"></span></h2>
+      <div class="card"><h2>📬 آخر الإشعارات <span class="sub" id="camp-sub"></span><button class="btn red sm" id="camp-delall">🗑️ حذف الكل</button></h2>
         <div id="camps"><div class="empty">…</div></div>
         <button class="btn gray sm hide" id="camp-more" style="width:100%">عرض المزيد</button>
         <p class="note">أُرسل = عدد المشتركين · وصل = ظهر في التليفون · ضغط = فتحو · النسبة = ضغط ÷ أُرسل</p>
@@ -411,13 +411,34 @@ async function loadCampaigns() {
   } catch (e) { $('camps').innerHTML = '<div class="empty">خطأ: ' + esc(e.code || e.message) + '</div>'; }
 }
 $('camp-more').onclick = () => { campLimit += 10; loadCampaigns(); };
+// حذف كل سجل الإشعارات (مع «وصل» و«ضغط» متاعهم). ما يمسّش المشتركين ولا التليفونات
+async function delCampaign(id) {
+  for (const k of ['delivered', 'clicks']) {
+    for (;;) { const sn = await getDocs(query(collection(db, 'campaigns', id, k), limit(300))); if (sn.empty) break; await Promise.all(sn.docs.map((x) => deleteDoc(x.ref))); }
+  }
+  await deleteDoc(doc(db, 'campaigns', id));
+}
+$('camp-delall').onclick = async () => {
+  if (!confirm('نحذفو كل الإشعارات من السجل مع الأرقام متاعهم (وصل/ضغط)؟\nما ينجمش يرجع. المشتركين ما يتمسّوش.')) return;
+  const b = $('camp-delall'); b.disabled = true;
+  let n = 0;
+  try {
+    for (;;) {
+      const sn = await getDocs(query(camps, limit(20))); if (sn.empty) break;
+      await Promise.all(sn.docs.map((d) => delCampaign(d.id).then(() => { n++; b.textContent = '⏳ ' + n; })));
+    }
+    cc = {}; try { localStorage.removeItem('pn_cc'); } catch (e) {}
+    toast('🗑️ تحذفو ' + n + ' إشعار');
+  } catch (err) { toast('❌ ' + (err.code || err.message) + ' (تحذفو ' + n + ')', 6000); }
+  b.disabled = false; b.textContent = '🗑️ حذف الكل'; loadCampaigns();
+};
 $('camps').onclick = async (e) => {
   const r = e.target.closest('[data-reuse]');
   if (r) { const c = campMap[r.dataset.reuse]; $('f-title').value = c.title || ''; $('f-body').value = c.body || ''; $('f-url').value = c.url && c.url !== PN_CONFIG.siteUrl ? c.url : ''; $('f-img').value = c.image || ''; syncPush(); $('compose').scrollIntoView({ behavior: 'smooth' }); return; }
   const d = e.target.closest('[data-cdel]');
   if (d && confirm('نحذفو هذا الإشعار من السجل؟ (ما يتفسخش من التليفونات)')) {
     d.closest('.it').style.opacity = .4;
-    try { const id = d.dataset.cdel; for (const k of ['delivered', 'clicks']) { const sn = await getDocs(collection(db, 'campaigns', id, k)); await Promise.all(sn.docs.map((x) => deleteDoc(x.ref))); } await deleteDoc(doc(db, 'campaigns', id)); loadCampaigns(); }
+    try { await delCampaign(d.dataset.cdel); loadCampaigns(); }
     catch (err) { toast('❌ ' + (err.code || err.message)); loadCampaigns(); }
   }
 };
