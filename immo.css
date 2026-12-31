@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');.rfi,.rfi-layer{--b:#0077b6;--bd:#023e8a;--sky:#00b4d8;--sand:#f6e7cf;--gold:#f4a261;--ink:#0b2239;--mut:#64748b;--line:#e6edf3;--bg:#f5f9fc;--card:#fff;--r:20px;font-family:Tajawal,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);direction:rtl;text-align:right;line-height:1.5;-webkit-tap-highlight-color:transparent}
 .rfi *,.rfi-layer *{box-sizing:border-box;font-family:inherit}
 .rfi img,.rfi-layer img{padding:0!important;border:0!important;box-shadow:none!important;margin:0!important;max-width:none;background:none}
@@ -98,7 +97,7 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}
 .rfi-th em{position:absolute;bottom:4px;right:4px;font-style:normal;font-size:11px;font-weight:800;background:var(--gold);color:#fff;padding:1px 7px;border-radius:99px}
 .rfi-th.busy:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#eef3f7 25%,#f8fbfd 50%,#eef3f7 75%);background-size:200% 100%;animation:rfiSh 1.3s infinite}
 .rfi-chk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:700;cursor:pointer}
-.rfi-chk input{width:20px;height:20px;accent-color:var(--b);margin:0}
+.rfi-chk input{width:20px;height:20px;accent-color:var(--b);margin:0;appearance:auto!important;-webkit-appearance:checkbox!important;flex:none}
 .rfi-note{display:flex;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:#fffbeb;color:#92400e;font-size:13.5px}
 .rfi-sl{position:absolute;inset:0}
 .rfi-sl.big{position:relative;inset:auto}
@@ -318,3 +317,5 @@ textarea.rfi-in{min-height:110px;resize:vertical;line-height:1.7}
 .rfi-lab{font-size:16px}
 @media(max-width:374px){.rfi-pub{padding:0 11px!important}.rfi-pub b{font-size:15.5px}.rfi-find{gap:8px;padding:0 12px!important}.rfi-acts .rfi-btn{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){.rfi *,.rfi-layer *{animation:none!important;transition:none!important}}
+.rfi-nerr{margin:6px 2px 0;color:#c81e1e;font-weight:700;font-size:15px}
+.rfi-nerr[hidden]{display:none}
