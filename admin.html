@@ -122,7 +122,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="push">📤 Push</button>
     <button class="tab" data-tab="popup">🪟 Popup</button>
-    <button class="tab" data-tab="alert">🔔 تنبيه</button>
+    <button class="tab" data-tab="alert">💬 تنبيه</button>
+    <button class="tab" data-tab="bell">🔔 جرس</button>
     <button class="tab" data-tab="stats">📊 الإحصائيات</button>
     <button class="tab" data-tab="subs">👥 المشتركين</button>
     <button class="tab" data-tab="set">⚙️</button>
@@ -184,7 +185,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
           <details>
             <summary>🎯 شكون يشوفو ووقتاش</summary>
             <div class="g2">
-              <div><label>الزوّار</label><select id="o-who"><option value="all">الكل</option><option value="nosubs">اللي موش مشتركين</option><option value="subs">المشتركين برك</option></select></div>
+              <div id="o-whow"><label>الزوّار</label><select id="o-who"><option value="all">الكل</option><option value="nosubs">اللي موش مشتركين</option><option value="subs">المشتركين برك</option></select></div>
               <div><label>الجهاز</label><select id="o-dev"><option value="all">الكل</option><option value="mobile">📱 تليفون</option><option value="desktop">💻 كمبيوتر</option></select></div>
               <div><label>كل قدّاش</label><select id="o-freq"><option value="once">مرة وحدة للزائر</option><option value="day">مرة في النهار</option><option value="session">مرة في كل زيارة</option><option value="always">في كل صفحة</option></select></div>
               <div><label>يبان بعد</label><select id="o-delay"><option value="0">طول</option><option value="3" selected>3 ثواني</option><option value="10">10 ثواني</option><option value="30">30 ثانية</option></select></div>
@@ -283,7 +284,7 @@ const loaded = {};
 function openTab(t) {
   tab = t;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  const os = ['popup', 'alert', 'telegram', 'vote'].includes(t);
+  const os = ['popup', 'alert', 'bell', 'telegram', 'vote'].includes(t);
   $('t-push').classList.toggle('hide', t !== 'push');
   $('t-onsite').classList.toggle('hide', !os);
   $('t-stats').classList.toggle('hide', t !== 'stats');
@@ -294,7 +295,7 @@ function openTab(t) {
 }
 function refreshTab(force) {
   if (tab === 'push') { if (force || !loaded.push) { loaded.push = 1; loadCampaigns(); } }
-  else if (['popup', 'alert', 'telegram', 'vote'].includes(tab)) loadOnsite();
+  else if (['popup', 'alert', 'bell', 'telegram', 'vote'].includes(tab)) loadOnsite();
   else if (tab === 'stats') { if (force || !loaded.stats || Date.now() - loaded.stats > 5 * 60e3) { loaded.stats = Date.now(); loadStats(); } }
   else if (tab === 'subs') { if (force || !loaded.subs) { loaded.subs = 1; loadSubs(); } }
   else if (tab === 'set') tokUI();
@@ -518,25 +519,31 @@ let kind = 'popup';
 const TG_URL = 'https://t.me/Rafrafplagetn', TG_BTN = 'اشترك في القناة', TG_COLOR = '#229ed9', BRAND = '#0077b6';
 const KINDS = {
   popup: ['🪟 Popup جديدة', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
-  alert: ['🔔 تنبيه جديد', 'بطاقة صغيرة فوق الصفحة كيف الإشعار. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
+  bell: ['🔔 جرس الإشعارات', 'نافذة فيها جرس وزر. كي يضغط الزائر على الزر يطلبلو المتصفح السماح بالإشعارات. تطلع للي موش مشتركين برك. تنجم تنشرها طول بالنص الجاهز.'],
+  alert: ['💬 تنبيه جديد', 'بطاقة صغيرة فوق الصفحة كيف الإشعار. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
   vote: ['🗳️ تصويت جديد', 'سؤال واختيارات. كي يصوّت الزائر يشوف النتيجة (النسب)، وتختفي وحدها بعد 10 ثواني. ما يطلعلوش مرة أخرى.'],
   telegram: ['✈️ اشتراك تيليغرام', 'نافذة تدعو الزوّار باش يشتركو في قناة التيليغرام. كي يشترك ولا يسكّر بالـ ✕ ما عادش تطلعلو.']
 };
-function actUI() { const app = $('o-act').value === 'app'; $('o-urlw').classList.toggle('hide', kind === 'vote' || app); }
+const BELL = ['فعّل إشعارات رفراف بلاج', 'الأهداف وآخر الأخبار تصلك فور حدوثها، حتى والموقع مغلق', 'فعّل الإشعارات 🔔'];
+// كل تبويب عندو الكتيبة متاعو (ما تتخلطش كي تبدّل التبويب)
+const DRAFT = ['o-title', 'o-body', 'o-btn', 'o-img', 'o-url'], drafts = {};
+function actUI() { $('o-urlw').classList.toggle('hide', kind === 'vote' || kind === 'bell' || $('o-act').value !== 'url'); }
 function setKind(k) {
-  if (k !== kind) editEnd();
+  if (k !== kind) { editEnd(); st('o-status', ''); drafts[kind] = DRAFT.map((i) => $(i).value).concat($('o-act').value); const d = drafts[k] || []; DRAFT.forEach((i, n) => { $(i).value = d[n] || ''; }); $('o-act').value = d[5] || 'url'; }
   kind = k;
   $('os-h').textContent = KINDS[k][0]; $('os-help').textContent = KINDS[k][1];
-  $('os-list-h').firstChild.textContent = { popup: '📋 الـ Popups', alert: '📋 التنبيهات', telegram: '📋 تيليغرام', vote: '📋 التصويتات' }[k] + ' ';
+  $('os-list-h').firstChild.textContent = { popup: '📋 الـ Popups', alert: '📋 التنبيهات', bell: '📋 الجرس', telegram: '📋 تيليغرام', vote: '📋 التصويتات' }[k] + ' ';
   $('o-btnw').classList.toggle('hide', k === 'vote');
-  $('o-actw').classList.toggle('hide', k === 'vote' || k === 'telegram'); actUI();
+  $('o-actw').classList.toggle('hide', k === 'vote' || k === 'telegram' || k === 'bell'); actUI();
+  $('o-whow').classList.toggle('hide', k === 'bell');
+  $('o-btn').placeholder = k === 'bell' ? BELL[2] : 'مثلاً: حمّل التطبيق 📲';
   $('o-vw').classList.toggle('hide', k !== 'vote');
   $('o-alw').classList.toggle('hide', k !== 'alert');
   $('o-imgw').classList.toggle('hide', k === 'telegram' || k === 'vote');
   const tg = k === 'telegram';
   if (tg) { if (!$('o-url').value) $('o-url').value = TG_URL; if (!$('o-btn').value) $('o-btn').value = TG_BTN; $('o-color').value = TG_COLOR; }
-  $('o-title').placeholder = { popup: 'تطبيق رفراف بلاج', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', telegram: '📢 تابعنا على تيليغرام', vote: '🏆 شكون يربح البطولة؟' }[k];
-  $('o-body').placeholder = { popup: 'مباريات اليوم والأخبار والطقس في هاتفك', alert: 'اضغط باش تشوف التفاصيل', telegram: 'كل الأهداف والأخبار توصلك أول بأول في القناة', vote: 'صوّت وشوف النتيجة' }[k];
+  $('o-title').placeholder = { popup: 'تطبيق رفراف بلاج', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', bell: BELL[0], telegram: '📢 تابعنا على تيليغرام', vote: '🏆 شكون يربح البطولة؟' }[k];
+  $('o-body').placeholder = { popup: 'مباريات اليوم والأخبار والطقس في هاتفك', alert: 'اضغط باش تشوف التفاصيل', bell: BELL[1], telegram: 'كل الأهداف والأخبار توصلك أول بأول في القناة', vote: 'صوّت وشوف النتيجة' }[k];
   preview();
 }
 $('o-pagek').onchange = () => $('o-page').classList.toggle('hide', $('o-pagek').value !== 'has');
@@ -548,7 +555,8 @@ function formItem() {
   it.url = $('o-url').value.trim();
   if (kind !== 'telegram') it.image = $('o-img').value.trim();
   it.btn = $('o-btn').value.trim();
-  if (kind !== 'telegram' && $('o-act').value === 'app') { it.app = 1; it.url = ''; if (!it.btn) it.btn = 'حمّل التطبيق 📲'; }
+  if ((kind === 'popup' || kind === 'alert') && $('o-act').value === 'app') { it.app = 1; it.url = ''; if (!it.btn) it.btn = 'حمّل التطبيق 📲'; }
+  if (kind === 'bell') { it.bell = 1; it.url = ''; it.who = 'nosubs'; it.btn = it.btn || BELL[2]; if (!it.title && !it.body) { it.title = BELL[0]; it.body = BELL[1]; } }   // فارغ = النص الجاهز
   if (kind === 'alert') it.pos = $('o-pos').value;
   return it;
 }
@@ -559,7 +567,7 @@ function preview(it) {
     const ph = $('o-phone'); ph.querySelectorAll('.rpos').forEach((x) => x.remove());
     if (!window.rpOnsite) return;
     const x = it || formItem();
-    if (x.btn && !x.url && !x.app) x.url = 'https://www.rafrafplage.tn/';   /* المعاينة: الزر يبان قبل ما تكتب الرابط */
+    if (x.btn && !x.url && !x.app && !x.bell) x.url = 'https://www.rafrafplage.tn/';   /* المعاينة: الزر يبان قبل ما تكتب الرابط */
     if (!x.title && !x.body) { x.title = $('o-title').placeholder; x.body = $('o-body').placeholder; }
     if (x.kind === 'vote' && !x.choices.length) x.choices = $('o-choices').placeholder.split('\n');
     window.rpOnsite.show(x, ph);
@@ -577,7 +585,7 @@ $('o-cancel').onclick = () => { editEnd(); st('o-status', ''); };
 
 // popups القديمة (ديسمبر) ما ترجعش تطلع وحدها
 const POPUP_SINCE = Date.UTC(2027, 0, 2);
-const shown = (x) => x.kind === 'alert' || (x.kind === 'popup' && ms(x.created) >= POPUP_SINCE);
+const shown = (x) => x.kind === 'alert' || x.kind === 'bell' || (x.kind === 'popup' && ms(x.created) >= POPUP_SINCE);
 
 // النشر: Firestore (السجل + الإحصائيات) + onsite.json في GitHub (الزوّار يقراوه من غادي = بلاش قراءات Firestore)
 async function publishJson() {
@@ -592,7 +600,7 @@ $('o-pub').onclick = async () => {
   const it = formItem();
   if (!it.title && !it.body) { st('o-status', 'اكتب العنوان ولا النص', false); return; }
   if (it.url && !/^https:\/\//.test(it.url)) { st('o-status', 'الرابط لازم يبدا بـ https://', false); return; }
-  if (it.btn && !it.url && !it.app) { st('o-status', 'حط رابط للزر', false); return; }
+  if (it.btn && !it.url && !it.app && !it.bell) { st('o-status', 'حط رابط للزر', false); return; }
   if (it.image && !/^https:\/\//.test(it.image)) { st('o-status', 'رابط الصورة لازم يبدا بـ https://', false); return; }
   if (kind === 'vote' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل (كل واحد في سطر)', false); return; }
   const b = $('o-pub'); b.disabled = true; st('o-status', '⏳ ننشرو...');
@@ -714,7 +722,7 @@ async function loadStats() {
   getDocs(query(onsite, orderBy('created', 'desc'), limit(40))).then(async (snap) => {
     const now = Date.now(), live = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => shown(x) && !x.off && !(x.until && x.until < now)).slice(0, 6);
     if (!live.length) { $('st-os').innerHTML = '<div class="empty">ما فماش رسائل شغّالة توّا</div>'; return; }
-    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '🪟', alert: '🔔', telegram: '✈️', vote: '🗳️' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${s.votes ? fmt(s.votes.reduce((a, b) => a + b, 0)) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
+    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '🪟', alert: '💬', bell: '🔔', telegram: '✈️', vote: '🗳️' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${s.votes ? fmt(s.votes.reduce((a, b) => a + b, 0)) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
     $('st-os').innerHTML = `<table class="t"><thead><tr><th>الرسالة</th><th class="n">شافو</th><th class="n">ضغطو/صوّتو</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }).catch((e) => { $('st-os').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة' : 'خطأ') + '</div>'; });
 }
