@@ -62,6 +62,10 @@
       '.rpos-x{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(15,27,45,.55);color:#fff;font-size:17px;cursor:pointer;z-index:2;display:grid;place-items:center;padding:0}' +
       '.rpos-ov .rpos-x::after{content:"";position:absolute;inset:-9px}' +
       '.rpos-logo{display:block;width:92px;height:92px;margin:6px auto 12px;border-radius:22px;background:#fff;box-shadow:0 6px 18px rgba(0,119,182,.22)}' +
+      '.rpos-bell{width:92px;height:92px;margin:6px auto 12px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 6px 18px rgba(0,119,182,.3)}' +
+      '.rpos-bell svg{width:50px;height:50px;transform-origin:50% 10%;animation:rposb 2.4s ease-in-out infinite}' +
+      '@keyframes rposb{0%,45%,100%{transform:none}8%,24%{transform:rotate(14deg)}16%,32%{transform:rotate(-14deg)}}' +
+      '@media (prefers-reduced-motion:reduce){.rpos-bell svg{animation:none}}' +
       '.rpos-g{font-size:15px;line-height:1.8;text-align:start;background:#fff7e0;color:#3b2f0b;border:1px solid #f1dc9c;border-radius:14px;padding:10px 14px;margin-top:8px}' +
       '.rpos-ch{display:grid;gap:8px}.rpos-ch button{border:2px solid #e2e8f0;background:#f8fafc;color:#0f1b2d;border-radius:12px;padding:11px;font-size:15px;font-weight:700;cursor:pointer}' +
       '.rpos-res{position:relative;overflow:hidden;border-radius:12px;background:#eef2f7;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}' +
@@ -129,6 +133,18 @@
     if (p === 'android' && inapp) location.href = 'intent://' + location.host + location.pathname + '?rpos=' + encodeURIComponent(it.id) + '#Intent;scheme=https;package=com.android.chrome;end';
   }
 
+  /* ---------- زر «يفعّل الإشعارات» (it.bell): نفس الجرس متاع widget-direct.js ---------- */
+  function pushState() { return 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator ? Notification.permission : 'no'; }
+  function bell(close, box, btn) {
+    var s = pushState();
+    if (s === 'default' && window.rpPushAsk) { close(); window.rpPushAsk(); return; }
+    var g = el('div', 'rpos-g', s === 'granted' ? 'الإشعارات مفعّلة على هذا الجهاز ✅'
+      : s === 'denied' ? 'الإشعارات محظورة في هذا المتصفح. اضغط الأيقونة بجانب عنوان الموقع، ثم «الأذونات» واسمح بالإشعارات.'
+      : 'هذا المتصفح لا يدعم الإشعارات. افتح الموقع في Chrome.');
+    g.dir = 'rtl'; btn.remove(); box.appendChild(g);
+  }
+  function act(it, close, box, btn) { if (it.bell) bell(close, box, btn); else if (it.app) install(it, close, box, btn); else { close(); go(it); } }
+
   /* ---------- إعلان + تيليغرام (في وسط الشاشة، يتسكّر بالـ ✕ برك) ---------- */
   function modal(it, root) {
     css();
@@ -139,13 +155,18 @@
     card.appendChild(x);
     if (okUrl(it.image)) { var im = el('img', 'rpos-img'); im.src = it.image; im.alt = ''; im.onerror = function () { im.remove(); }; card.appendChild(im); }
     var inn = el('div', 'rpos-in');
+    if (it.bell && !okUrl(it.image)) {
+      var bl = el('div', 'rpos-bell'); bl.style.background = color;
+      bl.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.6 2.6 0 0 0 2.5-2h-5A2.6 2.6 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>';
+      inn.appendChild(bl);
+    }
     if (it.app && !okUrl(it.image)) { var lg = el('img', 'rpos-logo'); lg.alt = ''; lg.src = 'https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png'; lg.onerror = function () { lg.remove(); }; inn.appendChild(lg); }
     if (it.title) inn.appendChild(el('div', 'rpos-t', it.title));
     if (it.body) inn.appendChild(el('div', 'rpos-b', it.body));
     var acted = false;
     var t = null;
     function close() { clearInterval(t); ov.remove(); }   /* ✕ → تتنحّى طول */
-    function place() { var b = adBottom(); ov.style.paddingTop = b ? b + 'px' : ''; }
+    function place() { if (it.bell && it.id !== force && pushState() !== 'default') { close(); return; } var b = adBottom(); ov.style.paddingTop = b ? b + 'px' : ''; }
     if (!root) { place(); t = setInterval(place, 400); }
     x.onclick = function (e) { e.stopPropagation(); if (!acted) ev(it, 'x'); remember(it.id, 'done'); close(); };
 
@@ -192,7 +213,7 @@
     }
     if (it.btn) {
       var a = el('button', 'rpos-btn', it.btn); a.type = 'button'; a.style.background = color;
-      a.onclick = function () { if (it.__preview) return; acted = true; ev(it, 'c'); remember(it.id, 'done'); if (it.app) { install(it, close, inn, a); return; } close(); go(it); };
+      a.onclick = function () { if (it.__preview) return; acted = true; ev(it, 'c'); remember(it.id, 'done'); act(it, close, inn, a); };
       inn.appendChild(a);
     } else if (okUrl(it.url)) {
       card.style.cursor = 'pointer';
@@ -216,16 +237,16 @@
     var tx = el('div', 'tx');
     if (it.title) tx.appendChild(el('b', '', it.title));
     if (it.body) tx.appendChild(el('span', '', it.body));
-    var btn = it.btn && (it.app || okUrl(it.url)) ? el('button', 'rpos-btn', it.btn) : null;   /* زر برابط: وقتها الزر برك يحل الرابط، موش البطاقة الكل */
+    var btn = it.btn && (it.app || it.bell || okUrl(it.url)) ? el('button', 'rpos-btn', it.btn) : null;   /* زر برابط: وقتها الزر برك يحل الرابط، موش البطاقة الكل */
     if (btn) { btn.type = 'button'; btn.style.background = color; tx.appendChild(btn); d.style.cursor = 'default'; }
     var x = el('button', 'rpos-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق');
     d.appendChild(im); d.appendChild(tx); d.appendChild(x);
     var t = null;
     function close() { clearInterval(t); d.remove(); }   /* ✕ → يتنحّى طول */
-    function place() { var b = adBottom(); d.style.top = b ? b + 'px' : ''; }
-    if (!root && pos === 'top') { place(); t = setInterval(place, 400); }
+    function place() { if (it.bell && it.id !== force && pushState() !== 'default') { close(); return; } if (pos !== 'top') return; var b = adBottom(); d.style.top = b ? b + 'px' : ''; }
+    if (!root && (pos === 'top' || it.bell)) { place(); t = setInterval(place, 400); }
     x.onclick = function (e) { e.stopPropagation(); ev(it, 'x'); remember(it.id, 'done'); close(); };
-    if (btn) btn.onclick = function () { if (it.__preview) return; ev(it, 'c'); remember(it.id, 'done'); if (it.app) { install(it, close, tx, btn); return; } close(); go(it); };
+    if (btn) btn.onclick = function () { if (it.__preview) return; ev(it, 'c'); remember(it.id, 'done'); act(it, close, tx, btn); };
     else d.onclick = function (e) { if (e.target === x || !okUrl(it.url)) return; ev(it, 'c'); go(it); };   /* يتسكّر بالـ ✕ برك */
     (root || document.body).appendChild(d);
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('on'); }); });
@@ -238,9 +259,10 @@
   /* ---------- شكون يشوف شنوّة ---------- */
   function eligible(it) {
     var now = Date.now();
-    if (!it || !it.id || it.off || !{ alert: 1, popup: 1 }[it.kind]   /* التصويت وتيليغرام تنحّاو */) return false;
+    if (!it || !it.id || it.off || !{ alert: 1, popup: 1, bell: 1 }[it.kind]   /* التصويت وتيليغرام تنحّاو */) return false;
     if (it.until && now > it.until) return false;
     if (it.from && now < it.from) return false;
+    if (it.bell && it.id !== force && pushState() !== 'default') return false;   /* مشترك، ولا حاظر الإشعارات، ولا متصفحو ما يدعمهاش */
     if (it.app && it.id !== force && hasApp()) return false;   /* عندو التطبيق */
     var mob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
     if (it.dev === 'mobile' && !mob) return false;
@@ -267,6 +289,7 @@
     if (it.dev === 'mobile' && !mob) return 'للتليفون برك'; if (it.dev === 'desktop' && mob) return 'للكمبيوتر برك';
     var sub = ('Notification' in window) && Notification.permission === 'granted';
     if (it.who === 'subs' && !sub) return 'للمشتركين برك'; if (it.who === 'nosubs' && sub) return 'للي موش مشتركين برك';
+    if (it.bell && pushState() !== 'default') return { granted: 'الإشعارات مفعّلة عندك', denied: 'الإشعارات محظورة عندك', no: 'المتصفح ما يدعمش الإشعارات' }[pushState()];
     if (it.app && hasApp()) return 'عندك التطبيق';
     if (m.done) return 'سكّرتها بالـ ✕ قبل'; if ((it.freq || 'once') === 'once' && m.s) return 'شفتها قبل (مرة وحدة)';
     return eligible(it) ? '✅ لازم تطلع' : 'موش في الصفحة هاذي / مرة في النهار';
