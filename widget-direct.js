@@ -612,6 +612,8 @@
       show();
     });
   }, 2500);
+  /* رسائل داخل الموقع (🔔 تنبيه) من اللوحة — ملف وحدو باش ما يثقّلش. ما تنحّيش السطر هذا: بلاش بيه التنبيه ما يطلعش */
+  try { var os = document.createElement('script'); os.async = true; os.src = 'https://push.rafrafplage.tn/onsite.js'; (document.head || document.documentElement).appendChild(os); } catch (e) {}
   /* نبدأ فوراً (لا ننتظر تحميل كل سكربتات الصفحة والإعلانات) */
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
