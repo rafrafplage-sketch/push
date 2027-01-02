@@ -52,7 +52,7 @@
       '.rpos,.rpos *{box-sizing:border-box;font-family:Tajawal,Tahoma,Arial,sans-serif;line-height:1.5;letter-spacing:0}' +
       '.rpos-ov{position:fixed;inset:0;z-index:' + Z + ';background:rgba(8,15,30,.55);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity .25s}' +
       '.rpos-ov.on{opacity:1}' +
-      '.rpos-card{position:relative;width:100%;max-width:360px;max-height:90vh;overflow:auto;background:#fff;color:#0f1b2d;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);transform:scale(.92);transition:transform .25s;text-align:center}' +
+      '.rpos-card{position:relative;width:100%;max-width:360px;max-height:100%;overflow:auto;background:#fff;color:#0f1b2d;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);transform:scale(.92);transition:transform .25s;text-align:center}' +
       '.rpos-ov.on .rpos-card{transform:none}' +
       '.rpos-img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:20px 20px 0 0}' +
       '.rpos-in{padding:18px 18px 20px}' +
@@ -60,6 +60,9 @@
       '.rpos-b{font-size:15px;color:#46556b;margin:0 0 14px;white-space:pre-line}' +
       '.rpos-btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:800;color:#fff;cursor:pointer;text-decoration:none}' +
       '.rpos-x{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(15,27,45,.55);color:#fff;font-size:17px;cursor:pointer;z-index:2;display:grid;place-items:center;padding:0}' +
+      '.rpos-ov .rpos-x::after{content:"";position:absolute;inset:-9px}' +
+      '.rpos-logo{display:block;width:92px;height:92px;margin:6px auto 12px;border-radius:22px;background:#fff;box-shadow:0 6px 18px rgba(0,119,182,.22)}' +
+      '.rpos-g{font-size:15px;line-height:1.8;text-align:start;background:#fff7e0;color:#3b2f0b;border:1px solid #f1dc9c;border-radius:14px;padding:10px 14px;margin-top:8px}' +
       '.rpos-ch{display:grid;gap:8px}.rpos-ch button{border:2px solid #e2e8f0;background:#f8fafc;color:#0f1b2d;border-radius:12px;padding:11px;font-size:15px;font-weight:700;cursor:pointer}' +
       '.rpos-res{position:relative;overflow:hidden;border-radius:12px;background:#eef2f7;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}' +
       '.rpos-res i{position:absolute;inset-block:0;inset-inline-start:0;opacity:.22;transition:width .8s ease}.rpos-res span,.rpos-res b{position:relative}.rpos-res.me{outline:2px solid currentColor}' +
@@ -75,6 +78,7 @@
       '.rpos-al span{display:block;font-size:13.5px;color:#46556b;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}' +
       '.rpos-al .rpos-x{top:50%;transform:translateY(-50%);width:28px;height:28px;font-size:14px;background:#eef2f7;color:#46556b;inset-inline-end:8px}' +
       '.rpos-al .rpos-x::after{content:"";position:absolute;inset:-12px -8px}' +
+      '.rpos-al .rpos-btn{display:inline-block;width:auto;max-width:100%;margin-top:9px;padding:9px 20px;border-radius:11px;font-size:14px}' +
       '.rpos-al .bar{position:absolute;bottom:0;left:14px;right:14px;height:3px;border-radius:3px;opacity:.6;transform-origin:left;}' +
       '.rpos.pv{position:absolute!important}.rpos-al.pv{width:calc(100% - 20px)}' +
       '@media (prefers-color-scheme:dark){.rpos-card,.rpos-al{background:#1e293b;color:#f1f5f9}.rpos-b,.rpos-al span{color:#b6c2d4}' +
@@ -91,6 +95,40 @@
     if (same) location.href = it.url; else window.open(it.url, '_blank', 'noopener');
   }
 
+  /* إعلان Google الملصوق الفوق يغطّي الرسالة والـ ✕ → نهبّطوها تحتو (0 = ما فماش إعلان) */
+  function adBottom() {
+    var b = 0;
+    [].forEach.call(document.querySelectorAll('ins.adsbygoogle'), function (a) {
+      if (getComputedStyle(a).position !== 'fixed') return;
+      var r = a.getBoundingClientRect();
+      if (r.height > 0 && r.top <= 5 && r.bottom > b && r.bottom < innerHeight * .6) b = r.bottom;
+    });
+    return b ? Math.round(b + 30) : 0;
+  }
+
+  /* ---------- زر «تنصيب التطبيق» (it.app) ---------- */
+  function hasApp() {
+    function mq(m) { try { return matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } }
+    if (navigator.standalone === true || mq('standalone') || mq('fullscreen') || mq('minimal-ui')) return true;
+    try { return localStorage.getItem('rf-app-installed') === '1'; } catch (e) { return false; }   /* الثيم يكتبها */
+  }
+  /* نافذة التنصيب متاع Chrome (الثيم يخبّيها في window.__rfBip). ما فماش → خطوات في بلاصة الزر */
+  function install(it, close, box, btn) {
+    var bip = window.__rfBip;
+    if (bip) {
+      window.__rfBip = null; close();
+      try { bip.prompt(); } catch (e) {}
+      return;
+    }
+    var p = plat(), inapp = /FBAN|FBAV|FB_IAB|FB4A|FBIOS|Instagram|Messenger|Telegram|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent) || !!(window.TelegramWebview || window.TelegramWebviewProxy);
+    var g = el('div', 'rpos-g'); g.dir = 'rtl'; g.style.whiteSpace = 'pre-line';
+    g.textContent = p === 'ios' ? (inapp ? 'افتح الموقع في Safari أولاً: اضغط ••• ثم «فتح في المتصفح».' : '1. اضغط زر المشاركة ⬆️ في Safari\n2. اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»')
+      : p === 'android' ? (inapp ? 'افتح الموقع في Chrome: اضغط ⋮ ثم «فتح في Chrome».' : '1. اضغط ⋮ في أعلى الشاشة\n2. اختر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت»')
+      : 'افتح الموقع من هاتفك لتثبيت التطبيق.';
+    btn.remove(); box.appendChild(g);
+    if (p === 'android' && inapp) location.href = 'intent://' + location.host + location.pathname + '?rpos=' + encodeURIComponent(it.id) + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
+
   /* ---------- إعلان + تيليغرام (في وسط الشاشة، يتسكّر بالـ ✕ برك) ---------- */
   function modal(it, root) {
     css();
@@ -101,10 +139,14 @@
     card.appendChild(x);
     if (okUrl(it.image)) { var im = el('img', 'rpos-img'); im.src = it.image; im.alt = ''; im.onerror = function () { im.remove(); }; card.appendChild(im); }
     var inn = el('div', 'rpos-in');
+    if (it.app && !okUrl(it.image)) { var lg = el('img', 'rpos-logo'); lg.alt = ''; lg.src = 'https://raw.githubusercontent.com/rafrafplage-sketch/push/main/pwa/icon-192.png'; lg.onerror = function () { lg.remove(); }; inn.appendChild(lg); }
     if (it.title) inn.appendChild(el('div', 'rpos-t', it.title));
     if (it.body) inn.appendChild(el('div', 'rpos-b', it.body));
     var acted = false;
-    function close() { ov.classList.remove('on'); setTimeout(function () { ov.remove(); }, 260); }
+    var t = null;
+    function close() { clearInterval(t); ov.remove(); }   /* ✕ → تتنحّى طول */
+    function place() { var b = adBottom(); ov.style.paddingTop = b ? b + 'px' : ''; }
+    if (!root) { place(); t = setInterval(place, 400); }
     x.onclick = function (e) { e.stopPropagation(); if (!acted) ev(it, 'x'); remember(it.id, 'done'); close(); };
 
     if (it.kind === 'vote') {
@@ -150,7 +192,7 @@
     }
     if (it.btn) {
       var a = el('button', 'rpos-btn', it.btn); a.type = 'button'; a.style.background = color;
-      a.onclick = function () { acted = true; ev(it, 'c'); remember(it.id, 'done'); close(); go(it); };
+      a.onclick = function () { if (it.__preview) return; acted = true; ev(it, 'c'); remember(it.id, 'done'); if (it.app) { install(it, close, inn, a); return; } close(); go(it); };
       inn.appendChild(a);
     } else if (okUrl(it.url)) {
       card.style.cursor = 'pointer';
@@ -174,23 +216,17 @@
     var tx = el('div', 'tx');
     if (it.title) tx.appendChild(el('b', '', it.title));
     if (it.body) tx.appendChild(el('span', '', it.body));
+    var btn = it.btn && (it.app || okUrl(it.url)) ? el('button', 'rpos-btn', it.btn) : null;   /* زر برابط: وقتها الزر برك يحل الرابط، موش البطاقة الكل */
+    if (btn) { btn.type = 'button'; btn.style.background = color; tx.appendChild(btn); d.style.cursor = 'default'; }
     var x = el('button', 'rpos-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق');
     d.appendChild(im); d.appendChild(tx); d.appendChild(x);
     var t = null;
     function close() { clearInterval(t); d.remove(); }   /* ✕ → يتنحّى طول */
-    /* إعلان Google الملصوق الفوق يغطّي التنبيه والـ ✕ → نهبّطوه تحتو */
-    function place() {
-      var b = 0;
-      [].forEach.call(document.querySelectorAll('ins.adsbygoogle'), function (a) {
-        if (getComputedStyle(a).position !== 'fixed') return;
-        var r = a.getBoundingClientRect();
-        if (r.height > 0 && r.top <= 5 && r.bottom > b && r.bottom < innerHeight * .6) b = r.bottom;
-      });
-      d.style.top = b ? Math.round(b + 30) + 'px' : '';
-    }
+    function place() { var b = adBottom(); d.style.top = b ? b + 'px' : ''; }
     if (!root && pos === 'top') { place(); t = setInterval(place, 400); }
     x.onclick = function (e) { e.stopPropagation(); ev(it, 'x'); remember(it.id, 'done'); close(); };
-    d.onclick = function (e) { if (e.target === x || !okUrl(it.url)) return; ev(it, 'c'); go(it); };   /* يتسكّر بالـ ✕ برك */
+    if (btn) btn.onclick = function () { if (it.__preview) return; ev(it, 'c'); remember(it.id, 'done'); if (it.app) { install(it, close, tx, btn); return; } close(); go(it); };
+    else d.onclick = function (e) { if (e.target === x || !okUrl(it.url)) return; ev(it, 'c'); go(it); };   /* يتسكّر بالـ ✕ برك */
     (root || document.body).appendChild(d);
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('on'); }); });
     ev(it, 'v');
@@ -202,9 +238,10 @@
   /* ---------- شكون يشوف شنوّة ---------- */
   function eligible(it) {
     var now = Date.now();
-    if (!it || !it.id || it.off || !{ alert: 1 }[it.kind]   /* التنبيه برك (الإعلان/التصويت/تيليغرام تنحّاو) */) return false;
+    if (!it || !it.id || it.off || !{ alert: 1, popup: 1 }[it.kind]   /* التصويت وتيليغرام تنحّاو */) return false;
     if (it.until && now > it.until) return false;
     if (it.from && now < it.from) return false;
+    if (it.app && it.id !== force && hasApp()) return false;   /* عندو التطبيق */
     var mob = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
     if (it.dev === 'mobile' && !mob) return false;
     if (it.dev === 'desktop' && mob) return false;
@@ -230,6 +267,7 @@
     if (it.dev === 'mobile' && !mob) return 'للتليفون برك'; if (it.dev === 'desktop' && mob) return 'للكمبيوتر برك';
     var sub = ('Notification' in window) && Notification.permission === 'granted';
     if (it.who === 'subs' && !sub) return 'للمشتركين برك'; if (it.who === 'nosubs' && sub) return 'للي موش مشتركين برك';
+    if (it.app && hasApp()) return 'عندك التطبيق';
     if (m.done) return 'سكّرتها بالـ ✕ قبل'; if ((it.freq || 'once') === 'once' && m.s) return 'شفتها قبل (مرة وحدة)';
     return eligible(it) ? '✅ لازم تطلع' : 'موش في الصفحة هاذي / مرة في النهار';
   }
@@ -249,7 +287,8 @@
       var isAlert = it.kind === 'alert';
       if (isAlert ? alertDone : modalDone) return;
       if (isAlert) alertDone = true; else modalDone = true;
-      setTimeout(function () {
+      setTimeout(function fire() {
+        if (isAlert && document.querySelector('.rpos-ov')) { setTimeout(fire, 1000); return; }   /* الـ popup محلولة → التنبيه يستنّى */
         if (!eligible(it)) return;
         remember(it.id, 's');
         try { sessionStorage.setItem('rp_os_' + it.id, '1'); } catch (e) {}
@@ -260,6 +299,7 @@
 
   window.rpOnsite = { show: function (it, root) { it = Object.assign({ __preview: true }, it); return show(it, root); } };
   if (window.rpOnsiteNoAuto) return;   /* اللوحة: معاينة برك */
+  try { if (window.self !== window.top) return; } catch (e) { return; }   /* داخل iframe (المشغّل) → لا */
   function live() {
     return fetch(SRC, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
       .then(function (j) { if (!j || !j.fs) throw 'old'; return j; })   /* العامل القديم يرجّع ملف GitHub → Firebase مباشرة */
