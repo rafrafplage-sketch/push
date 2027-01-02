@@ -57,7 +57,7 @@ details[open]{padding-bottom:12px}
 .note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 .empty{color:var(--muted);text-align:center;padding:14px 0;font-size:14px}
 /* معاينة */
-.phone{position:relative;height:540px;border-radius:26px;border:8px solid #1e293b;background:linear-gradient(#dbeafe,#f8fafc 40%);overflow:hidden}
+.phone{isolation:isolate;position:relative;height:540px;border-radius:26px;border:8px solid #1e293b;background:linear-gradient(#dbeafe,#f8fafc 40%);overflow:hidden}
 @media (prefers-color-scheme:dark){.phone{background:linear-gradient(#0f2a40,#0b1220 40%)}}
 .phone .fake{padding:50px 14px 0;opacity:.5}.phone .fake i{display:block;height:12px;border-radius:6px;background:var(--muted);opacity:.35;margin-bottom:10px}
 .phone .fake i.b{height:110px;border-radius:12px}
@@ -121,7 +121,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="push">📤 Push</button>
-        <button class="tab" data-tab="alert">🔔 تنبيه</button>
+    <button class="tab" data-tab="popup">🪟 Popup</button>
+    <button class="tab" data-tab="alert">🔔 تنبيه</button>
     <button class="tab" data-tab="stats">📊 الإحصائيات</button>
     <button class="tab" data-tab="subs">👥 المشتركين</button>
     <button class="tab" data-tab="set">⚙️</button>
@@ -174,8 +175,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
             <div class="row"><input id="o-img" class="grow" type="url" dir="ltr" placeholder="رابط صورة"><button class="btn gray sm" data-up="o-img">📷 رفع</button></div></div>
           <div id="o-vw"><label>الاختيارات <span class="opt">(كل واحد في سطر، من 2 لـ 5)</span></label><textarea id="o-choices" placeholder="الترجي&#10;الإفريقي&#10;النجم"></textarea>
             <label>كلمة تحت النتيجة</label><input id="o-thanks" placeholder="شكراً على صوتك 🙏"></div>
-          <div id="o-btnw"><label>نص الزر <span class="opt">(فارغ = بلا زر)</span></label><input id="o-btn" maxlength="40" placeholder="شوف المباراة ⚽"></div>
-          <div id="o-urlw"><label>الرابط عند الضغط <span class="opt">(اختياري)</span></label><input id="o-url" type="url" dir="ltr" placeholder="https://www.rafrafplage.tn/..."></div>
+          <div id="o-btnw"><label>نص الزر <span class="opt">(فارغ = بلا زر)</span></label><input id="o-btn" maxlength="40" placeholder="مثلاً: حمّل التطبيق 📲"></div>
+          <div id="o-actw"><label>الزر شنوّة يعمل</label><select id="o-act"><option value="url">🔗 يحل رابط</option><option value="app">📲 ينصّب التطبيق</option></select></div>
+          <div id="o-urlw"><label>رابط الزر <span class="opt">(بلا زر: الرابط يتحل كي يضغط على التنبيه)</span></label><input id="o-url" type="url" dir="ltr" placeholder="https://www.rafrafplage.tn/..."></div>
           <div id="o-alw">
             <div><label>البلاصة</label><select id="o-pos"><option value="top">⬆️ فوق</option><option value="center">⏺️ الوسط</option><option value="bottom">⬇️ لوطا</option></select></div>
           </div>
@@ -193,6 +195,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
             <label>لون الزر</label><input id="o-color" type="color" value="#0077b6" style="width:60px;height:38px;padding:2px;border-radius:10px;border:1px solid var(--line)">
           </details>
           <button class="btn big" id="o-pub">🚀 نشر في الموقع</button>
+          <button class="btn gray sm hide" id="o-cancel" style="width:100%;margin-top:8px">✕ بطّل التعديل</button>
           <div class="status" id="o-status"></div>
           <p class="note">يظهر للزوّار في ظرف 30 ثانية. الحذف والإيقاف زادة.</p>
         </div>
@@ -514,25 +517,26 @@ async function sendPush(picked) {
 let kind = 'popup';
 const TG_URL = 'https://t.me/Rafrafplagetn', TG_BTN = 'اشترك في القناة', TG_COLOR = '#229ed9', BRAND = '#0077b6';
 const KINDS = {
-  popup: ['📢 إعلان جديد', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
+  popup: ['🪟 Popup جديدة', 'نافذة في وسط الشاشة فيها صورة وعنوان وزر. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
   alert: ['🔔 تنبيه جديد', 'بطاقة صغيرة فوق الصفحة كيف الإشعار. تتسكّر بالـ ✕ برك، وكي يسكّرها الزائر ما عادش تطلعلو.'],
   vote: ['🗳️ تصويت جديد', 'سؤال واختيارات. كي يصوّت الزائر يشوف النتيجة (النسب)، وتختفي وحدها بعد 10 ثواني. ما يطلعلوش مرة أخرى.'],
   telegram: ['✈️ اشتراك تيليغرام', 'نافذة تدعو الزوّار باش يشتركو في قناة التيليغرام. كي يشترك ولا يسكّر بالـ ✕ ما عادش تطلعلو.']
 };
+function actUI() { const app = $('o-act').value === 'app'; $('o-urlw').classList.toggle('hide', kind === 'vote' || app); }
 function setKind(k) {
+  if (k !== kind) editEnd();
   kind = k;
   $('os-h').textContent = KINDS[k][0]; $('os-help').textContent = KINDS[k][1];
-  $('os-list-h').firstChild.textContent = { popup: '📋 الإعلانات', alert: '📋 التنبيهات', telegram: '📋 تيليغرام', vote: '📋 التصويتات' }[k] + ' ';
-  $('o-btnw').classList.toggle('hide', k === 'alert' || k === 'vote');
-  $('o-urlw').classList.toggle('hide', k === 'vote');
+  $('os-list-h').firstChild.textContent = { popup: '📋 الـ Popups', alert: '📋 التنبيهات', telegram: '📋 تيليغرام', vote: '📋 التصويتات' }[k] + ' ';
+  $('o-btnw').classList.toggle('hide', k === 'vote');
+  $('o-actw').classList.toggle('hide', k === 'vote' || k === 'telegram'); actUI();
   $('o-vw').classList.toggle('hide', k !== 'vote');
   $('o-alw').classList.toggle('hide', k !== 'alert');
   $('o-imgw').classList.toggle('hide', k === 'telegram' || k === 'vote');
   const tg = k === 'telegram';
   if (tg) { if (!$('o-url').value) $('o-url').value = TG_URL; if (!$('o-btn').value) $('o-btn').value = TG_BTN; $('o-color').value = TG_COLOR; }
-  else { if ($('o-url').value === TG_URL) $('o-url').value = ''; if ($('o-btn').value === TG_BTN) $('o-btn').value = ''; if ($('o-color').value === TG_COLOR) $('o-color').value = BRAND; }
-  $('o-title').placeholder = { popup: '⚽ الماتش بدا!', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', telegram: '📢 تابعنا على تيليغرام', vote: '🏆 شكون يربح البطولة؟' }[k];
-  $('o-body').placeholder = { popup: 'اضغط باش تتفرّج مباشرة', alert: 'اضغط باش تشوف التفاصيل', telegram: 'كل الأهداف والأخبار توصلك أول بأول في القناة', vote: 'صوّت وشوف النتيجة' }[k];
+  $('o-title').placeholder = { popup: 'تطبيق رفراف بلاج', alert: '🔴 مباشر: الترجي 1-0 الإفريقي', telegram: '📢 تابعنا على تيليغرام', vote: '🏆 شكون يربح البطولة؟' }[k];
+  $('o-body').placeholder = { popup: 'مباريات اليوم والأخبار والطقس في هاتفك', alert: 'اضغط باش تشوف التفاصيل', telegram: 'كل الأهداف والأخبار توصلك أول بأول في القناة', vote: 'صوّت وشوف النتيجة' }[k];
   preview();
 }
 $('o-pagek').onchange = () => $('o-page').classList.toggle('hide', $('o-pagek').value !== 'has');
@@ -543,7 +547,8 @@ function formItem() {
   if (kind === 'vote') { it.choices = $('o-choices').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5); it.thanks = $('o-thanks').value.trim(); return it; }
   it.url = $('o-url').value.trim();
   if (kind !== 'telegram') it.image = $('o-img').value.trim();
-  if (kind !== 'alert') it.btn = $('o-btn').value.trim();
+  it.btn = $('o-btn').value.trim();
+  if (kind !== 'telegram' && $('o-act').value === 'app') { it.app = 1; it.url = ''; if (!it.btn) it.btn = 'حمّل التطبيق 📲'; }
   if (kind === 'alert') it.pos = $('o-pos').value;
   return it;
 }
@@ -554,6 +559,7 @@ function preview(it) {
     const ph = $('o-phone'); ph.querySelectorAll('.rpos').forEach((x) => x.remove());
     if (!window.rpOnsite) return;
     const x = it || formItem();
+    if (x.btn && !x.url && !x.app) x.url = 'https://www.rafrafplage.tn/';   /* المعاينة: الزر يبان قبل ما تكتب الرابط */
     if (!x.title && !x.body) { x.title = $('o-title').placeholder; x.body = $('o-body').placeholder; }
     if (x.kind === 'vote' && !x.choices.length) x.choices = $('o-choices').placeholder.split('\n');
     window.rpOnsite.show(x, ph);
@@ -561,13 +567,23 @@ function preview(it) {
 }
 ['o-title', 'o-body', 'o-img', 'o-btn', 'o-url', 'o-color', 'o-choices', 'o-thanks'].forEach((i) => $(i).addEventListener('input', () => preview()));
 ['o-pos'].forEach((i) => $(i).addEventListener('change', () => preview()));
+$('o-act').onchange = () => { actUI(); preview(); };
 $('o-replay').onclick = () => preview();
+
+// ✏️ التعديل: نفس الرسالة (نفس الإحصائيات). اللي شافها قبل ما تعاودش تطلعلو
+let edit = null;
+function editEnd() { edit = null; $('o-pub').textContent = '🚀 نشر في الموقع'; $('o-cancel').classList.add('hide'); }
+$('o-cancel').onclick = () => { editEnd(); st('o-status', ''); };
+
+// popups القديمة (ديسمبر) ما ترجعش تطلع وحدها
+const POPUP_SINCE = Date.UTC(2027, 0, 2);
+const shown = (x) => x.kind === 'alert' || (x.kind === 'popup' && ms(x.created) >= POPUP_SINCE);
 
 // النشر: Firestore (السجل + الإحصائيات) + onsite.json في GitHub (الزوّار يقراوه من غادي = بلاش قراءات Firestore)
 async function publishJson() {
   const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
   const now = Date.now(), items = [];
-  snap.forEach((d) => { const x = d.data(); if (d.id === '_live' || x.off || (x.until && x.until < now) || x.kind !== 'alert') return; /* التنبيه برك */ const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
+  snap.forEach((d) => { const x = d.data(); if (d.id === '_live' || x.off || (x.until && x.until < now) || !shown(x)) return; const it = Object.assign({}, x, { id: d.id }); delete it.created; delete it.off; items.push(it); });
   // onsite/_live: العامل يقراها ويخزّنها 30 ثانية → توصل للموقع في ثواني (بلا GitHub)
   await setDoc(doc(db, 'onsite', '_live'), { json: JSON.stringify({ fs: 1, updated: now, items }), updated: serverTimestamp() });
   return items.length;
@@ -576,11 +592,16 @@ $('o-pub').onclick = async () => {
   const it = formItem();
   if (!it.title && !it.body) { st('o-status', 'اكتب العنوان ولا النص', false); return; }
   if (it.url && !/^https:\/\//.test(it.url)) { st('o-status', 'الرابط لازم يبدا بـ https://', false); return; }
+  if (it.btn && !it.url && !it.app) { st('o-status', 'حط رابط للزر', false); return; }
   if (it.image && !/^https:\/\//.test(it.image)) { st('o-status', 'رابط الصورة لازم يبدا بـ https://', false); return; }
   if (kind === 'vote' && it.choices.length < 2) { st('o-status', 'اكتب زوز اختيارات على الأقل (كل واحد في سطر)', false); return; }
   const b = $('o-pub'); b.disabled = true; st('o-status', '⏳ ننشرو...');
   try {
-    await addDoc(onsite, Object.assign({}, it, { created: serverTimestamp(), off: false }));
+    if (edit) {
+      if ($('o-until').value === edit.sel) it.until = edit.x.until || 0;   // ما بدّلش المدّة → تبقى كيف ما هي
+      await updateDoc(doc(db, 'onsite', edit.x.id), Object.assign({ app: 0 }, it));
+      editEnd();
+    } else await addDoc(onsite, Object.assign({}, it, { created: serverTimestamp(), off: false }));
     const n = await publishJson();
     st('o-status', '✅ تنشر! يظهر في الموقع في ظرف 30 ثانية (' + n + ' رسالة شغّالة).', true);
     loadOnsite();
@@ -600,7 +621,7 @@ async function loadOnsite() {
   const k = kind;
   try {
     const snap = await getDocs(query(onsite, orderBy('created', 'desc'), limit(40)));
-    const list = []; snap.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.kind === k || (k === 'vote' && x.kind === 'rate')) list.push(x); });
+    const list = []; snap.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.kind === k && shown(x)) list.push(x); });
     list.length = Math.min(list.length, 10);
         if (!list.length) { $('os-list').innerHTML = '<div class="empty">ما فماش حتى وحدة. اعمل الأولى من الفوق 👆</div>'; return; }
     await Promise.all(list.map(async (x) => { x.s = await osStats(x); osMap[x.id] = x; }));
@@ -618,7 +639,7 @@ async function loadOnsite() {
         ${res}
         <div class="acts">${live ? `<a class="btn sm" href="https://www.rafrafplage.tn/?rpos=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">🧪 جرّب في الموقع</a>` : ''}<button class="btn gray sm" data-os-pv="${esc(x.id)}">👁️ معاينة</button>
         ${live || x.off ? `<button class="btn gray sm" data-os-tg="${esc(x.id)}">${x.off ? '▶️ شغّل' : '⏸️ وقّف'}</button>` : ''}
-        <button class="btn gray sm" data-os-cp="${esc(x.id)}">🔁 نسخة</button><button class="btn gray sm" data-os-del="${esc(x.id)}">🗑️</button></div></div>`;
+        <button class="btn gray sm" data-os-ed="${esc(x.id)}">✏️ بدّل</button><button class="btn gray sm" data-os-cp="${esc(x.id)}">🔁 نسخة</button><button class="btn gray sm" data-os-del="${esc(x.id)}">🗑️</button></div></div>`;
     }).join('');
   } catch (e) { $('os-list').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة (firestore.rules) باش يخدم.' : 'خطأ: ' + esc(e.code || e.message)) + '</div>'; }
 }
@@ -626,14 +647,25 @@ function fillForm(x) {
   $('o-title').value = x.title || ''; $('o-body').value = x.body || ''; $('o-img').value = x.image || ''; $('o-url').value = x.url || ''; $('o-btn').value = x.btn || '';
   $('o-who').value = x.who || 'all'; $('o-dev').value = x.dev || 'all'; $('o-freq').value = x.freq || 'once'; $('o-color').value = x.color || '#0077b6';
   if (x.pos) $('o-pos').value = x.pos;
+  $('o-act').value = x.app ? 'app' : 'url'; actUI();
+  $('o-delay').value = String(x.delay || 0);
+  const pg = x.page || ''; $('o-pagek').value = pg === '' || pg === '/' ? pg : 'has'; $('o-page').value = $('o-pagek').value === 'has' ? pg : ''; $('o-pagek').onchange();
   $('o-choices').value = (x.choices || []).join('\n'); $('o-thanks').value = x.thanks || '';
   preview();
 }
 $('os-list').onclick = async (e) => {
   const g = (a) => { const b = e.target.closest('[' + a + ']'); return b ? osMap[b.getAttribute(a)] : null; };
   let x;
-  if ((x = g('data-os-pv'))) { fillForm(x); $('o-phone').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  if ((x = g('data-os-cp'))) { fillForm(x); $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('✏️ بدّل اللي تحب واضغط «نشر»'); return; }
+  if ((x = g('data-os-ed'))) {
+    fillForm(x);
+    const left = x.until ? (x.until - Date.now()) / 86400e3 : 0;
+    $('o-until').value = !x.until ? '0' : left <= 1 ? '1' : left <= 3 ? '3' : left <= 7 ? '7' : '30';
+    edit = { x, sel: $('o-until').value };
+    $('o-pub').textContent = '💾 احفظ التعديل'; $('o-cancel').classList.remove('hide'); st('o-status', '');
+    $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+  }
+  if ((x = g('data-os-pv'))) { editEnd(); fillForm(x); $('o-phone').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if ((x = g('data-os-cp'))) { editEnd(); fillForm(x); $('o-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('✏️ بدّل اللي تحب واضغط «نشر»'); return; }
   if ((x = g('data-os-tg'))) {
     try { await updateDoc(doc(db, 'onsite', x.id), { off: !x.off }); await publishJson(); toast(x.off ? '▶️ رجع يخدم' : '⏸️ توقّف'); loadOnsite(); }
     catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
@@ -645,6 +677,7 @@ $('os-list').onclick = async (e) => {
       const sn = await getDocs(collection(db, 'onsite', x.id, 'ev'));
       await Promise.all(sn.docs.map((d) => deleteDoc(d.ref)));
       await deleteDoc(doc(db, 'onsite', x.id));
+      if (edit && edit.x.id === x.id) editEnd();
       await publishJson().catch(() => {});
       toast('🗑️ تحذفت'); loadOnsite();
     } catch (err) { toast('❌ ' + (err.code || err.message), 6000); }
@@ -679,9 +712,9 @@ async function loadStats() {
   }).catch(() => { $('st-dev').innerHTML = '<div class="empty">خطأ</div>'; });
   // 4) رسائل الموقع الشغّالة
   getDocs(query(onsite, orderBy('created', 'desc'), limit(40))).then(async (snap) => {
-    const now = Date.now(), live = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.off && !(x.until && x.until < now)).slice(0, 6);
+    const now = Date.now(), live = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => shown(x) && !x.off && !(x.until && x.until < now)).slice(0, 6);
     if (!live.length) { $('st-os').innerHTML = '<div class="empty">ما فماش رسائل شغّالة توّا</div>'; return; }
-    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '📢', alert: '🔔', telegram: '✈️', vote: '🗳️' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${s.votes ? fmt(s.votes.reduce((a, b) => a + b, 0)) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
+    const rows = await Promise.all(live.map(async (x) => { const s = await osStats(x); return `<tr><td>${{ popup: '🪟', alert: '🔔', telegram: '✈️', vote: '🗳️' }[x.kind] || ''} ${esc((x.title || x.body || '').slice(0, 28))}</td><td class="n">${fmt(s.v)}</td><td class="n">${s.votes ? fmt(s.votes.reduce((a, b) => a + b, 0)) : pct(s.cl, s.v) + '%'}</td></tr>`; }));
     $('st-os').innerHTML = `<table class="t"><thead><tr><th>الرسالة</th><th class="n">شافو</th><th class="n">ضغطو/صوّتو</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }).catch((e) => { $('st-os').innerHTML = '<div class="empty">' + (e.code === 'permission-denied' ? 'انشر قواعد Firestore الجديدة' : 'خطأ') + '</div>'; });
 }
@@ -767,7 +800,7 @@ $('clean').onclick = async () => {
 syncPush();
 onAuthStateChanged(auth, (user) => {
   $('login').classList.toggle('hide', !!user); $('panel').classList.toggle('hide', !user);
-  if (user) { $('who').textContent = user.email || ''; loadKpis(); openTab(tab); publishJson().catch(() => {}); }   // ينظّف الموقع من الرسائل القديمة (التنبيهات الشغّالة برك)
+  if (user) { $('who').textContent = user.email || ''; loadKpis(); openTab(tab); publishJson().catch(() => {}); }   // ينظّف الموقع من الرسائل القديمة
 });
 // تحديث خفيف: التبويب المفتوح برك، كل دقيقة، والصفحة قدّامك
 setInterval(() => {
