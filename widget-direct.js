@@ -505,7 +505,7 @@
     /* نافذة Chrome الأصلية + شاشة الإرشاد */
     var asked = false, tries = 0;
     function ask(e){
-      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell')) return; /* الزر عندو خدمتو وحدو */
+      if (e && e.target && e.target.closest && e.target.closest('#rp-btn,#rp-bell,.rpos')) return; /* الزر عندو خدمتو وحدو */
       var fromBell = !!(e && e.bell);
       if (asked || Notification.permission !== 'default') return;
       asked = true; tries++;
@@ -569,6 +569,7 @@
     /* الزر: ضغطة حقيقية → المتصفح يقبل يطلع النافذة ديما (حتى Safari و Firefox) */
     showBtn(function(){ asked = false; ask(); });
     showBell(function(){ asked = false; ask({ bell: true }); });
+    window.rpPushAsk = function(){ asked = false; ask({ bell: true }); }; /* زر «🔔 يفعّل الإشعارات» في الـ popup والتنبيه (onsite.js) */
     if (quiet) { setTimeout(showBellHint, 1200); return; } /* ما نطلبوش وحدنا اليوم → نورّيوه الجرس */
     if (isSafari()) { if (!SHOW_BUTTON) setTimeout(function(){ safariCard(ask); }, force ? 300 : 1000); return; }
     /* Chrome وغيره: أول لمسة/نقرة في الصفحة، أو بعد 3 ثوانٍ مثل جوهرة FM */
