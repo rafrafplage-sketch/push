@@ -74,6 +74,7 @@
       '.rpos-al .tx{min-width:0;flex:1}.rpos-al b{display:block;font-size:15px;font-weight:800}' +
       '.rpos-al span{display:block;font-size:13.5px;color:#46556b;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}' +
       '.rpos-al .rpos-x{top:50%;transform:translateY(-50%);width:28px;height:28px;font-size:14px;background:#eef2f7;color:#46556b;inset-inline-end:8px}' +
+      '.rpos-al .rpos-x::after{content:"";position:absolute;inset:-12px -8px}' +
       '.rpos-al .bar{position:absolute;bottom:0;left:14px;right:14px;height:3px;border-radius:3px;opacity:.6;transform-origin:left;}' +
       '.rpos.pv{position:absolute!important}.rpos-al.pv{width:calc(100% - 20px)}' +
       '@media (prefers-color-scheme:dark){.rpos-card,.rpos-al{background:#1e293b;color:#f1f5f9}.rpos-b,.rpos-al span{color:#b6c2d4}' +
@@ -176,7 +177,18 @@
     var x = el('button', 'rpos-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إغلاق');
     d.appendChild(im); d.appendChild(tx); d.appendChild(x);
     var t = null;
-    function close() { clearTimeout(t); d.classList.remove('on'); setTimeout(function () { d.remove(); }, 400); }
+    function close() { clearInterval(t); d.remove(); }   /* ✕ → يتنحّى طول */
+    /* إعلان Google الملصوق الفوق يغطّي التنبيه والـ ✕ → نهبّطوه تحتو */
+    function place() {
+      var b = 0;
+      [].forEach.call(document.querySelectorAll('ins.adsbygoogle'), function (a) {
+        if (getComputedStyle(a).position !== 'fixed') return;
+        var r = a.getBoundingClientRect();
+        if (r.height > 0 && r.top <= 5 && r.bottom > b && r.bottom < innerHeight * .6) b = r.bottom;
+      });
+      d.style.top = b ? Math.round(b + 30) + 'px' : '';
+    }
+    if (!root && pos === 'top') { place(); t = setInterval(place, 400); }
     x.onclick = function (e) { e.stopPropagation(); ev(it, 'x'); remember(it.id, 'done'); close(); };
     d.onclick = function (e) { if (e.target === x || !okUrl(it.url)) return; ev(it, 'c'); go(it); };   /* يتسكّر بالـ ✕ برك */
     (root || document.body).appendChild(d);
